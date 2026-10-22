@@ -1,0 +1,10 @@
+# pip install for the local venv (option A) and for Kaggle (torch is preinstalled there).
+torch
+torchvision
+opencv-python
+numpy
+pandas
+tabulate
+matplotlib
+huggingface_hub
+datasets

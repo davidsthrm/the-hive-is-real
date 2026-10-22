@@ -1,0 +1,22 @@
+# Local environment for the MacBook (M4 Pro).
+# FFmpeg comes from conda-forge on purpose: torchcodec has known problems with Homebrew's FFmpeg
+# on Apple Silicon. OpenCV is the fallback decoder and needs no system FFmpeg.
+name: tuersteher
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - ffmpeg>=4,<8        # torchcodec supports FFmpeg 4-7
+  - pip
+  - pip:
+      - torch            # macOS arm64 wheels include Apple GPU (MPS) support
+      - torchvision
+      - torchcodec       # optional, used by the official `datasets` loader
+      - opencv-python
+      - numpy
+      - pandas
+      - tabulate
+      - matplotlib
+      - huggingface_hub
+      - datasets
+      - ipykernel
