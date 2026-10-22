@@ -3,7 +3,6 @@
 > Trainierter Bienendetektor mit Tracking misst, wie lange einzelne Bienen auf dem Flugbrett verweilen.
 > Verweildauern werden per Überlebenszeitanalyse ausgewertet, um durchlaufende von verharrenden Bienen zu unterscheiden.
 
-Course: Intelligence Engineering (Prof. Dr.-Ing. Mark Schutera), presentation 01.12.2026.
 Dataset: [mrkschtr/thehiveisreal](https://huggingface.co/datasets/mrkschtr/thehiveisreal), CC-BY-NC-4.0, cite as *Schutera, Mark, thehiveisreal (2026)*.
 
 ## Project layout
@@ -64,45 +63,6 @@ Every critical line must say `OK`. `torchcodec` and `FFmpeg on PATH` are optiona
 3. Upload `notebooks/kaggle_smoke_test.ipynb`, set Accelerator = GPU T4 and Internet = on, keep the notebook **private**, run all.
 4. Free quota is about 30 GPU-hours per week with a session time limit, so check `nvidia-smi` and stop sessions you don't need.
 
-## How to run the scripts
-
-All scripts run in a **terminal**. The terminal inside VS Code and the macOS Terminal app are the same thing; VS Code is more convenient because code and terminal sit side by side.
-
-1. VS Code → File → Open Folder → `~/Dev/DHBWcode/thehiveisreal`
-2. Cmd+Shift+P → "Python: Select Interpreter" → choose `./.venv/bin/python`
-3. Terminal → New Terminal. With the interpreter selected, VS Code activates `.venv` automatically; you see `(.venv)` at the start of the prompt. If not: `source .venv/bin/activate`
-4. Run scripts from the project folder, e.g. `python scripts/00_check_env.py`
-
-Every new terminal needs the activated `.venv` (step 3). Without `(.venv)` in the prompt, the packages are missing.
-
-## Phase 0 workflow
-
-```bash
-python scripts/01_inspect_dataset.py          # metadata.csv, checks, runs -> reports/dataset_overview.md
-python scripts/02_download_sequences.py --sample   # 3 sequences, about 280 MB
-python scripts/03_extract_frames.py           # 1 frame/s -> data/frames/, contact sheets -> reports/
-```
-
-Whole dataset (9.29 GB of videos), overview without single PNGs:
-```bash
-python scripts/02_download_sequences.py --all
-python scripts/03_extract_frames.py --sheets-only --step 300   # 1 frame every 5 s, contact sheets only
-```
-Never export all frames as PNG: one frame is about 3.5 MB, all 172,800 frames would be about 608 GB.
-The script stops PNG export for more than 5 videos unless `--force` is given. Later steps read frames directly from the videos.
-
-## Git (private repo, code only)
-
-`.gitignore` keeps data, videos, models, `.venv` and secrets out. Check before the first commit:
-```bash
-git init
-git status                # data/, .venv/ and *.mp4 must NOT be listed
-git add .
-git commit -m "Project skeleton: setup, dataset inspection, frame extraction"
-```
-Then a private GitHub repo, either
-- with GitHub CLI: `gh repo create thehiveisreal --private --source=. --push`, or
-- on github.com: New repository → name `thehiveisreal` → **Private** → no README → create, then run the two `git remote add` / `git push` lines GitHub shows.
 
 ## Rules we keep
 - Data never goes into Git or any public place (licence and gate).
