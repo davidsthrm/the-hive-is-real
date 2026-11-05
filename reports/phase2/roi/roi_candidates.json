@@ -1,0 +1,89 @@
+{
+  "status": "draft - not approved",
+  "date": "2026-11-05",
+  "image_size": [
+    1080,
+    1920
+  ],
+  "line_format": "y at x=0, y at x=1079 (full-resolution pixels)",
+  "lines": {
+    "2123": {
+      "top_A_board_surface": [
+        832,
+        832
+      ],
+      "top_B_incl_slit": [
+        820,
+        820
+      ],
+      "front_1_edge": [
+        992,
+        986
+      ],
+      "front_2_edge_margin": [
+        1012,
+        1006
+      ]
+    },
+    "2125": {
+      "top_A_board_surface": [
+        776,
+        795
+      ],
+      "top_B_incl_slit": [
+        752,
+        768
+      ],
+      "front_1_edge": [
+        1037,
+        1050
+      ],
+      "front_2_edge_margin": [
+        1067,
+        1080
+      ]
+    }
+  },
+  "proposal": {
+    "top": "top_B_incl_slit",
+    "front": "front_2_edge_margin",
+    "polygons": {
+      "2123": [
+        [
+          0,
+          820
+        ],
+        [
+          1079,
+          820
+        ],
+        [
+          1079,
+          1006
+        ],
+        [
+          0,
+          1012
+        ]
+      ],
+      "2125": [
+        [
+          0,
+          752
+        ],
+        [
+          1079,
+          768
+        ],
+        [
+          1079,
+          1080
+        ],
+        [
+          0,
+          1067
+        ]
+      ]
+    }
+  }
+}
