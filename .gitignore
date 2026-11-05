@@ -26,3 +26,6 @@ reports/phase2/**/*.jpg
 reports/phase2/**/*.png
 reports/phase2/**/*.mp4
 reports/phase2/_work/
+# Labels are data, not code (repo holds code only)
+reports/phase2/tooltest/images/*.json
+reports/phase2/tooltest/annotations/
