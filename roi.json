@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "date": "2026-11-05",
+  "status": "approved by David (Phase 2 step 2)",
+  "image_size_wh": [1080, 1920],
+  "coordinates": "full-resolution pixels of the original portrait frame, polygon points [x, y], clockwise from top-left",
+  "decisions": {
+    "top": "B - includes the entrance slit; ROI starts at the lower edge of the hive body, a stay ends when the bee has fully gone into the hive",
+    "front": "2 - front edge of the board plus about half a bee length (20 px in 2123, 30 px in 2125), so bees walking on the front edge count as on the board",
+    "sides": "full image width; leaving through the image border ends the stay (censored); the black pole in 2123 (x 80-170) stays inside the ROI"
+  },
+  "inside_rule": "not decided here - defined in the annotation policy (Phase 2 step 3)",
+  "recordings": {
+    "2123": {
+      "polygon": [[0, 820], [1079, 820], [1079, 1006], [0, 1012]],
+      "valid_frames": "all sequences 015-089",
+      "notes": "camera stable (max 0.7 px shift)"
+    },
+    "2125": {
+      "polygon": [[0, 752], [1079, 768], [1079, 1080], [0, 1067]],
+      "valid_frames": "all sequences 000-020, except seq 000 frames 0-600 (camera set-up, excluded)",
+      "notes": "from seq 014 the board sits about 4 px lower and 3 px further right; the polygon covers both positions plus 3 px"
+    }
+  },
+  "source": "scripts/11_roi_proposals.py (border lines measured on bee-free median images), reports/phase2/roi/roi_candidates.json"
+}

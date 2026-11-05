@@ -1,0 +1,93 @@
+rec,seq,frame,split,phase,crowding,already_labelled,why,round,file
+2123,30,900,test,sunny,0.1866,False,test block,1,rec2123_seq030_f0900.png
+2123,30,100,test,sunny,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq030_f0100.png
+2123,31,900,test,sunny,0.1868,False,test block,1,rec2123_seq031_f0900.png
+2123,31,1700,test,sunny,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq031_f1700.png
+2123,32,900,test,sunny,0.1987,False,test block,1,rec2123_seq032_f0900.png
+2123,32,100,test,sunny,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq032_f0100.png
+2123,33,900,test,sunny,0.2156,False,test block,1,rec2123_seq033_f0900.png
+2123,33,1700,test,sunny,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq033_f1700.png
+2123,34,900,test,sunny,0.2095,False,test block,1,rec2123_seq034_f0900.png
+2123,34,100,test,sunny,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq034_f0100.png
+2123,67,900,test,even,0.1732,False,test block,1,rec2123_seq067_f0900.png
+2123,67,1700,test,even,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq067_f1700.png
+2123,68,900,test,even,0.1817,False,test block,1,rec2123_seq068_f0900.png
+2123,68,100,test,even,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq068_f0100.png
+2123,69,900,test,even,0.1919,False,test block,1,rec2123_seq069_f0900.png
+2123,69,1700,test,even,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq069_f1700.png
+2123,70,900,test,even,0.2025,True,test block,1,rec2123_seq070_f0900.png
+2123,70,100,test,even,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq070_f0100.png
+2123,71,900,test,even,0.1974,False,test block,1,rec2123_seq071_f0900.png
+2123,71,1700,test,even,,False,"test block, second frame (added 05.11., option B)",1,rec2123_seq071_f1700.png
+2125,1,900,test,2125,0.1745,False,rec 2125 = new setup,1,rec2125_seq001_f0900.png
+2125,2,900,test,2125,0.159,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq002_f0900.png
+2125,3,900,test,2125,0.1497,False,rec 2125 = new setup,1,rec2125_seq003_f0900.png
+2125,4,900,test,2125,0.1742,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq004_f0900.png
+2125,5,900,test,2125,0.1676,False,rec 2125 = new setup,1,rec2125_seq005_f0900.png
+2125,6,900,test,2125,0.1859,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq006_f0900.png
+2125,7,900,test,2125,0.2059,True,rec 2125 = new setup,1,rec2125_seq007_f0900.png
+2125,8,900,test,2125,0.1877,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq008_f0900.png
+2125,9,900,test,2125,0.1136,False,rec 2125 = new setup,1,rec2125_seq009_f0900.png
+2125,10,900,test,2125,0.1205,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq010_f0900.png
+2125,11,900,test,2125,0.1343,False,rec 2125 = new setup,1,rec2125_seq011_f0900.png
+2125,12,900,test,2125,0.1478,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq012_f0900.png
+2125,13,900,test,2125,0.1325,False,rec 2125 = new setup,1,rec2125_seq013_f0900.png
+2125,14,900,test,2125,0.1628,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq014_f0900.png
+2125,15,900,test,2125,0.1308,False,rec 2125 = new setup,1,rec2125_seq015_f0900.png
+2125,16,900,test,2125,0.0921,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq016_f0900.png
+2125,17,900,test,2125,0.1305,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq017_f0900.png
+2125,18,900,test,2125,0.1602,True,rec 2125 = new setup,1,rec2125_seq018_f0900.png
+2125,19,900,test,2125,0.1326,False,"rec 2125 = new setup (added 05.11., option B)",1,rec2125_seq019_f0900.png
+2125,20,900,test,2125,0.1754,False,rec 2125 = new setup,1,rec2125_seq020_f0900.png
+2123,26,300,val,sunny,0.1788,False,val block,1,rec2123_seq026_f0300.png
+2123,26,1500,val,sunny,0.1885,False,val block,1,rec2123_seq026_f1500.png
+2123,27,300,val,sunny,0.2058,False,val block,1,rec2123_seq027_f0300.png
+2123,27,1500,val,sunny,0.1803,False,val block,1,rec2123_seq027_f1500.png
+2123,28,300,val,sunny,0.1861,False,val block,1,rec2123_seq028_f0300.png
+2123,28,1500,val,sunny,0.1828,False,val block,1,rec2123_seq028_f1500.png
+2123,63,300,val,even,0.1906,False,val block,1,rec2123_seq063_f0300.png
+2123,63,1500,val,even,0.179,False,val block,1,rec2123_seq063_f1500.png
+2123,64,300,val,even,0.1749,False,val block,1,rec2123_seq064_f0300.png
+2123,64,1500,val,even,0.1776,False,val block,1,rec2123_seq064_f1500.png
+2123,65,300,val,even,0.1847,False,val block,1,rec2123_seq065_f0300.png
+2123,65,1500,val,even,0.1878,False,val block,1,rec2123_seq065_f1500.png
+2123,15,300,train,sunny,0.2871,False,"sunny, crowding tercile 3/3",1,rec2123_seq015_f0300.png
+2123,16,900,train,sunny,0.2219,False,"sunny, crowding tercile 2/3",2,rec2123_seq016_f0900.png
+2123,18,300,train,sunny,0.2364,False,"sunny, crowding tercile 3/3",2,rec2123_seq018_f0300.png
+2123,19,1500,train,sunny,0.2069,False,"sunny, crowding tercile 1/3",2,rec2123_seq019_f1500.png
+2123,20,900,train,sunny,0.1964,True,"sunny, crowding tercile 1/3",1,rec2123_seq020_f0900.png
+2123,21,300,train,sunny,0.2225,False,"sunny, crowding tercile 2/3",2,rec2123_seq021_f0300.png
+2123,23,300,train,sunny,0.2076,False,"sunny, crowding tercile 1/3",2,rec2123_seq023_f0300.png
+2123,24,300,train,sunny,0.1846,False,"sunny, crowding tercile 1/3",2,rec2123_seq024_f0300.png
+2123,36,300,train,even,0.1906,False,"even, crowding tercile 2/3",1,rec2123_seq036_f0300.png
+2123,37,300,train,even,0.1863,False,"even, crowding tercile 1/3",2,rec2123_seq037_f0300.png
+2123,39,300,train,even,0.2077,False,"even, crowding tercile 3/3",2,rec2123_seq039_f0300.png
+2123,40,300,train,even,0.2003,False,"even, crowding tercile 2/3",2,rec2123_seq040_f0300.png
+2123,41,1500,train,even,0.2045,False,"even, crowding tercile 3/3",1,rec2123_seq041_f1500.png
+2123,43,300,train,even,0.2266,False,"even, crowding tercile 3/3",2,rec2123_seq043_f0300.png
+2123,44,300,train,even,0.2124,False,"even, crowding tercile 3/3",2,rec2123_seq044_f0300.png
+2123,45,300,train,even,0.1933,False,"even, crowding tercile 2/3",2,rec2123_seq045_f0300.png
+2123,47,300,train,even,0.1811,False,"even, crowding tercile 1/3",1,rec2123_seq047_f0300.png
+2123,48,300,train,even,0.2044,False,"even, crowding tercile 3/3",2,rec2123_seq048_f0300.png
+2123,50,900,train,even,0.2002,True,"even, crowding tercile 2/3",1,rec2123_seq050_f0900.png
+2123,51,1500,train,even,0.1612,False,"even, crowding tercile 1/3",2,rec2123_seq051_f1500.png
+2123,52,300,train,even,0.1659,False,"even, crowding tercile 1/3",1,rec2123_seq052_f0300.png
+2123,54,300,train,even,0.182,False,"even, crowding tercile 1/3",2,rec2123_seq054_f0300.png
+2123,55,1500,train,even,0.1994,False,"even, crowding tercile 2/3",2,rec2123_seq055_f1500.png
+2123,56,300,train,even,0.2088,False,"even, crowding tercile 3/3",2,rec2123_seq056_f0300.png
+2123,58,300,train,even,0.1918,False,"even, crowding tercile 2/3",1,rec2123_seq058_f0300.png
+2123,59,300,train,even,0.2043,False,"even, crowding tercile 3/3",2,rec2123_seq059_f0300.png
+2123,60,300,train,even,0.2047,False,"even, crowding tercile 3/3",2,rec2123_seq060_f0300.png
+2123,73,900,train,even,0.1938,False,"even, crowding tercile 2/3",2,rec2123_seq073_f0900.png
+2123,74,300,train,even,0.2084,False,"even, crowding tercile 3/3",1,rec2123_seq074_f0300.png
+2123,75,900,train,even,0.1981,False,"even, crowding tercile 2/3",2,rec2123_seq075_f0900.png
+2123,77,300,train,even,0.1712,False,"even, crowding tercile 1/3",2,rec2123_seq077_f0300.png
+2123,78,900,train,even,0.1788,False,"even, crowding tercile 1/3",2,rec2123_seq078_f0900.png
+2123,80,300,train,even,0.1736,False,"even, crowding tercile 1/3",1,rec2123_seq080_f0300.png
+2123,81,900,train,even,0.191,False,"even, crowding tercile 2/3",2,rec2123_seq081_f0900.png
+2123,82,300,train,even,0.1864,False,"even, crowding tercile 1/3",2,rec2123_seq082_f0300.png
+2123,84,300,train,even,0.2051,False,"even, crowding tercile 3/3",2,rec2123_seq084_f0300.png
+2123,85,300,train,even,0.1787,False,"even, crowding tercile 1/3",2,rec2123_seq085_f0300.png
+2123,86,300,train,even,0.1896,False,"even, crowding tercile 2/3",2,rec2123_seq086_f0300.png
+2123,88,300,train,even,0.1892,False,"even, crowding tercile 2/3",2,rec2123_seq088_f0300.png
+2123,89,900,train,even,0.174,False,"even, crowding tercile 1/3",2,rec2123_seq089_f0900.png

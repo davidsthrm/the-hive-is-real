@@ -1,0 +1,5 @@
+rec,window,n_frames,cells_in_roi,cells_occupied_30s,cells_occupied_60s,median_occupied_share
+2123,seq067-068,30,600,20,0,0.368
+2123,seq068-069,30,600,21,0,0.374
+2123,seq069-070,30,600,16,0,0.384
+2123,seq070-071,30,600,29,0,0.381
