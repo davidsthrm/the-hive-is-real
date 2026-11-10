@@ -22,7 +22,7 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 ```
 config/roi.json       landing-board ROI per recording (versioned)
 splits/split_v1.json  frozen train/val/test split
-docs/                 concept, lingering research, decisions, status, open questions, policy, setup
+docs/                 concept, lingering research, lecture rules, decisions, status, open questions, policy, setup
 scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)
 src/tuersteher/       shared helpers (dataset download, frame reading)
 notebooks/            Kaggle GPU notebooks

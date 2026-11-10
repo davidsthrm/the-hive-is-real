@@ -13,6 +13,7 @@
 | 7–9 | Discussion · German slides · rehearsal → 01.12.2026 | ⏳ |
 
 ## Recently completed
+- **Lecture rules (10.11., decision 39)**: all rules and tips from the lecture slides (I–IV, 271 slides incl. handwritten ones) in `docs/lecture_rules.md`, imported by `CLAUDE.md`.
 - **Round 1 labelled (10.11.)**: 62 frames by hand in X-AnyLabeling + SAM 2.1, ~5 min/frame. Audit against `splits/split_v1.json`: every PNG has its JSON, no empty labels, sizes match, only `bee` and `bee_crowd`, all polygons. Note: `checked` = false and `review_status` = "pending" everywhere (tool defaults, not a review mark).
 
   | split | frames | bee | bee_crowd |

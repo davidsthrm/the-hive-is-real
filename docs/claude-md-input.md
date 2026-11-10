@@ -62,7 +62,7 @@ cd ~/Dev/DHBWcode/tools && source xanylabeling-venv/bin/activate && xanylabeling
 - Scripts numbered by phase (`0x` setup, `1x` Phase 2, `2x` Phase 3); docstring with run command, outputs and reasoning.
 - Outputs to `reports/phaseN/…`; every run logged in `reports/phase3/runs.csv` (config, split version, seed, metrics).
 - Git: one branch per phase (`phaseN/<name>`; Phase 3 = `phase3/labelling`), PR into `main` at phase end; David runs git commands, Claude supplies them (agreed Phase 2; may be revisited in Claude Code). Commits end with Co-Authored-By line.
-- Docs: frozen versioned copies in repo (`docs/annotation_policy_v1.md`); research summary `docs/research_lingering.md` (from the Notion page, 10.11.2026); living versions in Notion (hub "Die Türsteher", pages Requirements & Grading, Research: Lingering, Data & Annotation Policy, Model & Evaluation, Presentation; task pages "Türsteher N").
+- Docs: frozen versioned copies in repo (`docs/annotation_policy_v1.md`); research summary `docs/research_lingering.md` (from the Notion page, 10.11.2026); lecture rules `docs/lecture_rules.md` (all rules from the lecture slides, binding, imported by CLAUDE.md); living versions in Notion (hub "Die Türsteher", pages Requirements & Grading, Research: Lingering, Data & Annotation Policy, Model & Evaluation, Presentation; task pages "Türsteher N").
 - Language: code/docs English; slides German (glossary in Notion).
 
 ## Do
