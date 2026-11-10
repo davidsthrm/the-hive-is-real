@@ -19,12 +19,16 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 .DS_Store
-reports/contact_*.jpg
 
-# Phase 2 visual outputs are dataset excerpts (licence: no redistribution)
-reports/phase2/**/*.jpg
-reports/phase2/**/*.png
-reports/phase2/**/*.mp4
+# Visual outputs in any phase are dataset excerpts (licence: no redistribution)
+reports/**/*.jpg
+reports/**/*.png
+reports/**/*.mp4
+reports/**/*.gif
+reports/**/*.mov
+reports/**/*.webm
+# Predicted tracks/masks are derived from dataset frames (like labels)
+reports/**/*.parquet
 reports/phase2/_work/
 # Labels are data, not code (repo holds code only)
 reports/phase2/tooltest/images/*.json

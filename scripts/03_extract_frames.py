@@ -3,7 +3,7 @@
 Run:  python scripts/03_extract_frames.py                    (all videos in data/raw/videos, 1 frame per second)
       python scripts/03_extract_frames.py --step 30 --videos PATH [PATH ...]
       python scripts/03_extract_frames.py --sheets-only --step 300   (overview of all videos, no PNGs)
-Output: data/frames/<video name>/f<index>.png (unless --sheets-only) and reports/contact_<video name>.jpg
+Output: data/frames/<video name>/f<index>.png (unless --sheets-only) and reports/phase0/contact_sheets/contact_<video name>.jpg
 Also checks each video's frame count, fps and size against the dataset card.
 
 One PNG frame is about 3.5 MB (measured 22.10.2026), so PNG export over many videos needs a lot of disk.
@@ -63,8 +63,8 @@ for vp in videos:
     while len(thumbs) % cols:
         thumbs.append(np.zeros_like(thumbs[0]))
     sheet = np.vstack([np.hstack(thumbs[r:r + cols]) for r in range(0, len(thumbs), cols)])
-    sheet_path = PROJECT_ROOT / "reports" / f"contact_{vp.stem}.jpg"
-    sheet_path.parent.mkdir(exist_ok=True)
+    sheet_path = PROJECT_ROOT / "reports" / "phase0" / "contact_sheets" / f"contact_{vp.stem}.jpg"
+    sheet_path.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(sheet_path), sheet, [cv2.IMWRITE_JPEG_QUALITY, 85])
     if args.sheets_only:
         print(f"   contact sheet ({n_kept} frames) -> {sheet_path}")

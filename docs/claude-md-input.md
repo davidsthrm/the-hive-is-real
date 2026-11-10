@@ -20,7 +20,7 @@ Train a bee instance-segmentation detector + tracker on the hive-entrance videos
 - Labelling images: `data/labelling/round1|2/*.png` (board strips, lossless) + X-AnyLabeling `.json` next to each (source of truth). Git-ignored.
 - External (planned, conditional): `data/external/` (Sledevič 2023, CC BY 4.0), git-ignored.
 
-## `roi.json` (repo root, v1, 05.11.2026)
+## `config/roi.json` (v1, 05.11.2026; moved from the repo root on 10.11.2026)
 - One landing-board polygon per recording in full-resolution pixel coordinates `[x, y]`, plus valid frames, notes and the reason for each border.
 - On board = **centroid of the visible mask inside the polygon** (policy rule 2); applied at tracking/evaluation time, not while labelling.
 - Read by every stage; any change = version bump, never silent edit.
@@ -62,7 +62,7 @@ cd ~/Dev/DHBWcode/tools && source xanylabeling-venv/bin/activate && xanylabeling
 - Scripts numbered by phase (`0x` setup, `1x` Phase 2, `2x` Phase 3); docstring with run command, outputs and reasoning.
 - Outputs to `reports/phaseN/…`; every run logged in `reports/phase3/runs.csv` (config, split version, seed, metrics).
 - Git: one branch per phase (`phaseN/<name>`; Phase 3 = `phase3/labelling`), PR into `main` at phase end; David runs git commands, Claude supplies them (agreed Phase 2; may be revisited in Claude Code). Commits end with Co-Authored-By line.
-- Docs: frozen versioned copies in repo (`docs/annotation_policy_v1.md`); living versions in Notion (hub "Die Türsteher", pages Requirements & Grading, Research: Lingering, Data & Annotation Policy, Model & Evaluation, Presentation; task pages "Türsteher N").
+- Docs: frozen versioned copies in repo (`docs/annotation_policy_v1.md`); research summary `docs/research_lingering.md` (from the Notion page, 10.11.2026); living versions in Notion (hub "Die Türsteher", pages Requirements & Grading, Research: Lingering, Data & Annotation Policy, Model & Evaluation, Presentation; task pages "Türsteher N").
 - Language: code/docs English; slides German (glossary in Notion).
 
 ## Do
@@ -79,7 +79,7 @@ cd ~/Dev/DHBWcode/tools && source xanylabeling-venv/bin/activate && xanylabeling
 - No behaviour analysis/classification or anything outside the registered topic.
 - No data, frames, labels, weights or tokens in Git or Notion; Kaggle only as a private dataset/notebook.
 - No model pre-labels in val/test; no external data in val/test.
-- Don't overwrite labels or versioned files (`roi.json`, `split_v1.json`, policy v1); bump the version.
+- Don't overwrite labels or versioned files (`config/roi.json`, `splits/split_v1.json`, policy v1); bump the version.
 - Don't downscale frames for training.
 - Never use 2125 (or the test set) for model selection, early stopping or settings; never evaluate on test before the end of Phase 4.
 - Don't claim general robustness from the 2123-vs-2125 gap: one unseen setup only.

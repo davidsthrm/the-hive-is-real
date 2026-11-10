@@ -18,7 +18,7 @@ import cv2, numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 VID = ROOT / "data/raw/videos"; OUT = ROOT / "reports/phase2/split"
-ROI = json.loads((ROOT / "roi.json").read_text())["recordings"]
+ROI = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
 BEE_PX = {2123: 640, 2125: 1700}
 CELL = {2123: 18, 2125: 30}   # about half a bee length
 ap = argparse.ArgumentParser(); ap.add_argument("--rec", type=int, required=True)

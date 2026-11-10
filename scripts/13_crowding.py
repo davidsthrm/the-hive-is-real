@@ -15,7 +15,7 @@ import cv2, numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 VID = ROOT / "data/raw/videos"
 OUT = ROOT / "reports/phase2/split"
-ROI = json.loads((ROOT / "roi.json").read_text())["recordings"]
+ROI = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
 CAND = [300, 900, 1500]   # candidate frames: 5 s, 15 s, 25 s into each sequence (10 s apart)
 THR = 25                  # grey-level difference counted as "not background"
 

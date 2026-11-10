@@ -1,71 +1,34 @@
 # Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 
-> Trainierter Bienendetektor mit Tracking misst, wie lange einzelne Bienen auf dem Flugbrett verweilen.
-> Verweildauern werden per Überlebenszeitanalyse ausgewertet, um durchlaufende von verharrenden Bienen zu unterscheiden.
+How long does a honeybee stay on the landing board of its hive? Most bees just pass through on their way in or out; some stay and linger at the entrance. This project measures the stay of every single bee automatically and estimates what share of bees lingers – a number a beekeeper can follow over the day.
 
-Dataset: [mrkschtr/thehiveisreal](https://huggingface.co/datasets/mrkschtr/thehiveisreal), CC-BY-NC-4.0, cite as *Schutera, Mark, thehiveisreal (2026)*.
+## Goal and approach
+- **Measure how long, not what:** the project measures stay durations; it does not classify behaviour.
+- **Passing vs. lingering from the data:** stay durations are analysed with survival analysis (Kaplan–Meier, with censored stays); a threshold τ estimated from the data separates passing from lingering bees, instead of a separate classifier.
+- **Output for the beekeeper:** number of stays, lingering stays and their share, per recording and per 5-minute window.
+- **Seeing what the model does:** a renderer plays the clips with masks, track IDs, the board ROI and each bee's running dwell time, and highlights bees that linger (debug version in Phase 4, demo version in Phase 6).
+- **Pipeline:** bee instance segmentation → tracking → stay duration inside the board ROI → survival analysis → τ → share of lingering bees.
 
-## Project layout
+## Dataset
+[mrkschtr/thehiveisreal](https://huggingface.co/datasets/mrkschtr/thehiveisreal): 96 clips of 30 s (59.94 fps, 1080×1920) from two hive-entrance recordings (2123, 2125). Cite as *Schutera, Mark, thehiveisreal (2026)*.
+Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in this repository.
 
+## Status (10.11.2026)
+- Done: data exploration, landing-board ROI v1, annotation policy v1, split v1 (92 frames: 40 train / 12 val / 40 test, split by time block; recording 2125 is test only, to measure the gap to an unseen setup).
+- Now (Phase 3): labelling round 1 finished (62 frames, 3,384 bees, 273 crowd regions); next: label converter, then detector v1.
+- Final presentation: 01.12.2026 (DHBW, Prof. Schutera).
+
+## Repository
 ```
-environment.yml         conda environment for the MacBook (M4 Pro)
-requirements.txt        pip install (Kaggle)
-src/tuersteher/data.py  dataset helpers: metadata, runs, selective download, frame reading
-scripts/00_check_env.py         is this machine ready?
-scripts/01_inspect_dataset.py   metadata.csv vs. dataset card, contiguous runs
-scripts/02_download_sequences.py  download selected sequences only
-scripts/03_extract_frames.py    sample frames + contact sheet
-notebooks/kaggle_smoke_test.ipynb  same checks on a Kaggle GPU
-data/     (git-ignored) raw videos, frames
-reports/  generated overviews and contact sheets
-```
-
-## Setup (one time, about 30 min)
-
-### 1. Hugging Face access (the dataset is gated)
-1. Log in on huggingface.co, open the [dataset page](https://huggingface.co/datasets/mrkschtr/thehiveisreal) and accept the conditions.
-2. Create a **read token**: a password-like key that lets scripts download in your name (the browser uses your login, scripts need the token). "Read" means it can only download, never change anything.
-   Profile picture → Settings → Access Tokens → Create new token → type **Read** → name e.g. `tuersteher-mac` → Create → copy it right away (it is shown only once).
-3. Later, in the activated environment: `hf auth login` and paste the token. It is stored in your user folder, not in the project.
-   Never put the token into code, Git, chat or Notion. For Kaggle, create a second token `tuersteher-kaggle`, so each can be revoked separately.
-
-### 2. Local environment on the MacBook
-
-**Option A – pyenv + venv (recommended, simplest).** OpenCV decodes the videos with its own bundled FFmpeg, so no system FFmpeg is needed.
-Any Python from 3.10 to 3.12 works. This project uses **3.12.3** (already installed via pyenv).
-```bash
-cd ~/Dev/DHBWcode/thehiveisreal
-pyenv local 3.12.3        # pins the version for this folder (.python-version, git-ignored)
-python --version          # must show 3.12.3
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-hf auth login
+config/roi.json       landing-board ROI per recording (versioned)
+splits/split_v1.json  frozen train/val/test split
+docs/                 concept, lingering research, decisions, status, open questions, policy, setup
+scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)
+src/tuersteher/       shared helpers (dataset download, frame reading)
+notebooks/            Kaggle GPU notebooks
+reports/phaseN/       generated results per phase (images stay local)
+data/                 not in Git: videos, labelling images, labels
 ```
 
-**Option B – conda (only if you want torchcodec / the official `datasets` video loader).** torchcodec needs a system FFmpeg and has known problems with Homebrew's FFmpeg on Apple Silicon; conda-forge's FFmpeg works.
-```bash
-brew install miniforge && conda init zsh   # then open a new terminal
-conda env create -f environment.yml
-conda activate tuersteher
-hf auth login
-```
-
-**Check everything:**
-```bash
-python scripts/00_check_env.py
-```
-Every critical line must say `OK`. `torchcodec` and `FFmpeg on PATH` are optional; OpenCV decodes the videos either way.
-
-### 3. Kaggle (GPU for training runs)
-1. Kaggle account; verify your phone number (needed for GPU and internet in notebooks).
-2. Settings → Secrets (inside a notebook: Add-ons → Secrets): add `HF_TOKEN` with your Hugging Face token.
-3. Upload `notebooks/kaggle_smoke_test.ipynb`, set Accelerator = GPU T4 and Internet = on, keep the notebook **private**, run all.
-4. Free quota is about 30 GPU-hours per week with a session time limit, so check `nvidia-smi` and stop sessions you don't need.
-
-
-## Rules we keep
-- Data never goes into Git or any public place (licence and gate).
-- Never concatenate sequences across recordings; consecutive indices within one recording are contiguous.
-- Splits by recording or time block, never by frame (data leakage).
-- No LLM or foundation model as judge for validation; test labels are checked by hand.
+## Setup
+Python environment, Hugging Face access and Kaggle: see [docs/setup.md](docs/setup.md).

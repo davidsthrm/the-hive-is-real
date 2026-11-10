@@ -14,8 +14,8 @@ Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licenc
 
 ## Rules
 
-1. **Label every bee in the labelling image, also outside the ROI** (E5 hive wall, E10 grass). Whether a bee is on the board is computed afterwards from its mask and `roi.json`, so an ROI change never forces relabelling.
-2. **On the board = the centroid of the visible mask lies inside the ROI polygon** (`roi.json`). Used for tracking and evaluation, not while labelling.
+1. **Label every bee in the labelling image, also outside the ROI** (E5 hive wall, E10 grass). Whether a bee is on the board is computed afterwards from its mask and `config/roi.json`, so an ROI change never forces relabelling.
+2. **On the board = the centroid of the visible mask lies inside the ROI polygon** (`config/roi.json`). Used for tracking and evaluation, not while labelling.
 3. **What is one bee:** every recognisable bee with at least about a third of its body visible (about 15 px along the body in 2123, about 20 px in 2125), including bees cut by the image border (E3) and bees half in the slit (E2). Label only the visible part. Smaller fragments are not labelled.
 4. **Mask = the whole visible bee including wings** (folded and spread, E11) and pollen loads. Not legs, not antennae, never the shadow (E7).
 5. **Occlusion: mask only what is visible**, never guess hidden parts (E6 pole, E1 other bees). A bee split into two visible pieces by an occluder is one instance with two parts.

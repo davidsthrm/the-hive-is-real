@@ -8,7 +8,7 @@
 - Pipeline: instance-segmentation detector → multi-object tracking → stay duration per bee in the board ROI → survival analysis (Kaplan–Meier, censoring) → threshold τ → passing through vs. lingering → share of lingering bees.
 - The trained model is the detector. The lingering yes/no comes from the τ threshold, not from a separate classifier (decided 22.10.2026; a learned yes/no model stays an optional stretch goal).
 - Scope rule: measure *how long* bees stay, not *what* they do. Behaviour analysis is out of scope (classmates cover it). Stay strictly within the registered description.
-- Closest prior work: Sledevič et al. 2025 (PLOS ONE) classifies landing-board behaviour; no work found that measures per-bee dwell time with survival analysis (literature gap for the Intro slide).
+- Closest prior work: Sledevič et al. 2025 (PLOS ONE) classifies landing-board behaviour; no work found that measures per-bee dwell time with survival analysis (literature gap for the Intro slide). Full literature review, definition and D1–D6: [research_lingering.md](research_lingering.md).
 
 ## Target users / stakeholders
 - Beekeeper: share of lingering bees (+ count and traffic) per run and per 5-min window.
@@ -29,7 +29,7 @@
 ## Functional requirements
 - Detect bees as instance masks on full-resolution board strips (bees ~35–45 px long).
 - Track bees across frames; re-link on the board where possible.
-- Measure stays inside the ROI (`roi.json`) with correct censoring.
+- Measure stays inside the ROI (`config/roi.json`) with correct censoring.
 - Estimate τ from data with sensitivity analysis.
 - Output per run and per 5-min window: number of stays, number of lingering stays, share.
 - Video renderer: v1 (Phase 4) masks, IDs, ROI, counter for debugging; v2 (Phase 6) dwell times, lingering highlight, "≥" for censored, share counter.

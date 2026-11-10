@@ -6,9 +6,13 @@
 - SAM pre-labelling script (planned 05.11.): built or not — **unclear**.
 - Mask smoothing (decision 31): kernel size still to be chosen on the 5 tool-test frames.
 - After learning curve: detector v1 enough, or round 3 (active learning on failure frames → split v2)?
+- `environment.yml` (conda, Python 3.11, extra `torchcodec`/`ipykernel`) is out of sync with `.venv` (3.12.3, `requirements.txt`) and unused: update or delete? Low priority (found 10.11.).
 - External-data experiment (A/B/C): ask Prof. Schutera first; newest dataset version (paper cites v6, link is v4). Only after detector v1.
 
 ## Later phases
+- Phase 4: re-linking max gap and distance (D3); tracker metric focused on association (HOTA candidate, Luiten et al. 2021); which hand-annotated clip checks D5 (the tracking GT clips of #21?). Ultralytics' default tracker may have changed (research 10.11. says TrackTrack); check which trackers are built in before choosing.
+- Phase 5: censoring-aware maximum-likelihood mixture fit and one-vs-two-process test (Sibly's ANOVA has no censoring); τ range for sensitivity; limit time L for the restricted mean, reported with P(L). See [research_lingering.md](research_lingering.md).
+- Renderer: plain OpenCV on saved tracks (suggested); export H.264 so Keynote/PowerPoint can play it (ffmpeg not installed yet).
 - τ value (Phase 5); what if the one-process model is not rejected (no separate lingering group)? → report that + sensitivity range.
 - How to label track IDs efficiently for the GT clips (keyframes, review tool): Phase 4. Caveat: a cell can stay occupied because bees take turns.
 - Smoothing short in/out flicker at the ROI border: Phase 4.
@@ -17,4 +21,4 @@
 - NVIDIA Spark access (cut-off ~20.11.).
 - Current phase deadlines: original Gantt (22.10.) outdated after renumbering; current dates **unclear** (see Notion "Türsteher" tasks).
 - Exact final wording of registered title: **unclear**.
-- Sources: one 2025 paper's author list unconfirmed; 1952 primary source not accessed (library needed).
+- Sources: one 2025 paper's author list unconfirmed (research_lingering.md lists all five Sledevič authors; check against the PDF, then close); Slater & Lester (1982) only cited via Sibly; 1952 primary source not accessed (library needed).
