@@ -62,9 +62,10 @@ Only train + val go to Kaggle, as one **private** dataset (decision 34). Kaggle'
    cd ~/Dev/DHBWcode/thehiveisreal
    mkdir -p data/models && unzip ~/Downloads/tuersteher_runs.zip -d data/models/ && rm ~/Downloads/tuersteher_runs.zip
    ```
-   The zip holds weights and training plots with dataset pixels: it stays in `data/` (git-ignored).
+   The zip holds weights and training plots with dataset pixels: it stays in `data/` (git-ignored). Unpacked by Finder, it lands in `data/models/tuersteher_runs/<run>/` (first session, 11.11.); use that path below.
 6. **Score each run on val** (CPU, about 1 min each):
    ```bash
-   .venv/bin/python scripts/24_predict.py --run data/models/y26s_grey_n10_s0
+   .venv/bin/python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0
    .venv/bin/python scripts/22_eval_masks.py --pred data/predictions/y26s_grey_n10_s0_val.json --compare data/predictions/baseline_val.json --log
+   .venv/bin/python scripts/25_figures.py      # charts + error overlays into reports/phase3/figures/
    ```

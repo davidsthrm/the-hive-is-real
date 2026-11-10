@@ -117,7 +117,8 @@ def match(images: list[dict], anns: list[dict], preds: list[dict]) -> list[dict]
 
     Returns one record per frame (ordered by image id), detections in descending score order:
     score [D], tp / fp [T, D] (T = 10 IoU thresholds; ignored detections are neither), ign [D] at IoU 0.5,
-    iou [D] with the matched bee at IoU 0.5 (nan otherwise), board [D] centroid in ROI, npos = scored bees,
+    iou [D] with the matched bee at IoU 0.5 (nan otherwise), board [D] centroid in ROI, dt [D] index into `preds`,
+    gt_id [D] id of the matched bee at IoU 0.5 (0 = none), npos = scored bees,
     gt_board = scored bees on the board, plus the image's meta data under "image".
     """
     ids = [a["id"] for a in anns]
@@ -152,13 +153,16 @@ def match(images: list[dict], anns: list[dict], preds: list[dict]) -> list[dict]
         f = {"image": im, "npos": sum(not a["iscrowd"] for a in gts),
              "gt_board": sum(not a["iscrowd"] and on_board(a["segmentation"], poly) for a in gts),
              "score": np.zeros(0), "tp": np.zeros((len(IOUS), 0), bool), "fp": np.zeros((len(IOUS), 0), bool),
-             "ign": np.zeros(0, bool), "iou": np.zeros(0), "board": np.zeros(0, bool)}
+             "ign": np.zeros(0, bool), "iou": np.zeros(0), "board": np.zeros(0, bool),
+             "dt": np.zeros(0, int), "gt_id": np.zeros(0, int)}
         if n:
             matched, ign = np.asarray(e["dtMatches"]) > 0, np.asarray(e["dtIgnore"]).astype(bool)
             col = {a["id"]: j for j, a in enumerate(E._gts[im["id"], BEE])}     # column of each label in E.ious
             ious = E.ious[im["id"], BEE]
             tp = matched & ~ign
             f.update(score=np.asarray(e["dtScores"], float), tp=tp, fp=~matched & ~ign, ign=ign[0],
+                     dt=np.asarray(e["dtIds"], int) - 1,                         # index into preds (for overlays)
+                     gt_id=np.where(tp[0], np.asarray(e["dtMatches"][0]), 0).astype(int),   # matched label id at IoU 0.5, 0 = none
                      iou=np.array([ious[k, col[int(e["dtMatches"][0][k])]] if tp[0, k] else np.nan for k in range(n)]),
                      board=np.array([on_board(dt_by_id[i]["segmentation"], poly) for i in e["dtIds"]]))
         out.append(f)

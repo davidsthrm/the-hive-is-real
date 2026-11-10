@@ -1,4 +1,4 @@
-# STATUS – as of 10.11.2026
+# STATUS – as of 11.11.2026
 
 ## Phase overview
 | Phase | Content | Status |
@@ -6,7 +6,7 @@
 | 0 | Setup (env, HF gate, Kaggle smoke test, repo) | ✅ |
 | 1 | Scoping + lingering research (D1–D6) | ✅ 05.11. |
 | 2 | Data exploration, ROI v1, annotation policy v1, tool, split v1 | ✅ PR merged into `main` |
-| 3 | Labelling + detector v1 | 🔄 round 1 labelled (62/62), converted and checked; scorer, baseline, re-exported images and training notebook done; first Kaggle session crashed (GPU memory), notebook fixed, re-run next |
+| 3 | Labelling + detector v1 | 🔄 round 1 labelled (62/62), converted and checked; scorer, baseline, re-exported images and training notebook done; M1 trained (4 runs) and scored on val: AP50 0.97, F1 0.95 vs. baseline 0.65 / 0.77; next: pre-label round 2, learning curve |
 | 4 | Tracking, renderer v1, track GT, one-time test evaluation | ⏳ |
 | 5 | Dwell times + survival analysis, τ | ⏳ |
 | 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ |
@@ -45,15 +45,27 @@
 **Done 10.11.: training prep** (decision 54, [research_training.md](research_training.md)): `ultralytics==8.4.208` and `opencv-python==5.0.0.93` pinned and installed; notebook `notebooks/train_yolo26seg.ipynb` (4 runs: grey / crowd class × seeds 0, 1 on the 10 train frames = M1); `scripts/24_predict.py` (model → prediction file on the re-exported images, CPU); `22_eval_masks.py --log` → `reports/phase3/runs.csv`. 2-epoch CPU debug run of the exact notebook code (S.76): notebook → weights → `24_predict.py` → scorer → `runs.csv` all work; boxes and masks align with the labels (row `y26s_grey_n10_s0_debug_val` in `runs.csv`, AP50 ≈ 0 as expected after 2 epochs).
 **First Kaggle session 10.11. crashed (decision 55):** out of GPU memory in epoch 15 of the first run (batch already halved to 2 by Ultralytics in epoch 1). Cause: `mask_ratio` 2 makes the mask loss 4 × larger and it grows with the bees per mosaic image. Fix in the notebook: mask_ratio 4, less memory fragmentation, crashed runs are caught and reported, the batch that actually ran is recorded. Checked by a CPU debug run (Mac Python fixed, `lzma` works). Up to the crash the run learned fast (Ultralytics' own val mask mAP50 0.94 at epoch 11; no ignore regions and lower resolution, so not comparable with the baseline's 0.645 until scored with `22_eval_masks.py`).
 
+**Done 11.11.: step 5 – M1 trained and scored** (Kaggle T4, 15–17 min per run, no crash, batch 4 held, peak 10.7–11.4 GB; weights in `data/models/tuersteher_runs/`). Val, 12 frames, 740 bees (reports in `reports/phase3/eval/`, rows in `runs.csv`):
+
+  | run | AP50 [95 % interval] | AP50:95 | F1 [95 % interval] | precision / recall | board count error, median: signed / absolute |
+  |---|---|---|---|---|---|
+  | baseline tuned | 0.645 [0.584, 0.704] | 0.237 | 0.767 [0.730, 0.800] | 0.81 / 0.73 | -6.5 / 7.0 |
+  | grey, seed 0 | **0.972 [0.965, 0.983]** | 0.657 | **0.950 [0.936, 0.964]** | 0.94 / 0.96 | +1.0 / 1.5 |
+  | grey, seed 1 | 0.966 [0.952, 0.980] | 0.643 | 0.943 [0.924, 0.959] | 0.96 / 0.93 | -1.0 / 1.0 |
+  | crowd class, seed 0 | 0.952 [0.932, 0.966] | 0.634 | 0.927 [0.913, 0.940] | 0.94 / 0.91 | -1.0 / 3.0 |
+  | crowd class, seed 1 | 0.962 [0.944, 0.976] | 0.628 | 0.934 [0.917, 0.949] | 0.96 / 0.91 | -3.5 / 3.5 |
+
+  Grey s0 minus baseline: AP50 +0.327 [+0.272, +0.391]. Seed spread (grey) 0.005 AP50. Grey vs. crowd class: see open questions (recommendation grey). Caveats: `best.pt` (Ultralytics) and the operating point were both picked on these val frames, so the numbers are slightly optimistic; the independent number is the one-time test at the end of Phase 4. The human ceiling (self-check re-label) is still open, so it is not known yet how close 0.97 is to the label noise. Errors (overlays): mostly at the front board edge and next to crowds; 13 of the 31 missed bees are covered by a detection with IoU 0.25–0.5, i.e. found but with a mask too poor to count.
+**Done 11.11.: figures** (`scripts/25_figures.py`, reads saved scores only): `reports/phase3/figures/` – `scores_val.png` (AP50 / F1 with intervals, all models), `pr_val.png`, `training_curves.png` (Ultralytics' metric per epoch, best.pt marked), `confidence_val.png` (right / false per confidence bin, basis for pre-label thresholds), `overlays_y26s_grey_n10_s0/` (each val frame with right / false alarm / missed / ignore regions + contact sheet; dataset pixels, local only). `scoring.match` now also returns which detection matched which bee (for the overlays; self-test passes).
+
 **David:**
-1. ~~Fix the Mac Python~~ done.
-2. Kaggle session again with the fixed notebook (re-import it; the dataset stays): steps in [setup.md § 4](setup.md) (pack zip → private dataset → import notebook → GPU T4 + internet → check cells 1–3 → Save & Run All → download zip into `data/models/`).
+1. Decide grey vs. crowd class and the pre-label scheme (both in [open-questions.md](open-questions.md), with recommendation).
+2. ~~Kaggle session M1~~ done 11.11. Next session (learning curve) after round 2: steps in [setup.md § 4](setup.md) (pack zip → private dataset → import notebook → GPU T4 + internet → check cells 1–3 → Save & Run All → download zip into `data/models/`).
 3. Blind re-label of the 2 self-check frames (`data/labelling/selfcheck/`, decision 43), then `python scripts/22_eval_masks.py --pred data/labelling/selfcheck` = human ceiling.
 
 **Plan (next):**
-5. Score the 4 M1 runs on val (`24_predict.py` + `22_eval_masks.py --compare baseline --log`); grey vs. crowd class and seed spread.
-6. Pre-labelling of the 30 round-2 frames by M1 (new output mode of `24_predict.py`: X-AnyLabeling JSON, low confidence / oversized → `unsure`); David corrects in X-AnyLabeling and logs minutes per frame.
-7. Detector v1: learning curve 10/20/40 frames × 2 seeds (val AP50 with CI), grey vs. crowd-class comparison (#48), error analysis with the val overlay (crowds, shadows, pole, light phase); decide Phase 4 or round 3.
+6. Pre-labelling of the 30 round-2 frames by `y26s_grey_n10_s0` (new output mode of `24_predict.py`: X-AnyLabeling JSON next to the round-2 PNGs, never overwriting; scheme pending David's choice, see open questions); David corrects in X-AnyLabeling and logs minutes per frame (slide: by hand ~5 min/frame vs. correcting).
+7. Detector v1: learning curve 10/20/40 frames × 2 seeds, one Kaggle session (val AP50 with CI; grey only if David agrees), error analysis with the val overlays (front edge, crowds, poor masks, light phase); decide Phase 4 or round 3. Round 3 unlikely: time (presentation 01.12.) is better spent on tracking.
 8. Phase 4 preparation: stay clicker tool + stay log for the val GT clip 2123 seq 064–065 (#47).
 
 **Evaluation rules:** 2125 and test never drive decisions (2123 val only); test evaluated once at the end of Phase 4; generalisation = 2123-test vs. 2125-test gap (one setup); 2125 inference for stay durations in Phase 5 is allowed; all scores with bootstrap CIs over frames.

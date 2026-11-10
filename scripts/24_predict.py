@@ -1,7 +1,7 @@
 """Phase 3 step 5: run a trained YOLO-seg model on the labelled frames and write a prediction file for the scorer.
 
-Run:  python scripts/24_predict.py --run data/models/y26s_grey_n10_s0               val frames (default)
-      python scripts/24_predict.py --run data/models/y26s_grey_n10_s0 --split train
+Run:  python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0               val frames (default)
+      python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0 --split train
       then:  python scripts/22_eval_masks.py --pred data/predictions/y26s_grey_n10_s0_val.json --compare data/predictions/baseline_val.json --log
 Input:  <run>/weights/best.pt and <run>/run_info.json (as downloaded from the Kaggle notebook, unzipped into data/models/)
         images: data/images_v2/round<N>/<file>.png (the re-export, decision 53: same decoder as the videos later)
