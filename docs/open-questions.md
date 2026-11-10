@@ -8,8 +8,8 @@
 - `environment.yml` (conda, Python 3.11, extra `torchcodec`/`ipykernel`) is out of sync with `.venv` (3.12.3, `requirements.txt`) and unused: update or delete? Low priority (found 10.11.).
 - External-data experiment (A/B/C): ask Prof. Schutera first; newest dataset version (paper cites v6, link is v4). Only after detector v1.
 
-- `bee_crowd`: greyed out for detector v1 (decision 41). Claude watches the error analysis and tells David if a run with `--crowd class` looks worth it (crowds sit at the entrance slit, where lingering happens).
-- Evaluation ([evaluation_plan.md](evaluation_plan.md)), for David to decide: (1) mask AP50 as the Level-1 headline, AP50:95 secondary; (2) add a val GT clip 2123 seq 064–065 for tuning re-linking, choosing the D5 variant and counting lingering stays; (3) fit τ only on stays outside the test sequences and freeze it before the test GT is opened; (4) extend the test GT clips within the test blocks if the val clip shows < ~30 lingering stays would result.
+- Crowd class (#48): does it lower bee AP50 on val? Are crowd detections stable enough frame to frame for crowd-censoring in tracking ([evaluation_plan.md](evaluation_plan.md))? Claude reports after the first runs.
+- Evaluation: test GT clips long enough? Decide after counting lingering stays in the val GT clip (#47).
 - Training settings to test first on val: `imgsz` 1088 (native width) and `mask_ratio` 2 instead of the defaults (at 640 / 4 a bee shrinks to ~7 × 3 px in the training masks); `retina_masks=True` at inference. Check that `data.yaml` without `path` resolves on Kaggle.
 
 ## Later phases

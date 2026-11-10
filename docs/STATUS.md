@@ -30,15 +30,17 @@
 
 ## Next steps (Phase 3, Notion page "Türsteher 3", branch `phase3/labelling`)
 **Done 10.11.: step 1** – `scripts/20_convert_labels.py` + `src/tuersteher/labels.py`, policy v1.1 (decisions 40–41). Output `data/converted/v1.1_round1/` (COCO for train/val/test, YOLO for train/val = Kaggle upload, 18 MB); report `reports/phase3/convert_report_v1.1_round1.md`: 3,384 bees, 632 overlapping pairs (77 % < 5 %), 18 pairs > 20 % listed for review, opening changes median 0.8 % of a mask, self-checks passed (YOLO polygons = masks, COCO scored against itself = 1.0).
-**Step 2 in progress (10.11.)**: `scripts/21_check_labels.py` → `reports/phase3/label_check.md` + review sheets (local): 18 overlap pairs > 20 % (0 near-duplicates), 0 bees shorter than ⅓ bee. **David:** review the 18 pairs with [labelling_howto.md](labelling_howto.md), note verdicts in the report, then re-run 21 and the converter with a new `--name`.
-**In a few days:** blind re-label of the 2 self-check frames in `data/labelling/selfcheck/` (decision 43), ideally before reviewing pair #4 (same frame).
-**Evaluation plan drafted:** [evaluation_plan.md](evaluation_plan.md) (3 levels; headline = lingering identification + share error; open decisions in open-questions).
-1. `scripts/20_convert_labels.py`: X-AnyLabeling JSON (source of truth) → COCO (with flags, `iscrowd` for `bee_crowd`) + YOLO-seg; overlaps resolved per rule 6; light morphological opening per mask (decision 31, kernel tested on the 5 tool-test frames, changed pixels reported → policy v1.1).
-2. Label check report (missing labels, unknown classes, masks < ⅓ bee, overlaps > 20 %, masks in plate hole, bees per frame per split) → David reviews flagged cases (~15 min).
-3. Training on Kaggle (decided 06.11., Prof approved): train + val as one private Kaggle dataset (YOLO-seg, no test entry; test stays on the Mac, decision 34), private notebook, pinned Ultralytics version; Mac only for quick debug runs; Spark = add-on.
-4. Baseline without learning (background subtraction + blob filter) + detector M1 (YOLO26-seg small, 10 train frames, full resolution); log every run to `reports/phase3/runs.csv`.
-5. `scripts/22_prelabel.py`: M1 pre-labels 30 round-2 frames (low conf / oversized → `unsure`); David corrects, records time per frame.
-6. Detector v1: learning curve 10/20/40 frames × 2 seeds (mask AP on val), error analysis (crowds, shadows, pole, light phase); decide Phase 4 or round 3.
+**Done 10.11.: step 2** – label check (`scripts/21_check_labels.py`), David reviewed the 18 overlap pairs (7 remain, accepted as touching bees; decision 45). Converted again: `data/converted/v1.1_round1_reviewed/` (crowds greyed) and `…_reviewed_crowdclass/` (crowd = class 1). Open: one val bee lost its `unsure` flag (`rec2123_seq028_f1500`, shape 60, x 648 y 303) – re-flag if still unsure, then re-convert.
+**Evaluation plan decided** ([evaluation_plan.md](evaluation_plan.md), decisions 46–48): headline = lingering identification + share error (Level 3); Level 1 = mask AP50; val GT clip 064–065; τ frozen from non-test 2123 sequences.
+**David, in the next days:** blind re-label of the 2 self-check frames (`data/labelling/selfcheck/`, decision 43).
+**Plan (from 11.11.):**
+1. `scripts/22_eval_masks.py` – Level-1 scorer: COCO mask AP50 / AP50:95 with ignore regions, P/R/F1 at the operating point, ROI count error, bootstrap CIs per subgroup (frames + by sequence). Tested on the self-check labels.
+2. David: blind re-label of the 2 self-check frames (~10 min) → Claude scores them = human ceiling.
+3. `scripts/23_baseline.py` – non-learning baseline (background subtraction + blob filter, S.30), scored with 22.
+4. Kaggle: upload `yolo/` of both converted variants as one private dataset; training notebook (YOLO26-seg small, imgsz 1088, mask_ratio 2, pinned Ultralytics, ≥ 2 seeds); short Mac debug run first (S.76); every run → `reports/phase3/runs.csv`. M1 = 10 train frames.
+5. `scripts/24_prelabel.py`: M1 pre-labels the 30 round-2 frames (low confidence / oversized → `unsure`); David corrects in X-AnyLabeling and logs minutes per frame.
+6. Detector v1: learning curve 10/20/40 frames × 2 seeds (val AP50 with CI), grey vs. crowd-class comparison (#48), error analysis with the val overlay (crowds, shadows, pole, light phase); decide Phase 4 or round 3.
+7. Phase 4 preparation: stay clicker tool + stay log for the val GT clip 2123 seq 064–065 (#47).
 
 **Evaluation rules:** 2125 and test never drive decisions (2123 val only); test evaluated once at the end of Phase 4; generalisation = 2123-test vs. 2125-test gap (one setup); 2125 inference for stay durations in Phase 5 is allowed; all scores with bootstrap CIs over frames.
 
