@@ -3,7 +3,9 @@
 Run:  python scripts/20_convert_labels.py --dry-run            check and report only, writes nothing
       python scripts/20_convert_labels.py                      rounds found on disk, policy v1.1 defaults
       python scripts/20_convert_labels.py --rounds 1 --crowd class
-Input:  data/labelling/round<N>/<file>.png + .json (source of truth, only read), splits/split_v1.json
+      python scripts/20_convert_labels.py --images data/images_v2 --name v1.1_round1_reviewed_img2   (decision 53)
+Input:  data/labelling/round<N>/<file>.json (source of truth, only read), splits/split_v1.json
+        images: <--images>/round<N>/<file>.png (default data/labelling, next to the labels; data/images_v2 = re-export)
 Output: data/converted/<name>/coco/{train,val,test}.json   masks as compressed RLE, flags kept
         data/converted/<name>/yolo/{images,labels}/{train,val}/ + data.yaml   (= the Kaggle upload, no test)
         reports/phase3/convert_report_<name>.md               numbers only, safe for Git
@@ -42,11 +44,14 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class
 ap.add_argument("--rounds", nargs="+", type=int, help="labelling rounds to convert (default: every round folder that has label files)")
 ap.add_argument("--kernel", type=int, default=5, help="opening kernel size in px, 0 = off (default 5, decision 40)")
 ap.add_argument("--crowd", choices=["grey", "class"], default="grey", help="bee_crowd in YOLO: grey out (default) or class 1")
+ap.add_argument("--images", type=Path, default=LABELLING, help="root of round<N>/ image folders (default data/labelling)")
 ap.add_argument("--name", help="output folder name under data/converted/ (default v1.1_round<rounds>)")
 ap.add_argument("--dry-run", action="store_true", help="convert and print the report, write nothing")
 a = ap.parse_args()
 
 split = {f["file"]: f for f in json.loads(SPLIT_FILE.read_text())["frames"]}
+IMAGES = a.images if a.images.is_absolute() else ROOT / a.images
+images_rel = str(IMAGES.resolve().relative_to(ROOT.resolve()))
 rounds = a.rounds or sorted(int(p.name[5:]) for p in LABELLING.glob("round*") if p.is_dir() and any(p.glob("*.json")))
 name = a.name or f"v1.1_round{''.join(map(str, rounds))}" + ("" if a.kernel == 5 and a.crowd == "grey" else f"_k{a.kernel}_{a.crowd}")
 OUT = ROOT / "data/converted" / name
@@ -55,7 +60,7 @@ if not a.dry_run and OUT.exists():
     sys.exit(f"Stopped: {OUT.relative_to(ROOT)} exists and is never overwritten. Use --name for a new folder.")
 
 coco = {s: {"info": {"policy": "annotation_policy_v1.1", "split": "split_v1", "opening_kernel": a.kernel,
-                     "rounds": rounds, "note": "iscrowd=1 = ignore region (bee_crowd or unsure bee)"},
+                     "rounds": rounds, "images": images_rel, "note": "iscrowd=1 = ignore region (bee_crowd or unsure bee)"},
             "images": [], "annotations": [], "categories": [{"id": 1, "name": "bee"}]} for s in ("train", "val", "test")}
 yolo = {"train": [], "val": []}           # (image to write, label lines, file name)
 stats = {s: dict(images=0, bees=0, unsure=0, flying=0, crowds=0, grey_px=0) for s in coco}
@@ -64,13 +69,13 @@ n_pairs = n_small = reassigned = split_by_open = multipart = 0
 ann_id = img_id = 0
 
 for rnd in rounds:
-    for png in sorted((LABELLING / f"round{rnd}").glob("*.png")):
+    for png in sorted((IMAGES / f"round{rnd}").glob("*.png")):
         meta = split.get(png.name)
         if meta is None:
             sys.exit(f"Stopped: {png.name} is not in {SPLIT_FILE.name}")
         if meta["round"] != rnd:
             sys.exit(f"Stopped: {png.name} lies in round{rnd} but split file says round {meta['round']}")
-        js = png.with_suffix(".json")
+        js = LABELLING / f"round{rnd}" / png.with_suffix(".json").name
         if not js.exists():
             unlabelled.append(png.name); continue
         s = meta["split"]
@@ -129,7 +134,7 @@ for rnd in rounds:
 ch = np.array(changed) if changed else np.zeros(1)
 rt = np.array(roundtrip) if roundtrip else np.ones(1)
 R = [f"# Label conversion report – {name}", "",
-     f"Settings: rounds {rounds}, policy v1.1, opening kernel {a.kernel} px (ellipse), crowd in YOLO = {a.crowd}, split v1.",
+     f"Settings: rounds {rounds}, policy v1.1, opening kernel {a.kernel} px (ellipse), crowd in YOLO = {a.crowd}, split v1, images from `{images_rel}`.",
      f"Written by `scripts/20_convert_labels.py`{' (dry run, nothing written)' if a.dry_run else ''}. Numbers only; no images or labels.", "",
      "## Counts per split", "", "| split | images | bees | unsure (ignored in scoring) | flying | crowd regions | greyed px in YOLO copy |",
      "|---|---|---|---|---|---|---|"]

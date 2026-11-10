@@ -1,0 +1,2 @@
+date,name,scored_on,labels,split_version,model,variant,train_frames,seed,epochs_run,imgsz,mask_ratio,batch,mosaic,rect,ultralytics,gpu,train_minutes,conf,AP50,AP50_lo,AP50_hi,AP50_95,F1,F1_lo,F1_hi,P,R,count_abs_err_median,AP50_2123_even,AP50_2123_sunny,report
+2026-11-10,y26s_grey_n10_s0_debug_val,val,v1.1_round1_reviewed_img2,split_v1,yolo26s-seg.pt,grey,10,0,2,1088,2,2,0.5,False,8.4.208,arm,0.8,0.94557,0.0002,0.0001,0.0005,0.0,0.01,0.0048,0.0158,0.0132,0.0081,29.0,0.0002,0.0002,reports/phase3/eval/y26s_grey_n10_s0_debug_val.md

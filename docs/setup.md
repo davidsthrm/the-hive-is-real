@@ -39,8 +39,32 @@ python scripts/00_check_env.py
 ```
 Every critical line must say `OK`. `torchcodec` and `FFmpeg on PATH` are optional; OpenCV decodes the videos either way.
 
+**pyenv needs `xz` before it builds Python** (`brew install xz`), otherwise Python lacks the `lzma` module and `import torchvision` (used by Ultralytics) fails. Check with `.venv/bin/python -c "import lzma, torchvision"`. If it fails: `pyenv install --force 3.12.3`; the existing `.venv` keeps working (found 10.11.2026).
+
 ### 3. Kaggle (GPU for training runs)
 1. Kaggle account; verify your phone number (needed for GPU and internet in notebooks).
 2. Settings → Secrets (inside a notebook: Add-ons → Secrets): add `HF_TOKEN` with your Hugging Face token.
 3. Upload `notebooks/kaggle_smoke_test.ipynb`, set Accelerator = GPU T4 and Internet = on, keep the notebook **private**, run all.
 4. Free quota is about 30 GPU-hours per week with a session time limit, so check `nvidia-smi` and stop sessions you don't need.
+
+### 4. Training the detector on Kaggle (decision 54)
+Only train + val go to Kaggle, as one **private** dataset (decision 34). Kaggle's own docs could not be read on 10.11.2026, so the notebook finds its data itself and unzips if needed.
+1. **Pack on the Mac** (about 40 MB, no test data inside):
+   ```bash
+   cd ~/Dev/DHBWcode/thehiveisreal/data/converted
+   zip -r -X ~/Desktop/tuersteher-trainval-img2.zip v1.1_round1_reviewed_img2/yolo v1.1_round1_reviewed_img2_crowdclass/yolo -x '*.cache' '*.DS_Store'
+   ```
+2. **Dataset:** kaggle.com → Create → New Dataset → drop the zip → title `tuersteher-trainval-img2` → visibility **Private** → licence "Other" (or CC BY-NC 4.0) → Create. On the dataset page check that the Data tab shows the two folders. Then delete the zip from the Desktop.
+3. **Notebook:** Create → New Notebook → File → Import Notebook → `notebooks/train_yolo26seg.ipynb`. Right panel: Add Input → Your Datasets → `tuersteher-trainval-img2`; Session options: Accelerator **GPU T4** (one GPU is used), Internet **on**. Keep it private.
+4. **Check, then run:** run cells 1–3 by hand (pip install, settings, dataset found: it prints `grey {'train': 10, 'val': 12}` and the same for `crowdclass`). Then Save Version → **Save & Run All (Commit)**; it runs in the background (4 runs, run time not measured yet).
+5. **Download:** notebook → Versions → the finished version → Output → `tuersteher_runs.zip`. On the Mac:
+   ```bash
+   cd ~/Dev/DHBWcode/thehiveisreal
+   mkdir -p data/models && unzip ~/Downloads/tuersteher_runs.zip -d data/models/ && rm ~/Downloads/tuersteher_runs.zip
+   ```
+   The zip holds weights and training plots with dataset pixels: it stays in `data/` (git-ignored).
+6. **Score each run on val** (CPU, about 1 min each):
+   ```bash
+   .venv/bin/python scripts/24_predict.py --run data/models/y26s_grey_n10_s0
+   .venv/bin/python scripts/22_eval_masks.py --pred data/predictions/y26s_grey_n10_s0_val.json --compare data/predictions/baseline_val.json --log
+   ```
