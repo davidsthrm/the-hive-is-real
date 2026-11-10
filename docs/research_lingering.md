@@ -79,7 +79,7 @@ The rules are fixed; values marked *(Phase N)* are set from our data later. D1�
 - **ROI:** the border at the entrance slit decides whether half-inside guards count. A border on the board surface would split one stay into several short ones and bias the result towards "passing through", so the slit is included; a stay ends when the bee has fully gone into the hive; leaving through the image side ends it as censored.
 - **Tracking (Phase 4):** for dwell time, identity errors matter more than detection errors, so the tracker metric should focus on association (to be chosen; HOTA is a candidate, Luiten et al. 2021). Fragmentations cut stays short and create extra stays; re-linking gap and distance are set here.
 - **Survival analysis (Phase 5):** KM curve over stays with a known start; censored mixture fit, one vs. two processes; τ = $t_c$; sensitivity over a τ range; D5 run both ways.
-- **Visualisation:** dwell times and shares shown as distributions (KM curves), not only means. The renderer is not covered by the Notion page; see `concept.md` (v1 for debugging ID switches, v2 with dwell times, lingering highlight, "≥" for censored stays, share counter).
+- **Visualisation:** dwell times and shares shown as distributions (KM curves), not only means. The renderer is not covered by the Notion page; see `README.md` and decision #8 (v1 for debugging ID switches, v2 with dwell times, lingering highlight, "≥" for censored stays, share counter).
 - **Beekeeper output:** share, count of lingering stays and traffic side by side, because the share depends on traffic: if foraging doubles, the share falls although the number of lingering bees stays the same.
 
 ## 6. Limitations and open points

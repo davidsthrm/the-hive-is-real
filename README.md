@@ -15,14 +15,14 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 
 ## Status (10.11.2026)
 - Done: data exploration, landing-board ROI v1, annotation policy v1, split v1 (92 frames: 40 train / 12 val / 40 test, split by time block; recording 2125 is test only, to measure the gap to an unseen setup).
-- Now (Phase 3): labelling round 1 finished (62 frames, 3,384 bees, 273 crowd regions); next: label converter, then detector v1.
+- Now (Phase 3): labelling round 1 finished (62 frames, 3,384 bees, 273 crowd regions) and converted to training/scoring formats; next: label check, then detector v1.
 - Final presentation: 01.12.2026 (DHBW, Prof. Schutera).
 
 ## Repository
 ```
 config/roi.json       landing-board ROI per recording (versioned)
 splits/split_v1.json  frozen train/val/test split
-docs/                 concept, lingering research, lecture rules, decisions, status, open questions, policy, setup
+docs/                 research, evaluation plan, lecture rules, decisions, status, policy, how-tos
 scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)
 src/tuersteher/       shared helpers (dataset download, frame reading)
 notebooks/            Kaggle GPU notebooks
