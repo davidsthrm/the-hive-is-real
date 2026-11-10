@@ -56,7 +56,7 @@ Only train + val go to Kaggle, as one **private** dataset (decision 34). Kaggle'
    ```
 2. **Dataset:** kaggle.com → Create → New Dataset → drop the zip → title `tuersteher-trainval-img2` → visibility **Private** → licence "Other" (or CC BY-NC 4.0) → Create. On the dataset page check that the Data tab shows the two folders. Then delete the zip from the Desktop.
 3. **Notebook:** Create → New Notebook → File → Import Notebook → `notebooks/train_yolo26seg.ipynb`. Right panel: Add Input → Your Datasets → `tuersteher-trainval-img2`; Session options: Accelerator **GPU T4** (one GPU is used), Internet **on**. Keep it private.
-4. **Check, then run:** run cells 1–3 by hand (pip install, settings, dataset found: it prints `grey {'train': 10, 'val': 12}` and the same for `crowdclass`). Then Save Version → **Save & Run All (Commit)**; it runs in the background (4 runs, run time not measured yet).
+4. **Check, then run:** run cells 1–3 by hand (pip install, settings, dataset found: it prints `grey {'train': 10, 'val': 12}` and the same for `crowdclass`). Then Save Version → **Save & Run All (Commit)**; it runs in the background (4 runs; about 5 s per epoch, so at most ~30 min per run). A run that crashes is skipped and named at the end (`failed_runs.json`, cell 5 then stops with an error); if a run shows `batch reduced`, the GPU was short of memory, tell Claude.
 5. **Download:** notebook → Versions → the finished version → Output → `tuersteher_runs.zip`. On the Mac:
    ```bash
    cd ~/Dev/DHBWcode/thehiveisreal

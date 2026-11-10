@@ -6,7 +6,7 @@
 | 0 | Setup (env, HF gate, Kaggle smoke test, repo) | ✅ |
 | 1 | Scoping + lingering research (D1–D6) | ✅ 05.11. |
 | 2 | Data exploration, ROI v1, annotation policy v1, tool, split v1 | ✅ PR merged into `main` |
-| 3 | Labelling + detector v1 | 🔄 round 1 labelled (62/62), converted and checked; scorer, baseline, re-exported images and training notebook done; first Kaggle session next |
+| 3 | Labelling + detector v1 | 🔄 round 1 labelled (62/62), converted and checked; scorer, baseline, re-exported images and training notebook done; first Kaggle session crashed (GPU memory), notebook fixed, re-run next |
 | 4 | Tracking, renderer v1, track GT, one-time test evaluation | ⏳ |
 | 5 | Dwell times + survival analysis, τ | ⏳ |
 | 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ |
@@ -43,11 +43,11 @@
   Tuned by light phase: sunny F1 0.739, even F1 0.792. Weaknesses measured on train: bees that sit still all sequence are part of the background (0 of 5 found, the lingering bees we care about), small bees (recall 0.43 below 420 px), touching bees merged or over-split; masks are coarse (median IoU 0.71). Both variants go on the slide; 2125 values by scaling (decision 52). Full design, ~30 variants, failure analysis and what the number means: [reports/phase3/baseline_design.md](../reports/phase3/baseline_design.md).
 **Done 10.11.: images re-exported** (decision 53): the labelling PNGs of 05.11. had a small systematic colour shift against every decode of the videos today (all 92 images, mean 1.2–1.6 grey levels; today's decode = Phase-0 frames bit for bit). All 92 images re-exported with the pinned decoder into `data/images_v2/` ([reexport_check.md](../reports/phase3/reexport_check.md)); converted again as `data/converted/v1.1_round1_reviewed_img2/` and `…_img2_crowdclass/` (labels byte-identical, only pixels new). Scorer and baseline now default to these; baseline scores unchanged (it reads the video, and the labels are the same).
 **Done 10.11.: training prep** (decision 54, [research_training.md](research_training.md)): `ultralytics==8.4.208` and `opencv-python==5.0.0.93` pinned and installed; notebook `notebooks/train_yolo26seg.ipynb` (4 runs: grey / crowd class × seeds 0, 1 on the 10 train frames = M1); `scripts/24_predict.py` (model → prediction file on the re-exported images, CPU); `22_eval_masks.py --log` → `reports/phase3/runs.csv`. 2-epoch CPU debug run of the exact notebook code (S.76): notebook → weights → `24_predict.py` → scorer → `runs.csv` all work; boxes and masks align with the labels (row `y26s_grey_n10_s0_debug_val` in `runs.csv`, AP50 ≈ 0 as expected after 2 epochs).
-**Found on the way:** the Mac's Python lacks `lzma`, so Ultralytics cannot run locally until it is rebuilt (open questions; the debug run used a stub).
+**First Kaggle session 10.11. crashed (decision 55):** out of GPU memory in epoch 15 of the first run (batch already halved to 2 by Ultralytics in epoch 1). Cause: `mask_ratio` 2 makes the mask loss 4 × larger and it grows with the bees per mosaic image. Fix in the notebook: mask_ratio 4, less memory fragmentation, crashed runs are caught and reported, the batch that actually ran is recorded. Checked by a CPU debug run (Mac Python fixed, `lzma` works). Up to the crash the run learned fast (Ultralytics' own val mask mAP50 0.94 at epoch 11; no ignore regions and lower resolution, so not comparable with the baseline's 0.645 until scored with `22_eval_masks.py`).
 
 **David:**
-1. Fix the Mac Python (5 min): `pyenv install --force 3.12.3`, then `.venv/bin/python -c "import lzma, torchvision"` must print nothing.
-2. Kaggle session: steps in [setup.md § 4](setup.md) (pack zip → private dataset → import notebook → GPU T4 + internet → check cells 1–3 → Save & Run All → download zip into `data/models/`).
+1. ~~Fix the Mac Python~~ done.
+2. Kaggle session again with the fixed notebook (re-import it; the dataset stays): steps in [setup.md § 4](setup.md) (pack zip → private dataset → import notebook → GPU T4 + internet → check cells 1–3 → Save & Run All → download zip into `data/models/`).
 3. Blind re-label of the 2 self-check frames (`data/labelling/selfcheck/`, decision 43), then `python scripts/22_eval_masks.py --pred data/labelling/selfcheck` = human ceiling.
 
 **Plan (next):**

@@ -16,7 +16,7 @@ URL prefixes: `SRC/` = https://github.com/ultralytics/ultralytics/blob/v8.4.208/
 3. **Tiny datasets and gradient accumulation.** `nbs=64` with `batch=4` means one optimizer step per 16 batches (`SRC/ultralytics/engine/trainer.py`); with 10 images that is about one step per 5 epochs. Set `nbs` equal to `batch`.
 
 ## Small objects and strips
-- Mask prototypes are still input/4 (`Proto26`, `SRC/ultralytics/nn/modules/block.py`): a 40 px bee is about 10 cells long. `mask_ratio` only sets the resolution of the training loss (4 = default, 2 = half resolution), not of the predicted masks.
+- Mask prototypes are still input/4 (`Proto26`, `SRC/ultralytics/nn/modules/block.py`): a 40 px bee is about 10 cells long. `mask_ratio` only sets the resolution of the training loss (4 = default, 2 = half resolution), not of the predicted masks. **Memory (found 10.11. on Kaggle, decision 55):** with mask_ratio 2, `v8SegmentationLoss` upsamples the prototypes to the 544 × 544 training masks and computes the loss for every candidate prediction (~10 per bee), so memory grows with the bees in a mosaic image; it ran out of memory on the T4 at batch 2. Hence mask_ratio 4.
 - `imgsz=1088`: the 1080 px side is resized to 1088 (factor 1.007) in train, val and predict. `imgsz` is a single number for training.
 - `rect=False` (default): mosaic tiles four strips into 1088 × 1088. `rect=True`: batches of 416/448 × 1088, but mosaic, mixup and cutmix are switched off (`SRC/ultralytics/data/dataset.py`).
 - `overlap_mask=True` (default) makes training masks mutually exclusive; `retina_masks=True` matters for predict only.
@@ -35,7 +35,7 @@ Six built-in configs: `botsort`, `bytetrack`, `ocsort`, `deepocsort`, `fasttrack
 ```python
 model = YOLO("yolo26s-seg.pt")
 model.train(data="/kaggle/input/<ds>/data.yaml", imgsz=1088, epochs=100, patience=30, batch=4, nbs=4,
-            optimizer="AdamW", lr0=0.001, seed=0, deterministic=True, mask_ratio=2, overlap_mask=True,
+            optimizer="AdamW", lr0=0.001, seed=0, deterministic=True, mask_ratio=4, overlap_mask=True,  # 2 = out of memory, decision 55
             rect=False, mosaic=0.5, close_mosaic=10, mixup=0.0, cutmix=0.0, copy_paste=0.0, nms=None)
 model.predict(source=img_dir, imgsz=1088, retina_masks=True, conf=0.001, iou=0.7, max_det=300, nms=None,
               device="cpu", stream=True)
