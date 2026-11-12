@@ -14,7 +14,7 @@ How long does a honeybee stay on the landing board of its hive? Most bees just p
 Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in this repository.
 
 ## Status (10.11.2026)
-- Done: data exploration, landing-board ROI v1, annotation policy v1, split v1 (92 frames: 40 train / 12 val / 40 test, split by time block; recording 2125 is test only, to measure the gap to an unseen setup).
+- Done: data exploration, landing-board ROI v1, annotation policy (v1.1), split v1 (92 frames: 40 train / 12 val / 40 test, split by time block; recording 2125 is test only, to measure the gap to an unseen setup).
 - Now (Phase 3): labelling round 1 finished (62 frames, 3,384 bees, 273 crowd regions), checked and converted to training/scoring formats; scorer for mask quality and a non-learning baseline are in place (validation mask AP50 0.645, 95 % interval 0.584–0.704); first detector M1 (YOLO26s-seg, trained on 10 frames) reaches validation mask AP50 0.972 (0.965–0.983) and F1 0.950; next: pre-labelling round 2, learning curve, tracking (Phase 4).
 - Final presentation: 01.12.2026 (DHBW, Prof. Schutera).
 

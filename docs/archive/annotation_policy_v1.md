@@ -1,5 +1,7 @@
 # Annotation policy v1
 
+> **Archived 12.11.2026 (decision 58): superseded by [annotation_policy_v1.1.md](../annotation_policy_v1.1.md)**, which contains rules 1–11 below word for word plus the conversion rules 12–14. Kept for data lineage: split v1 and the round-1 labels were made under this version. Content below unchanged.
+
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 Version: 1 (2026-11-05), tested on 5 board crops (rec 2123 seq 020, 050, 070; rec 2125 seq 007, 018).
 Tool: X-AnyLabeling 4.3.1 with SAM 2.1 Small (local). Living version with discussion: Notion page "Data & Annotation Policy".

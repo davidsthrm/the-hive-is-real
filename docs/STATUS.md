@@ -10,7 +10,7 @@
 | 4 | Tracking, renderer v1, track GT, one-time test evaluation | ⏳ |
 | 5 | Dwell times + survival analysis, τ | ⏳ |
 | 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ |
-| 7–9 | Discussion · German slides · rehearsal → 01.12.2026 | ⏳ |
+| 7–9 | Discussion · 3 German slides or one page (S.15, decision 2) · Q&A prep · rehearsal (15 min) → 01.12.2026 | ⏳ |
 
 ## Recently completed
 - **Lecture rules (10.11., decision 39)**: all rules and tips from the lecture slides (I–IV, 271 slides incl. handwritten ones) in `docs/lecture_rules.md`, imported by `CLAUDE.md`.
@@ -58,15 +58,25 @@
   Grey s0 minus baseline: AP50 +0.327 [+0.272, +0.391]. Seed spread (grey) 0.005 AP50. Grey vs. crowd class: see open questions (recommendation grey). Caveats: `best.pt` (Ultralytics) and the operating point were both picked on these val frames, so the numbers are slightly optimistic; the independent number is the one-time test at the end of Phase 4. The human ceiling (self-check re-label) is still open, so it is not known yet how close 0.97 is to the label noise. Errors (overlays): mostly at the front board edge and next to crowds; 13 of the 31 missed bees are covered by a detection with IoU 0.25–0.5, i.e. found but with a mask too poor to count.
 **Done 11.11.: figures** (`scripts/25_figures.py`, reads saved scores only): `reports/phase3/figures/` – `scores_val.png` (AP50 / F1 with intervals, all models), `pr_val.png`, `training_curves.png` (Ultralytics' metric per epoch, best.pt marked), `confidence_val.png` (right / false per confidence bin, basis for pre-label thresholds), `overlays_y26s_grey_n10_s0/` (each val frame with right / false alarm / missed / ignore regions + contact sheet; dataset pixels, local only). `scoring.match` now also returns which detection matched which bee (for the overlays; self-test passes).
 
-**David:**
-1. Decide grey vs. crowd class and the pre-label scheme (both in [open-questions.md](open-questions.md), with recommendation).
-2. ~~Kaggle session M1~~ done 11.11. Next session (learning curve) after round 2: steps in [setup.md § 4](setup.md) (pack zip → private dataset → import notebook → GPU T4 + internet → check cells 1–3 → Save & Run All → download zip into `data/models/`).
-3. Blind re-label of the 2 self-check frames (`data/labelling/selfcheck/`, decision 43), then `python scripts/22_eval_masks.py --pred data/labelling/selfcheck` = human ceiling.
+**Done 11.11.: human ceiling (step A)** – David's blind re-label of 2 val frames (`rec2123_seq027_f0300` sunny, `rec2123_seq065_f1500` even) scored against his round-1 labels ([report](../reports/phase3/eval/human_ceiling_selfcheck_val.md)): **F1 0.968** (122 right / 4 / 4, 126 scored bees), mask IoU median 0.91 (p10 0.79), board count off by ≤ 1. Same two frames, same rules: grey s0 F1 0.925 (IoU 0.86), grey s1 0.921, baseline 0.714 (IoU 0.71). So M1 is still below human agreement in finding bees and clearly in mask sharpness: more train data can still pay off. Caveats: n = 2 frames (one per light phase), so no usable interval; the model rows count 5 more bees (131) because the human row ignores bees inside the second labelling's crowd regions (decision 50). Not drawn into `scores_val.png`: different frame set.
 
-**Plan (next):**
-6. Pre-labelling of the 30 round-2 frames by `y26s_grey_n10_s0` (new output mode of `24_predict.py`: X-AnyLabeling JSON next to the round-2 PNGs, never overwriting; scheme pending David's choice, see open questions); David corrects in X-AnyLabeling and logs minutes per frame (slide: by hand ~5 min/frame vs. correcting).
-7. Detector v1: learning curve 10/20/40 frames × 2 seeds, one Kaggle session (val AP50 with CI; grey only if David agrees), error analysis with the val overlays (front edge, crowds, poor masks, light phase); decide Phase 4 or round 3. Round 3 unlikely: time (presentation 01.12.) is better spent on tracking.
-8. Phase 4 preparation: stay clicker tool + stay log for the val GT clip 2123 seq 064–065 (#47).
+**Done 11.11.: pre-labels round 2 (step B)** – `24_predict.py --prelabel 2` (decisions 56, 57): 30 X-AnyLabeling files in `data/labelling/round2/` from `y26s_grey_n10_s0` ([report](../reports/phase3/prelabel_round2.md)): 1,563 `bee`, 1,086 `bee_check` (36 per frame; about 20 of them inside crowds, see decision 57), polygon round trip IoU median 0.99 (min 0.84). Dry run in a scratch folder first; a leftover `bee_check` stops the label reader. Minutes log `reports/phase3/round2_minutes.csv`. How to correct: [labelling_howto.md](labelling_howto.md#correct-the-round-2-pre-labels-decisions-56-57).
+
+**David:**
+1. **Now: correct the 30 round-2 frames** (step C): [labelling_howto.md](labelling_howto.md#correct-the-round-2-pre-labels-decisions-56-57); minutes per frame into `reports/phase3/round2_minutes.csv`.
+2. Then Kaggle session 2 (learning curve, step E): steps in [setup.md § 4](setup.md), new zip and notebook from Claude in step D.
+3. Done 11.11.: grey only + pre-label scheme (decision 56), Kaggle session M1, blind self-check.
+
+**Plan (next, 11.11.; Phase 4 starts only after the PR):**
+Finish Phase 3:
+- A. ✅ 11.11. *David:* blind self-check re-label (2 frames, ~10–15 min). *Claude:* score it = human ceiling, add to STATUS and the score chart.
+- B. ✅ 11.11. *Claude:* pre-label mode in `24_predict.py` (decision 56): X-AnyLabeling JSON per round-2 frame, written only where no JSON exists; tested first on val frames into a scratch folder (polygon → mask round trip, IoU with the model mask), then the 30 round-2 frames. Lineage: shape `score` = model confidence, file `description` = model + weights hash. Plus a minutes-per-frame log template.
+- C. *David:* correct the 30 frames in X-AnyLabeling (confirm or delete every `bee_check`, delete false bees, add missed ones), log minutes per frame.
+- D. *Claude:* remove `bee_check` inside crowds into a versioned copy (decision 57), label check (`21_check_labels.py`) + conversion of round 1 + 2 (grey, `data/images_v2`) under a new name; learning-curve subsets 10 / 20 / 40 frames (fixed seed, stratified by light phase); notebook updated for them.
+- E. *David:* Kaggle session 2: n20 and n40 × seeds 0, 1 (4 runs, ~1 h GPU).
+- F. *Claude:* score on val, learning-curve chart, error analysis with overlays (front edge, crowds, poor masks, sunny vs. even, vs. the human ceiling); detector v1 = n40 run picked on val. *David:* decide round 3 / split v2 (open questions).
+- G. *Claude:* close Phase 3 in the docs. *David:* PR `phase3/labelling` → `main` (Claude gives the commands), then branch `phase4/tracking`.
+Then (proposal, dates rough): Phase 4 tracking + renderer v1 + stay log of the val GT clip + one-time test evaluation (~13.–20.11.); Phase 5 dwell times, survival analysis, τ (~21.–24.11.); Phase 6 share of lingering bees + renderer v2 (~25.–26.11.); Phases 7–9 discussion, German slides, rehearsal (~27.11.–01.12.). Round 3, if wanted, runs in parallel to Phase 4.
 
 **Evaluation rules:** 2125 and test never drive decisions (2123 val only); test evaluated once at the end of Phase 4; generalisation = 2123-test vs. 2125-test gap (one setup); 2125 inference for stay durations in Phase 5 is allowed; all scores with bootstrap CIs over frames.
 
