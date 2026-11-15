@@ -13,8 +13,7 @@ Input:  <run>/weights/best.pt and <run>/run_info.json (as downloaded from the Ka
 Output: scoring mode: data/predictions/<run name>_<split>.json   masks + scores in the scorer's format (src/tuersteher/scoring.py);
         derived from dataset frames, so it stays in data/ (git-ignored). Existing files are never overwritten.
         pre-label mode: one X-AnyLabeling 4.3.1 JSON per frame in data/labelling/round<N>/ (next to the labelling PNG; stopped if
-        any of these JSONs exists already), report reports/phase3/prelabel_round<N>.md, minutes log template
-        reports/phase3/round<N>_minutes.csv (created only if missing).
+        any of these JSONs exists already), report reports/phase3/prelabel_round<N>.md.
 
 Why this way:
 - Runs locally on CPU (decision 34): the same pinned Ultralytics version as on Kaggle, and the final test scoring at the
@@ -31,7 +30,6 @@ Why this way:
   0.7 px; the round trip polygon -> mask is checked against the model mask and reported.
 """
 import argparse
-import csv
 import hashlib
 import json
 import sys
@@ -198,7 +196,7 @@ bad = [r for r in rows if r["iou_min"] < 0.6]
 LBL.mkdir(parents=True, exist_ok=True)
 for fn, d in files.items():                                    # written only after every frame went through
     (LBL / Path(fn).with_suffix(".json").name).write_text(json.dumps(d, indent=2))
-if LBL.is_relative_to(ROOT / "data/labelling"):               # the real run: report + minutes log in reports/
+if LBL.is_relative_to(ROOT / "data/labelling"):               # the real run: report in reports/
     rep = ROOT / f"reports/phase3/prelabel_round{a.prelabel}.md"
     tot = lambda k: sum(r[k] for r in rows)
     lines = [f"# Pre-labels round {a.prelabel}", "",
@@ -210,12 +208,7 @@ if LBL.is_relative_to(ROOT / "data/labelling"):               # the real run: re
              "| frame | light | bee | bee_check | dropped (0.25-0.5) | bees in several parts | round trip IoU median | min |", "|---|---|---|---|---|---|---|---|"]
     lines += [f"| {r['file']} | {r['phase']} | {r['bee']} | {r['bee_check']} | {r['dropped']} | {r['split_bees']} | {r['iou_median']:.3f} | {r['iou_min']:.3f} |" for r in rows]
     rep.write_text("\n".join(lines) + "\n")
-    log = ROOT / f"reports/phase3/round{a.prelabel}_minutes.csv"
-    if not log.exists():
-        with open(log, "w", newline="") as fh:
-            wr = csv.writer(fh); wr.writerow(["file", "minutes", "notes"])
-            wr.writerows([[r["file"], "", ""] for r in rows])
-    print(f"\nWrote {len(files)} label files to {rel(LBL)}, report {rel(rep)}, minutes log {rel(log)}")
+    print(f"\nWrote {len(files)} label files to {rel(LBL)}, report {rel(rep)}")
 else:
     print(f"\nWrote {len(files)} label files to {rel(LBL)} (dry run: no report)")
 if bad:

@@ -1,4 +1,4 @@
-# STATUS – as of 11.11.2026
+# STATUS – as of 15.11.2026
 
 ## Phase overview
 | Phase | Content | Status |
@@ -6,7 +6,7 @@
 | 0 | Setup (env, HF gate, Kaggle smoke test, repo) | ✅ |
 | 1 | Scoping + lingering research (D1–D6) | ✅ 05.11. |
 | 2 | Data exploration, ROI v1, annotation policy v1, tool, split v1 | ✅ PR merged into `main` |
-| 3 | Labelling + detector v1 | 🔄 round 1 labelled (62/62), converted and checked; scorer, baseline, re-exported images and training notebook done; M1 trained (4 runs) and scored on val: AP50 0.97, F1 0.95 vs. baseline 0.65 / 0.77; next: pre-label round 2, learning curve |
+| 3 | Labelling + detector v1 | 🔄 round 1 labelled (62/62), converted and checked; scorer, baseline, re-exported images and training notebook done; M1 trained and scored (val AP50 0.97 vs. baseline 0.65), human ceiling F1 0.968, round 2 corrected (30/30); next: wasp check, then learning curve |
 | 4 | Tracking, renderer v1, track GT, one-time test evaluation | ⏳ |
 | 5 | Dwell times + survival analysis, τ | ⏳ |
 | 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ |
@@ -60,23 +60,22 @@
 
 **Done 11.11.: human ceiling (step A)** – David's blind re-label of 2 val frames (`rec2123_seq027_f0300` sunny, `rec2123_seq065_f1500` even) scored against his round-1 labels ([report](../reports/phase3/eval/human_ceiling_selfcheck_val.md)): **F1 0.968** (122 right / 4 / 4, 126 scored bees), mask IoU median 0.91 (p10 0.79), board count off by ≤ 1. Same two frames, same rules: grey s0 F1 0.925 (IoU 0.86), grey s1 0.921, baseline 0.714 (IoU 0.71). So M1 is still below human agreement in finding bees and clearly in mask sharpness: more train data can still pay off. Caveats: n = 2 frames (one per light phase), so no usable interval; the model rows count 5 more bees (131) because the human row ignores bees inside the second labelling's crowd regions (decision 50). Not drawn into `scores_val.png`: different frame set.
 
-**Done 11.11.: pre-labels round 2 (step B)** – `24_predict.py --prelabel 2` (decisions 56, 57): 30 X-AnyLabeling files in `data/labelling/round2/` from `y26s_grey_n10_s0` ([report](../reports/phase3/prelabel_round2.md)): 1,563 `bee`, 1,086 `bee_check` (36 per frame; about 20 of them inside crowds, see decision 57), polygon round trip IoU median 0.99 (min 0.84). Dry run in a scratch folder first; a leftover `bee_check` stops the label reader. Minutes log `reports/phase3/round2_minutes.csv`. How to correct: [labelling_howto.md](labelling_howto.md#correct-the-round-2-pre-labels-decisions-56-57).
+**Done 11.11.: pre-labels round 2 (step B)** – `24_predict.py --prelabel 2` (decisions 56, 57): 30 X-AnyLabeling files in `data/labelling/round2/` from `y26s_grey_n10_s0` ([report](../reports/phase3/prelabel_round2.md)): 1,563 `bee`, 1,086 `bee_check` (36 per frame; about 20 of them inside crowds, see decision 57), polygon round trip IoU median 0.99 (min 0.84). Dry run in a scratch folder first; a leftover `bee_check` stops the label reader. How to correct: [labelling_howto.md](labelling_howto.md#correct-the-round-2-pre-labels-decisions-56-57).
+
+**Done 15.11.: round 2 corrected (step C)** – 30 frames: 2,468 bees (2,155 kept from the model, 313 drawn by hand), 135 crowd regions, no `bee_check` left (decision 57's cleanup unused). Correction time not logged (decision 59).
+**Found 12.–15.11.: wasps labelled as bees** in round 1 (also val/test). Policy v1.1 has no rule for other insects. First look (colour ranking of all 5,852 labelled bees, crops checked by Claude): only a handful of wasp-like candidates (e.g. one in val `rec2123_seq027_f1500`, maybe one in test `rec2123_seq031_f0900`); sunlit honeybees look yellow-banded too at ~40 px, so colour alone cannot decide. Review sheet (local): `reports/phase3/wasp_check/candidates.png` + `candidates.csv`.
 
 **David:**
-1. **Now: correct the 30 round-2 frames** (step C): [labelling_howto.md](labelling_howto.md#correct-the-round-2-pre-labels-decisions-56-57); minutes per frame into `reports/phase3/round2_minutes.csv`.
-2. Then Kaggle session 2 (learning curve, step E): steps in [setup.md § 4](setup.md), new zip and notebook from Claude in step D.
-3. Done 11.11.: grey only + pre-label scheme (decision 56), Kaggle session M1, blind self-check.
+1. **Now: wasp review** – look at `reports/phase3/wasp_check/candidates.png`, mark each id y / n / ? in the last column of `candidates.csv`, add rows for wasps you remember that are not on the sheet (file + rough x, y). Then decide: wasps not labelled (recommended) or a wasp class (open questions).
+2. Later: review the overlap pairs that `21_check_labels.py` flags in round 2 (step D), then Kaggle session 2 (step E).
 
-**Plan (next, 11.11.; Phase 4 starts only after the PR):**
-Finish Phase 3:
-- A. ✅ 11.11. *David:* blind self-check re-label (2 frames, ~10–15 min). *Claude:* score it = human ceiling, add to STATUS and the score chart.
-- B. ✅ 11.11. *Claude:* pre-label mode in `24_predict.py` (decision 56): X-AnyLabeling JSON per round-2 frame, written only where no JSON exists; tested first on val frames into a scratch folder (polygon → mask round trip, IoU with the model mask), then the 30 round-2 frames. Lineage: shape `score` = model confidence, file `description` = model + weights hash. Plus a minutes-per-frame log template.
-- C. *David:* correct the 30 frames in X-AnyLabeling (confirm or delete every `bee_check`, delete false bees, add missed ones), log minutes per frame.
-- D. *Claude:* remove `bee_check` inside crowds into a versioned copy (decision 57), label check (`21_check_labels.py`) + conversion of round 1 + 2 (grey, `data/images_v2`) under a new name; learning-curve subsets 10 / 20 / 40 frames (fixed seed, stratified by light phase); notebook updated for them.
-- E. *David:* Kaggle session 2: n20 and n40 × seeds 0, 1 (4 runs, ~1 h GPU).
-- F. *Claude:* score on val, learning-curve chart, error analysis with overlays (front edge, crowds, poor masks, sunny vs. even, vs. the human ceiling); detector v1 = n40 run picked on val. *David:* decide round 3 / split v2 (open questions).
-- G. *Claude:* close Phase 3 in the docs. *David:* PR `phase3/labelling` → `main` (Claude gives the commands), then branch `phase4/tracking`.
-Then (proposal, dates rough): Phase 4 tracking + renderer v1 + stay log of the val GT clip + one-time test evaluation (~13.–20.11.); Phase 5 dwell times, survival analysis, τ (~21.–24.11.); Phase 6 share of lingering bees + renderer v2 (~25.–26.11.); Phases 7–9 discussion, German slides, rehearsal (~27.11.–01.12.). Round 3, if wanted, runs in parallel to Phase 4.
+**Plan (next, 15.11.; Phase 4 starts only after the PR):**
+- W. *Claude, after David's review and decision:* policy **v1.2** (rule 15: other insects), label version v1.2 = copy of round 1, round 2 and self-check labels with the confirmed wasps removed (doubtful → `bee` + `unsure`) in a new folder (originals untouched); converter and scorer read the label root as an option; baseline, M1 and human ceiling re-scored on the v1.2 val labels so every number rests on the same labels.
+- D. *Claude:* label check of round 2 (`21_check_labels.py`: overlaps > 20 %, duplicates, tiny bees) → *David* reviews flagged pairs → conversion of round 1 + 2 (v1.2, grey, `data/images_v2`) → learning-curve subsets n10 (M1's frames) / n20 (+10 round-2 frames, stratified by light phase, fixed seed) / n40 → notebook (grey only, 3 sizes × seeds 0, 1 = 6 runs, all on v1.2 labels so the curve is comparable) → zip.
+- E. *David:* Kaggle session 2 (~1.5 h GPU).
+- F. *Claude:* score on val, learning-curve chart, error analysis with overlays, vs. human ceiling; detector v1 = best n40 seed picked on val. *David:* decide round 3 / split v2.
+- G. *Claude:* close Phase 3 in all docs. *David:* PR `phase3/labelling` → `main` (commands from Claude), then branch `phase4/tracking`.
+Then (proposal, dates rough): Phase 4 tracking + renderer v1 + stay log of the val GT clip + one-time test evaluation (~17.–22.11.); Phase 5 dwell times, survival analysis, τ (~23.–25.11.); Phase 6 share of lingering bees + renderer v2 (~26.11.); Phases 7–9 three slides, Q&A prep, rehearsal (~27.11.–01.12.).
 
 **Evaluation rules:** 2125 and test never drive decisions (2123 val only); test evaluated once at the end of Phase 4; generalisation = 2123-test vs. 2125-test gap (one setup); 2125 inference for stay durations in Phase 5 is allowed; all scores with bootstrap CIs over frames.
 

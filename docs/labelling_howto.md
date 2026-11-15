@@ -28,13 +28,13 @@ Two val frames, labelled a second time from scratch: `rec2123_seq027_f0300` (sun
 5. Score: `.venv/bin/python scripts/22_eval_masks.py --pred data/labelling/selfcheck --name human_ceiling_selfcheck` (or tell Claude). The F1 / AP50 between your two labellings is the ceiling no model can be measured above.
 
 ## Correct the round-2 pre-labels (decisions 56, 57)
-Each round-2 frame opens with the model's shapes: `bee` (confidence ≥ 0.80, ~99 % right on val) and `bee_check` (0.50–0.80, listed first in the Objects list). Report: `reports/phase3/prelabel_round2.md`; the `score` of each shape is the model confidence.
-1. Start with `--filename ~/Dev/DHBWcode/thehiveisreal/data/labelling/round2`, upload the label flags (step 2 above). Note the start time per frame.
+Each round-2 frame opens with the model's shapes: `bee` (confidence ≥ 0.80, ~99 % right on val) and `bee_check` (0.50–0.80, listed first in the Objects list). Done 15.11. for round 2. Report: `reports/phase3/prelabel_round2.md`; the `score` of each shape is the model confidence.
+1. Start with `--filename ~/Dev/DHBWcode/thehiveisreal/data/labelling/round2`, upload the label flags (step 2 above).
 2. **Crowds first:** draw one `bee_crowd` polygon around each cluster you cannot split into single bees (policy rule 11, as in round 1). Shapes inside it you can leave: every `bee_check` lying mostly (≥ 50 %) inside a `bee_crowd` region is removed in step D before conversion and listed in a report. A `bee` (no check) inside a crowd that is not clearly one bee: delete it (fn+⌫).
 3. **Every other `bee_check`:** a real single bee → ⌘E (or double-click), pick `bee`, Enter; fix the outline if it is poor (drag vertices). Not a bee / a duplicate → fn+⌫.
 4. **The `bee` shapes:** skim for false ones (shadow, part of the pole, two bees in one mask) and bad outlines; fix or delete.
 5. **Missed bees:** add with SAM as in round 1 (label `bee`; `unsure` / `flying` flags and `group_id` as in the policy).
-6. ⌘S, then write the minutes for this frame into `reports/phase3/round2_minutes.csv` (column `minutes`, optional `notes`).
+6. ⌘S.
 A `bee_check` left outside crowds stops the conversion with "unknown label" and names the file, so nothing slips through.
 
 ## Pitfalls

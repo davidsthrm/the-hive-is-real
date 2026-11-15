@@ -33,3 +33,9 @@ reports/phase2/_work/
 # Labels are data, not code (repo holds code only)
 reports/phase2/tooltest/images/*.json
 reports/phase2/tooltest/annotations/
+
+# other agent tools: instructions live in CLAUDE.md only
+AGENTS.md
+
+# wasp review sheets: dataset crops and label positions, local only
+reports/phase3/wasp_check/

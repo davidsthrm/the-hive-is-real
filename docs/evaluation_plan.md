@@ -39,7 +39,7 @@ Ground truth = a **stay log** per GT clip, clicked by hand (no model pre-labels,
 ## Slides (S.16)
 | Slide | Numbers |
 |---|---|
-| Method | pipeline, three-level evaluation, human ceiling, n per level, label effort per frame |
+| Method | pipeline, three-level evaluation, human ceiling, n per level, label effort (round 1 by hand ~5 min/frame; round-2 correction not timed) |
 | Results & Discussion | AP50 with CI (2123 vs 2125, baseline, human ceiling); lingering F1 + PR-AP; share error with CI; KM overlay; limitations: n, judgment-chosen clips, crowds at the slit, one unseen setup |
 
 Sources: Luiten et al. 2021 (HOTA) https://doi.org/10.1007/s11263-020-01375-2 · Ristani et al. 2016 (IDF1) https://arxiv.org/abs/1609.01775 · Bland & Altman 1986 https://doi.org/10.1016/S0140-6736(86)90837-8 · Saito & Rehmsmeier 2015 (PR vs ROC) https://doi.org/10.1371/journal.pone.0118432 · Royston & Parmar 2013 (RMST) https://doi.org/10.1186/1471-2288-13-152 · Brown, Cai & DasGupta 2001 (binomial CIs) https://doi.org/10.1214/ss/1009213286 · COCO eval https://cocodataset.org/#detection-eval
