@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stay clicker</title>
+<!-- Served by scripts/30_stay_clicker.py on 127.0.0.1 only. Frames come from the server (pinned decoder), never from a video tag. -->
+<style>
+  :root {
+    --bg: #0f1216; --panel: #181d24; --panel-2: #20262f; --line: #2c343f;
+    --text: #e8ecf1; --muted: #9aa5b3; --accent: #f5b83d; --accent-ink: #1b1405;
+    --logged: #37d1b4; --roi: #4aa3ff; --danger: #ff6b6b; --ok: #6bdc8a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100vh; overflow: hidden; }
+  main { display: flex; flex-direction: column; padding: 14px 14px 10px 16px; gap: 10px; min-width: 0; }
+  header { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .save { margin-left: auto; color: var(--muted); font-size: 12px; }
+  header .save b { color: var(--ok); font-weight: 600; }
+  .stage { position: relative; flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+  canvas#view { max-width: 100%; max-height: 100%; border-radius: 8px; background: #000; cursor: crosshair;
+    box-shadow: 0 0 0 1px var(--line); }
+  .controls { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 10px; align-items: center; }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .time b { color: var(--text); font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  canvas#cover { width: 100%; height: 34px; display: block; border-radius: 6px; background: var(--panel); cursor: pointer; }
+  button, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: #3d4856; background: #262d37; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+  button.primary:hover { filter: brightness(1.06); }
+  button.danger { color: var(--danger); }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  kbd { font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 5px; border-radius: 4px;
+    background: #0c0f13; border: 1px solid var(--line); color: var(--muted); }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column;
+    gap: 12px; overflow-y: auto; }
+  .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 13px; }
+  .step-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent); font-weight: 650; }
+  .card h2 { font-size: 17px; margin: 3px 0 6px; font-weight: 650; }
+  .card p { margin: 0 0 8px; color: var(--muted); }
+  .card p b { color: var(--text); font-weight: 600; }
+  .btns { display: grid; gap: 6px; margin-top: 8px; }
+  .btns.two { grid-template-columns: 1fr 1fr; }
+  .btns button { text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .stat .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  canvas#mag { width: 100%; aspect-ratio: 5 / 3; border-radius: 8px; background: #000; display: block; }
+  .small { font-size: 12px; color: var(--muted); }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12px; color: var(--muted); align-items: center; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #10151b; border: 1px solid var(--line);
+    padding: 9px 14px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.4); opacity: 0; transition: opacity .2s;
+    pointer-events: none; max-width: 70vw; }
+  .toast.show { opacity: 1; }
+  .toast.err { border-color: var(--danger); color: var(--danger); }
+  .detail { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .detail span:nth-child(odd) { color: var(--muted); }
+  .phase { display: flex; gap: 6px; margin: 2px 0 8px; }
+  .phase div { flex: 1; font-size: 12px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+  .phase div.cur { border-color: var(--accent); color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Stay clicker</h1>
+    <span class="sub" id="sub"></span>
+    <span class="save" id="save"></span>
+  </header>
+  <div class="stage"><canvas id="view"></canvas></div>
+  <div class="controls">
+    <button id="bPlay" title="Space">▶ Play</button>
+    <select id="speed" title="playback speed">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option>
+    </select>
+    <span class="time" id="time"></span>
+    <input type="range" id="slider" min="0" max="1" value="0">
+    <button id="bMarks" title="H">Dots on</button>
+  </div>
+  <canvas id="cover" title="logged bees on the board over time; click to jump"></canvas>
+</main>
+
+<aside>
+  <div class="card" id="task"></div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="nStays">0</div><div class="k">bees logged</div></div>
+    <div class="stat"><div class="v" id="nNow">0</div><div class="k">logged, on board now</div></div>
+    <div class="stat"><div class="v" id="tWork">0</div><div class="k">minutes clicking</div></div>
+  </div>
+  <div>
+    <canvas id="mag" width="500" height="300"></canvas>
+    <div class="small" style="margin-top:4px">Magnifier: 3× around the mouse pointer.</div>
+  </div>
+  <div class="card">
+    <div class="keys">
+      <kbd>Space</kbd><span>play / pause</span>
+      <kbd>← →</kbd><span>1 frame (with <kbd>Shift</kbd>: 10 frames)</span>
+      <kbd>[ ]</kbd><span>1 second back / forward</span>
+      <kbd>E</kbd><span>the bee you follow ends here</span>
+      <kbd>W</kbd> <span>flag wasp · <kbd>U</kbd> flag unsure</span>
+      <kbd>H</kbd><span>hide / show dots</span>
+      <kbd>Esc</kbd><span>cancel</span>
+      <kbd>Alt</kbd><span>+ click: new bee even on top of a dot</span>
+    </div>
+  </div>
+  <div class="small" id="file"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const view = $("view"), ctx = view.getContext("2d");
+const mag = $("mag"), mctx = mag.getContext("2d");
+const cover = $("cover"), cctx = cover.getContext("2d");
+
+const START_LABEL = { landed: "Landed (flew in)", from_hive: "Came out of the hive", climbed_on_front: "Climbed on from below",
+  image_border: "Walked in from the side", from_crowd: "Came out of a crowd", clip_start: "Already there at clip start" };
+const END_LABEL = { flew_off: "Flew off", walked_off_front: "Walked off the front edge", entered_hive: "Went into the hive",
+  image_border: "Left at the side", into_crowd: "Disappeared into a crowd", lost: "Lost it (not a crowd)",
+  clip_end: "Still there at clip end" };
+const START_KEYS = ["landed", "from_hive", "climbed_on_front", "image_border", "from_crowd"];
+const END_KEYS = ["flew_off", "walked_off_front", "entered_hive", "image_border", "into_crowd", "lost"];
+
+let S = null;                 // state from the server
+let g = 0, playing = false, speed = 1, showDots = true;
+let mode = "browse";          // browse | startType | follow | endPick | endType
+let pending = null;           // {stay_id?, start:{frame,x,y,type}, waypoints:[[f,x,y]], flags:[], returnTo, editing}
+let selected = null;          // stay_id
+let mouse = null;             // image coords of the pointer (strip pixels)
+let H = 1, W = 1080, Y0 = 0;
+const frames = new Map();     // g -> Image
+
+// ---------------------------------------------------------------- server
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+async function reload() { S = await api("/api/state"); }
+
+// ---------------------------------------------------------------- frames
+function frameImg(i) {
+  let im = frames.get(i);
+  if (!im) {
+    im = new Image(); im.decoding = "async"; im.src = "/frame/" + i;
+    im.onload = () => { if (i === g) draw(); };
+    frames.set(i, im);
+    if (frames.size > 900) frames.delete(frames.keys().next().value);
+  }
+  return im;
+}
+function prefetch(from, n) { for (let i = from; i <= Math.min(S.last, from + n); i++) frameImg(i); }
+
+// ---------------------------------------------------------------- geometry
+function pathOf(st) {
+  const pts = [[st.start_frame, st.start_x, st.start_y], ...(st.waypoints || [])];
+  if (st.end_frame !== undefined) pts.push([st.end_frame, st.end_x, st.end_y]);
+  return pts;
+}
+function posAt(pts, f) {          // linear between clicks, held after the last one
+  if (f <= pts[0][0]) return [pts[0][1], pts[0][2]];
+  for (let i = 1; i < pts.length; i++) {
+    const [f1, x1, y1] = pts[i - 1], [f2, x2, y2] = pts[i];
+    if (f <= f2) { const u = f2 === f1 ? 1 : (f - f1) / (f2 - f1); return [x1 + u * (x2 - x1), y1 + u * (y2 - y1)]; }
+  }
+  const l = pts[pts.length - 1]; return [l[1], l[2]];
+}
+function pendingPts() {
+  const p = [[pending.start.frame, pending.start.x, pending.start.y], ...pending.waypoints];
+  return p.sort((a, b) => a[0] - b[0]);
+}
+const active = (f) => S.stays.filter((s) => s.start_frame <= f && f <= s.end_frame);
+const toImg = (e) => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+
+// ---------------------------------------------------------------- drawing
+function draw() {
+  const im = frameImg(g);
+  if (!im.complete || !im.naturalWidth) return;
+  ctx.drawImage(im, 0, 0);
+  // ROI
+  ctx.save(); ctx.strokeStyle = getCss("--roi"); ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath();
+  S.roi.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.closePath(); ctx.stroke(); ctx.restore();
+  // logged bees
+  if (showDots) for (const s of active(g)) {
+    if (pending && pending.editing === s.stay_id) continue;
+    const [x, y] = posAt(pathOf(s), g);
+    const sel = s.stay_id === selected;
+    dot(x, y - Y0, sel ? getCss("--accent") : getCss("--logged"), String(s.stay_id), s.flags.includes("wasp"));
+    if (g === s.start_frame && g !== S.first) ring(x, y - Y0, getCss("--ok"));
+    if (g === s.end_frame) ring(x, y - Y0, getCss("--danger"));
+  }
+  // the bee being followed: spotlight + ring
+  if (pending && mode !== "startType") {
+    const [x, y] = posAt(pendingPts(), g);
+    ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.55)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
+    ctx.arc(x, y - Y0, 120, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
+    ctx.save(); ctx.strokeStyle = getCss("--accent"); ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(x, y - Y0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    label(x + 30, y - Y0 - 22, "#" + (pending.stay_id ?? nextId()), getCss("--accent"));
+  } else if (pending && mode === "startType") {
+    ring(pending.start.x, pending.start.y - Y0, getCss("--accent"));
+  }
+  drawMag(); drawCover(); updateText();
+}
+function dot(x, y, col, txt, wasp) {
+  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  label(x + 7, y - 7, txt + (wasp ? " W" : ""), col); ctx.restore();
+}
+function ring(x, y, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+function label(x, y, txt, col) {
+  ctx.save(); ctx.font = "600 15px system-ui, -apple-system, sans-serif"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.75)";
+  ctx.strokeText(txt, x, y); ctx.fillStyle = col; ctx.fillText(txt, x, y); ctx.restore();
+}
+function drawMag() {
+  mctx.fillStyle = "#000"; mctx.fillRect(0, 0, mag.width, mag.height);
+  if (!mouse) return;
+  const z = 3, w = mag.width / z, h = mag.height / z;
+  mctx.imageSmoothingEnabled = false;
+  mctx.drawImage(view, mouse[0] - w / 2, mouse[1] - h / 2, w, h, 0, 0, mag.width, mag.height);
+  mctx.strokeStyle = getCss("--accent"); mctx.lineWidth = 1.5; const cx = mag.width / 2, cy = mag.height / 2;
+  mctx.beginPath(); mctx.moveTo(cx - 12, cy); mctx.lineTo(cx + 12, cy); mctx.moveTo(cx, cy - 12); mctx.lineTo(cx, cy + 12); mctx.stroke();
+}
+function drawCover() {
+  const r = cover.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (cover.width !== Math.round(r.width * dpr)) { cover.width = Math.round(r.width * dpr); cover.height = Math.round(r.height * dpr); }
+  const cw = cover.width, ch = cover.height, n = S.last - S.first + 1, bins = Math.min(300, n), counts = new Array(bins).fill(0);
+  for (const s of S.stays) {
+    const a = Math.floor((s.start_frame - S.first) / n * bins), b = Math.floor((s.end_frame - S.first) / n * bins);
+    for (let i = Math.max(a, 0); i <= Math.min(b, bins - 1); i++) counts[i]++;
+  }
+  const mx = Math.max(10, ...counts);
+  cctx.clearRect(0, 0, cw, ch);
+  cctx.fillStyle = getCss("--logged"); cctx.globalAlpha = 0.55;
+  counts.forEach((c, i) => { const hh = c / mx * (ch - 4); cctx.fillRect(i * cw / bins, ch - hh, Math.ceil(cw / bins), hh); });
+  cctx.globalAlpha = 1;
+  const xNow = (g - S.first) / (n - 1) * cw;
+  cctx.fillStyle = getCss("--accent"); cctx.fillRect(xNow - dpr, 0, 2 * dpr, ch);
+  cctx.fillStyle = getCss("--muted"); cctx.font = `${11 * dpr}px system-ui`; cctx.fillText(`max ${mx} logged at once`, 6 * dpr, 13 * dpr);
+}
+const cssCache = {};
+function getCss(v) { return cssCache[v] ??= getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+// ---------------------------------------------------------------- sidebar text
+function nextId() { return Math.max(0, ...S.stays.map((s) => s.stay_id)) + 1; }
+function fmtT(f) { return ((f - S.first) / S.fps).toFixed(2); }
+function updateText() {
+  const n = S.last - S.first, seqI = Math.floor(g / 1800), local = g % 1800;
+  $("time").innerHTML = `<b>${fmtT(g)} s</b> · frame ${g - S.first} / ${n} · seq ${String(S.seqs[seqI]).padStart(3, "0")} f${local}`;
+  $("slider").value = g - S.first;
+  $("nStays").textContent = S.stays.length;
+  $("nNow").textContent = active(g).length;
+  $("bPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
+}
+function btn(text, key, fn, cls = "") {
+  const b = document.createElement("button"); b.className = cls;
+  b.innerHTML = `<span>${text}</span>` + (key ? `<kbd>${key}</kbd>` : ""); b.onclick = fn; return b;
+}
+function renderTask() {
+  const t = $("task"); t.innerHTML = "";
+  const add = (html) => { const d = document.createElement("div"); d.innerHTML = html; t.appendChild(d); return d; };
+  const box = (cls = "btns") => { const d = document.createElement("div"); d.className = cls; t.appendChild(d); return d; };
+  if (mode === "browse" && selected !== null) {
+    const s = S.stays.find((x) => x.stay_id === selected);
+    add(`<div class="step-label">Logged bee</div><h2>Bee #${s.stay_id}</h2>
+      <div class="detail"><span>start</span><span>${fmtT(s.start_frame)} s · ${START_LABEL[s.start_type]}</span>
+      <span>end</span><span>${fmtT(s.end_frame)} s · ${END_LABEL[s.end_type]}</span>
+      <span>stay</span><span>${s.duration_s} s</span><span>flags</span><span>${s.flags.join(", ") || "–"}</span></div>`);
+    const b = box("btns two");
+    b.append(btn("Go to start", "", () => seek(s.start_frame)), btn("Go to end", "", () => seek(s.end_frame)),
+      btn("Wasp", "W", () => toggleFlag("wasp"), s.flags.includes("wasp") ? "on" : ""),
+      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""));
+    const b2 = box();
+    b2.append(btn("Fix the end: follow it again", "", () => refollow(s)), btn("Delete this bee", "", () => del(s), "danger"),
+      btn("Done", "Esc", () => { selected = null; renderTask(); draw(); }));
+    return;
+  }
+  if (mode === "browse") {
+    const atStart = g === S.first;
+    add(`<div class="step-label">Next bee</div><h2>Click a bee without a dot</h2>
+      <div class="phase"><div class="${atStart ? "cur" : ""}">A · bees at frame 0</div><div class="${atStart ? "" : "cur"}">B · new arrivals</div></div>
+      <p><b>A:</b> at frame 0, click every bee on the board (inside the blue line), one after another. The tool brings you back here after each bee.</p>
+      <p><b>B:</b> then play on. When a bee without a dot comes onto the board, pause, step back to its <b>first</b> frame on the board, click it.</p>
+      <p class="small">Bees that stay inside a crowd for the whole clip are skipped. Click a dot to check or fix a logged bee.</p>`);
+    const b = box("btns two");
+    b.append(btn("Go to frame 0", "", () => seek(S.first)), btn(playing ? "Pause" : "Play", "Space", togglePlay));
+    return;
+  }
+  const id = pending.stay_id ?? nextId();
+  if (mode === "startType") {
+    add(`<div class="step-label">Bee #${id} · start</div><h2>How did it get onto the board?</h2>`);
+    const b = box(); START_KEYS.forEach((k, i) => b.append(btn(START_LABEL[k], String(i + 1), () => setStart(k))));
+    box().append(btn("Cancel", "Esc", cancel));
+  } else if (mode === "follow") {
+    add(`<div class="step-label">Bee #${id} · follow</div><h2>Follow it until it leaves the board</h2>
+      <p>Play or step. <b>Click the bee whenever it moves out of the ring</b>, so its dot can follow it later.</p>
+      <p>When it leaves: step back to the <b>last frame it is still on the board</b>, then <b>Ends here</b>.</p>`);
+    const b = box();
+    b.append(btn("Ends here", "E", () => { mode = "endPick"; playing = false; renderTask(); draw(); }, "primary"),
+      btn("Still on the board at clip end", "", () => { seek(S.last); mode = "endPick"; renderTask(); draw(); }));
+    const b2 = box("btns two");
+    b2.append(btn("Wasp", "W", () => toggleFlag("wasp"), pending.flags.includes("wasp") ? "on" : ""),
+      btn("Unsure", "U", () => toggleFlag("unsure"), pending.flags.includes("unsure") ? "on" : ""));
+    box().append(btn(pending.editing ? "Cancel fixing" : "Discard this bee", "Esc", cancel, "danger"));
+  } else if (mode === "endPick") {
+    add(`<div class="step-label">Bee #${id} · end</div><h2>Click the bee in this frame</h2>
+      <p>This must be the <b>last frame</b> it is on the board${g === S.last ? " (the last frame of the clip)" : ""}. Step with <kbd>←</kbd> <kbd>→</kbd> first if needed.</p>`);
+    box().append(btn("Back to following", "Esc", () => { mode = "follow"; renderTask(); draw(); }));
+  } else if (mode === "endType") {
+    add(`<div class="step-label">Bee #${id} · end</div><h2>How did it leave?</h2>`);
+    const b = box(); END_KEYS.forEach((k, i) => b.append(btn(END_LABEL[k], String(i + 1), () => setEnd(k))));
+    box().append(btn("Back", "Esc", () => { mode = "endPick"; renderTask(); draw(); }));
+  }
+}
+
+// ---------------------------------------------------------------- actions
+let toastTimer = null;
+function toast(msg, err = false) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = "toast"), err ? 5000 : 2600);
+}
+function seek(f) { g = Math.max(S.first, Math.min(S.last, Math.round(f))); prefetch(g, 8); draw(); if (mode === "browse") renderTask(); }
+function togglePlay() { playing = !playing; if (playing && g >= S.last) g = S.first; lastStep = performance.now(); updateText(); renderTask(); }
+
+function onClick(e) {
+  const [ix, iy] = toImg(e), x = ix, y = iy + Y0;
+  if (mode === "browse") {
+    if (!e.altKey && showDots) {
+      let best = null, bd = 16;
+      for (const s of active(g)) { const [sx, sy] = posAt(pathOf(s), g); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = s; } }
+      if (best) { selected = best.stay_id; renderTask(); draw(); return; }
+    }
+    selected = null; playing = false;
+    pending = { start: { frame: g, x, y, type: null }, waypoints: [], flags: [], returnTo: g };
+    if (g === S.first) { pending.start.type = "clip_start"; mode = "follow"; } else mode = "startType";
+  } else if (mode === "follow") {
+    if (g <= pending.start.frame) { toast("Clicks before the start frame are ignored; play forward first."); return; }
+    pending.waypoints = pending.waypoints.filter((w) => w[0] !== g); pending.waypoints.push([g, x, y]);
+  } else if (mode === "endPick") {
+    if (g < pending.start.frame) { toast("This frame is before the bee's start.", true); return; }
+    pending.end = { frame: g, x, y, type: null };
+    if (g === S.last) return setEnd("clip_end");
+    mode = "endType";
+  } else return;
+  renderTask(); draw();
+}
+function setStart(k) { pending.start.type = k; mode = "follow"; renderTask(); draw(); }
+async function setEnd(k) {
+  pending.end.type = k;
+  const body = { start: pending.start, end: pending.end, flags: pending.flags,
+    waypoints: pending.waypoints.filter((w) => w[0] > pending.start.frame && w[0] < pending.end.frame) };
+  if (pending.stay_id !== undefined) body.stay_id = pending.stay_id;
+  try {
+    const s = await api("/api/stay", body);
+    await reload(); markSaved();
+    toast(`Bee #${s.stay_id} saved · ${s.duration_s} s · ${END_LABEL[s.end_type].toLowerCase()}`);
+    const back = pending.returnTo; pending = null; mode = "browse"; selected = null; playing = false; seek(back);
+  } catch (err) { toast("Not saved: " + err.message, true); mode = "endPick"; }
+  renderTask(); draw();
+}
+function cancel() {
+  if (!pending) return;
+  if (!pending.editing && pending.waypoints.length > 2 && !confirm("Discard this bee and its clicks?")) return;
+  const back = pending.returnTo; pending = null; mode = "browse"; playing = false; seek(back); renderTask(); draw();
+}
+async function toggleFlag(f) {
+  if (pending) { pending.flags = pending.flags.includes(f) ? pending.flags.filter((x) => x !== f) : [...pending.flags, f]; renderTask(); draw(); return; }
+  const s = S.stays.find((x) => x.stay_id === selected); if (!s) return;
+  const flags = s.flags.includes(f) ? s.flags.filter((x) => x !== f) : [...s.flags, f];
+  await saveExisting(s, { flags });
+}
+async function saveExisting(s, change) {
+  const body = { stay_id: s.stay_id, flags: s.flags, waypoints: s.waypoints,
+    start: { frame: s.start_frame, x: s.start_x, y: s.start_y, type: s.start_type },
+    end: { frame: s.end_frame, x: s.end_x, y: s.end_y, type: s.end_type }, ...change };
+  try { await api("/api/stay", body); await reload(); markSaved(); } catch (err) { toast("Not saved: " + err.message, true); }
+  renderTask(); draw();
+}
+function refollow(s) {          // keep the start, follow again from the last click before the old end
+  pending = { stay_id: s.stay_id, editing: s.stay_id, flags: [...s.flags], returnTo: s.start_frame,
+    start: { frame: s.start_frame, x: s.start_x, y: s.start_y, type: s.start_type },
+    waypoints: s.waypoints.map((w) => [...w]) };
+  selected = null; mode = "follow"; seek(s.end_frame); renderTask(); draw();
+}
+async function del(s) {
+  if (!confirm(`Delete bee #${s.stay_id}?`)) return;
+  try { await api("/api/delete", { stay_id: s.stay_id }); await reload(); markSaved(); toast(`Bee #${s.stay_id} deleted`); }
+  catch (err) { toast(err.message, true); }
+  selected = null; renderTask(); draw();
+}
+function markSaved() { $("save").innerHTML = `<b>●</b> saved ${new Date().toLocaleTimeString()}`; }
+
+// ---------------------------------------------------------------- playback
+let lastStep = 0;
+function loop(now) {
+  if (playing) {
+    const step = Math.max(1, Math.round(S.fps * speed / 60)), dt = 1000 * step / (S.fps * speed);
+    const nxt = Math.min(S.last, g + step);
+    prefetch(nxt, 40);
+    const im = frameImg(nxt);
+    if (now - lastStep >= dt && im.complete && im.naturalWidth) {
+      g = nxt; lastStep = now; draw();
+      if (g >= S.last) { playing = false; updateText(); renderTask(); }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- clicking time (gaps over 60 s are breaks)
+let lastInput = performance.now(), pendingSec = 0, totalSec = 0;
+function touch() { const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; $("tWork").textContent = Math.floor(totalSec / 60); }
+setInterval(() => { if (pendingSec > 0) { api("/api/time", { seconds: pendingSec }).catch(() => {}); pendingSec = 0; } }, 30000);
+window.addEventListener("beforeunload", () => { if (pendingSec > 0) navigator.sendBeacon("/api/time", JSON.stringify({ seconds: pendingSec })); });
+
+// ---------------------------------------------------------------- input
+view.addEventListener("click", (e) => { touch(); onClick(e); });
+view.addEventListener("mousemove", (e) => { mouse = toImg(e); drawMag(); });
+view.addEventListener("mouseleave", () => { mouse = null; drawMag(); });
+$("bPlay").onclick = () => { touch(); togglePlay(); };
+$("speed").onchange = (e) => { speed = parseFloat(e.target.value); e.target.blur(); };
+$("slider").oninput = (e) => { touch(); playing = false; seek(S.first + parseInt(e.target.value, 10)); };
+$("bMarks").onclick = () => { showDots = !showDots; $("bMarks").textContent = showDots ? "Dots on" : "Dots off"; draw(); };
+cover.addEventListener("click", (e) => { const r = cover.getBoundingClientRect(); playing = false; seek(S.first + (e.clientX - r.left) / r.width * (S.last - S.first)); });
+window.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  touch();
+  const k = e.key;
+  if (k === " ") { e.preventDefault(); togglePlay(); return; }
+  if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); return; }
+  if (k === "]" || k === "[") { playing = false; seek(g + (k === "]" ? 1 : -1) * Math.round(S.fps)); return; }
+  if (k === "h" || k === "H") { $("bMarks").click(); return; }
+  if (/^[1-6]$/.test(k)) {
+    const i = parseInt(k, 10) - 1;
+    if (mode === "startType" && i < START_KEYS.length) setStart(START_KEYS[i]);
+    else if (mode === "endType" && i < END_KEYS.length) setEnd(END_KEYS[i]);
+    return;
+  }
+  if ((k === "e" || k === "E") && mode === "follow") { playing = false; mode = "endPick"; renderTask(); draw(); return; }
+  if (k === "w" || k === "W") { toggleFlag("wasp"); return; }
+  if (k === "u" || k === "U") { toggleFlag("unsure"); return; }
+  if (k === "Escape") {
+    if (mode === "endType") mode = "endPick"; else if (mode === "endPick") mode = "follow";
+    else if (pending) return cancel(); else selected = null;
+    renderTask(); draw();
+  }
+});
+
+// ---------------------------------------------------------------- start
+(async () => {
+  await reload();
+  Y0 = S.crop[0]; H = S.crop[1] - S.crop[0]; W = S.width;
+  view.width = W; view.height = H;
+  mag.height = Math.round(mag.width * 3 / 5);
+  $("slider").max = S.last - S.first;
+  $("sub").textContent = `rec ${S.rec} · seq ${S.seqs.map((s) => String(s).padStart(3, "0")).join("–")} · pass ${S.pass} · ${((S.last - S.first + 1) / S.fps).toFixed(1)} s`;
+  $("file").textContent = "Saved to " + S.csv + " after every change.";
+  g = S.first; prefetch(g, 60); renderTask(); draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

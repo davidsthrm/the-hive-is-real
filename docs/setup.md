@@ -38,7 +38,15 @@ Every critical line must say `OK`. `torchcodec` and `FFmpeg on PATH` are optiona
 4. Free quota is about 30 GPU-hours per week with a session time limit, so check `nvidia-smi` and stop sessions you don't need.
 
 ### 4. Training the detector on Kaggle (decisions 54, 55, 61)
-Only train + val go to Kaggle, as one **private** dataset (decision 34). The notebook finds its data itself. Current run: **session 2 (learning curve)** on `v1.2_round12_img2`; session 1 (M1) used the v1.1 conversion.
+Only train + val go to Kaggle, as one **private** dataset (decision 34). The notebook finds its data itself. The upload zips are temporary (built on the Desktop or in `data/kaggle_upload/`, deleted after upload): Kaggle holds the uploaded copy, and `data/converted/` can rebuild any zip.
+
+| Session | Model(s) | Kaggle dataset (private) | Zip contents (`data/converted/…/yolo`) | Notebook (git commit) | Weights |
+|---|---|---|---|---|---|
+| 1 (10.11.) | M1 pre-labelling: `y26s_grey_n10_s0/s1`, `y26s_crowdclass_n10_s0/s1` (decisions 54–56) | `tuersteher-trainval-img2` | `v1.1_round1_reviewed_img2`, `v1.1_round1_reviewed_img2_crowdclass` | `train_yolo26seg.ipynb` @ `091e3d8` (committed right after the run, incl. the mask_ratio 4 fix the runs used) | `data/models/tuersteher_runs/` |
+| 2 (16.11.) | learning curve, detector v1 = `y26s_l12_n40_s0` (decisions 61, 63) | `tuersteher-trainval-v12` | `v1.2_round12_img2` | `train_yolo26seg.ipynb` @ `0f3a1e9` | `data/models/session2/` |
+| 3 (from 16.11.) | comparison side track (decision 64) | `tuersteher-trainval-v12`, new version | + `v1.2_round12_img2_crowdclass`, `v1.2_round12_img2_nocrowd` | `compare_detectors.ipynb` | `data/models/session3/` |
+
+Session 1's zip command was `zip -r -X ~/Desktop/tuersteher-trainval-img2.zip v1.1_round1_reviewed_img2/yolo v1.1_round1_reviewed_img2_crowdclass/yolo -x '*.cache' '*.DS_Store'`; to rerun session 1, check out the notebook at `091e3d8` (`git show 091e3d8:notebooks/train_yolo26seg.ipynb > /tmp/train_session1.ipynb`). The steps below are session 2's; session 3 follows after step 5.
 1. **Pack on the Mac** (about 45 MB, no test data inside):
    ```bash
    cd ~/Dev/DHBWcode/thehiveisreal/data/converted
@@ -53,6 +61,12 @@ Only train + val go to Kaggle, as one **private** dataset (decision 34). The not
    mkdir -p data/models/session2 && unzip ~/Downloads/tuersteher_runs.zip -d data/models/session2/ && rm ~/Downloads/tuersteher_runs.zip
    ```
    Weights and training plots contain dataset pixels: they stay in `data/` (git-ignored). Session 1 (M1) lies in `data/models/tuersteher_runs/`.
+   **Session 3 (detector comparison, decision 64):** the same dataset gets a new version; nothing is uploaded twice.
+   - Pack the two comparison conversions (train + val only, checked for test frames):
+     `cd data/converted && mkdir -p ../kaggle_upload && for n in v1.2_round12_img2_crowdclass v1.2_round12_img2_nocrowd; do zip -qr -X ../kaggle_upload/$n.zip $n/yolo -x '*.cache' '*.DS_Store'; done`
+   - kaggle.com → `tuersteher-trainval-v12` → **New Version** → add both zips, **keep the existing file** (group A trains on `v1.2_round12_img2`) → Create. Delete `data/kaggle_upload/` afterwards (rebuildable).
+   - Import `notebooks/compare_detectors.ipynb`, Add Input → `tuersteher-trainval-v12` (newest version), GPU T4, Internet on, private. First line of cell 2 `GROUP = "A"` → Save & Run All (~5 h); then `GROUP = "B"` → new version (~4 h).
+   - Download `tuersteher_cmp_A.zip` / `_B.zip` from each version's Output: `mkdir -p data/models/session3 && unzip ~/Downloads/tuersteher_cmp_A.zip -d data/models/session3/` (same for B).
 6. **Score each run on val** (CPU, ~1 min each; Claude does this in step F):
    ```bash
    .venv/bin/python scripts/24_predict.py --run data/models/session2/y26s_l12_n40_s0
