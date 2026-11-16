@@ -44,6 +44,10 @@ Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.
 
 Why Phase 5 starts before the test: τ is on the freeze list (decision 48), so it has to be fitted on predicted non-test stays before the freeze, not after the test.
 
+## Next session (17.11.)
+- **David:** click the val clip (`scripts/30_stay_clicker.py`, [how-to](stay_protocol_v1.md)); Kaggle comparison groups A and B; v6 download; SAM 3 access request.
+- **Claude (does not wait for the stay GT):** tracking + stay extraction on the val clip (detector v1, full fps, Mac CPU, decision 67), renderer v1 for track review; external data v6 → SAM box masks notebook; SAM 3 zero-shot notebook once access is granted. The stay GT is needed only to score and tune (re-linking, k/d, D5).
+
 ## Phase 4 plan (from 16.11., decision 64: product first, comparison in parallel)
 **Main track (Claude builds, David clicks):**
 1. ✅ 16.11. **Stay clicking tool** (`scripts/30_stay_clicker.py`, local web app, one bee at a time, decision 68; `--self-test` + browser run pass; protocol and how-to: [stay_protocol_v1.md](stay_protocol_v1.md); blind 30 s = seq 064, seconds 0–30): plays the val clip 2123 seq 064–065 as one 60 s timeline (sequences 15–89 of 2123 are contiguous), frames only, no model output (S.46), ROI drawn for orientation. Per stay: click the bee at start and at end (frame + x, y), end type key, flags. Output `data/ground_truth/stays_<clip>.csv` (track ground truth never leaves the Mac). **Crowd protocol:** a bee that disappears into a crowd and cannot be followed ends with `end_type = into_crowd` (right-censored); a bee that comes out of a crowd starts with `start_censored = crowd` (left-censored); a bee you can follow through the crowd is one stay; bees that stay inside a crowd for the whole clip are not logged (not scorable); bees on the board at clip start / end are censored the same way; wasps are logged with flag `wasp`. Plus 30 s logged twice blind (Level-3 human ceiling).
@@ -54,7 +58,7 @@ Why Phase 5 starts before the test: τ is on the freeze list (decision 48), so i
 
 **Side track (parallel, Kaggle unattended):** detector comparison, shortlist in decision 64 (~9 variants × 2 seeds, n40, val only; ~9–10 GPU h = 2 sessions): proof for greying (crowd class, crowds not marked), why YOLO26 (YOLOv8s, YOLO11s, sizes n/m), augmentation off, external data (train only; SAM box → mask), SAM 3 zero-shot (feasibility first). Done before the freeze.
 - **Ready (16.11.):** `notebooks/compare_detectors.ipynb`, group A = YOLOv8s / YOLO11s / YOLO26n / YOLO26m (≈ 5 h T4), group B = YOLO26s crowd class / crowds not marked / no augmentation (≈ 4 h), 2 seeds each, seed 0 of every variant first, 11 h time guard; debug run of both groups passed on the Mac. David: add `data/kaggle_upload/v1.2_round12_img2_{crowdclass,nocrowd}.zip` as a new version of the Kaggle dataset `tuersteher-trainval-v12` (keep the existing file; steps in setup.md §4), run the notebook with `GROUP = "A"` and `"B"`.
-- **Waiting for David:** SAM 3 access (`facebook/sam3`, requested by David, decision 68); external data: local copy is v4 (labels before the v5 correction) → keep v4 or download v6; box → mask model (recommendation SAM 2.1-b). Details in [open-questions.md](open-questions.md).
+- **Waiting for David:** SAM 3 access (`facebook/sam3`, requested by David, decision 68); external data: local copy is v4 (labels before the v5 correction); David downloads v6 into `data/external/detection_v6/` (16.11.); box → mask model (recommendation SAM 2.1-b). Details in [open-questions.md](open-questions.md).
 
 **Decided 16.11. (decision 67):** full 59.94 fps; tracking on the Mac CPU (0.077 s/frame, ≈ 3.7 h for everything); crowd rule = neighbour rule (≥ k other masks within d of the first/last centroid, k = 2, d = 1 bee length to start, set on val only).
 
