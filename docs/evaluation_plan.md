@@ -17,7 +17,7 @@ With the crowd class dropped (decision 56) the detector no longer marks crowds, 
 - Fallback from the stay GT: predicted stays per GT stay (fragmentation), merged stays.
 
 ## Level 3 – the system output (stays and lingering, Phase 4–5) – headline of the project
-Ground truth = a **stay log** per GT clip, clicked by hand (no model pre-labels, S.46): per stay start/end frame and point, `start_censored`, `end_type` (flew off / walked off / entered hive / image border / into crowd / clip end). ~10–20 s per stay.
+Ground truth = a **stay log** per GT clip, clicked by hand with `scripts/30_stay_clicker.py` under [stay protocol v1](stay_protocol_v1.md) (no model pre-labels, S.46): per stay start/end frame and point, `start_censored`, `end_type` (flew off / walked off / entered hive / image border / into crowd / clip end). ~10–20 s per stay.
 - **Matching:** spatial gate (~1 bee length at start/end) + Hungarian matching on temporal IoU of the on-board intervals (match if tIoU ≥ 0.1; also report share with tIoU ≥ 0.5).
 - **(a) Dwell time per stay:** error = predicted − true duration on fully observed stays; median and p10/p90 of absolute and relative error (S.40–41); Bland–Altman plot on log ratio.
 - **(b) Lingering identification = binary classification of stays, positive class = lingering (S.263):** precision, recall, F1 at τ; PR curve with predicted duration as score (AP, plus prevalence = AP of chance, S.255); F1 over a τ range as sensitivity. Censored GT stays shorter than τ are undecidable → excluded and counted. τ itself has no ground truth: this measures the pipeline, not τ.

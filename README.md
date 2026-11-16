@@ -16,7 +16,7 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 ## Status (16.11.2026)
 - **Done:** data exploration, landing-board ROI v1, annotation policy v1.2, split v1 (92 frames: 40 train / 12 val / 40 test, by time block; recording 2125 is test only, to measure the gap to an unseen setup), all 92 frames labelled by hand or hand-corrected, scorer with bootstrap intervals, non-learning baseline.
 - **Phase 3 done (16.11.):** detector v1 (YOLO26s-seg, 40 train frames) reaches validation mask AP50 0.984 (95 % interval 0.980–0.989) against 0.642 for the tuned baseline; F1 0.957 vs. human agreement 0.968. Learning curve 10 / 20 / 40 frames: small gains for finding bees, none for outline sharpness.
-- **Next:** tracking and dwell times on the landing board (Phase 4), survival analysis (Phase 5).
+- **Phase 4 (since 16.11.):** tracking settings fixed (full frame rate, Mac CPU, crowd rule), stay clicking tool for the ground truth ready, detector comparison prepared for Kaggle. Next: click the validation clip, tracking and dwell times, survival analysis (Phase 5).
 - **Final presentation:** 01.12.2026 (DHBW, Prof. Schutera). Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Repository
@@ -25,7 +25,7 @@ AGENTS.md             instructions for every coding agent (CLAUDE.md only import
 config/               landing-board ROI, label classes and flags, label fix lists (versioned)
 splits/split_v1.json  frozen train/val/test split
 docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos
-scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)
+scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3, 3x Phase 4)
 src/tuersteher/       shared helpers (dataset access, label conversion, scoring)
 notebooks/            Kaggle GPU notebooks
 reports/models/       scores and charts per model (baseline, human ceiling, yolo26) + run log
