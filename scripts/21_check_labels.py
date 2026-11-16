@@ -1,11 +1,12 @@
 """Phase 3 step 2: check the hand labels and draw review sheets for everything that looks suspicious.
 
-Run:  python scripts/21_check_labels.py               all rounds that have label files
-      python scripts/21_check_labels.py --rounds 1
-Input:  data/labelling/round<N>/*.json + .png (only read), splits/split_v1.json
-Output: reports/phase3/label_check/review_overlaps_<k>.png   one tile per flagged pair (local only, git-ignored)
-        reports/phase3/label_check/review_small.png          bees shorter than 1/3 of a bee (policy rule 3)
-        reports/phase3/label_check.md                        numbers and the list to work through (safe for Git)
+Run:  python scripts/21_check_labels.py --rounds 2 --name label_check_round2      current labels (data/labelling_v1.2)
+      python scripts/21_check_labels.py --labels data/labelling --rounds 1      (the round-1 check of 10.11., report label_check.md)
+Input:  <--labels>/round<N>/*.json + .png (only read; default data/labelling_v1.2), splits/split_v1.json
+Output: reports/phase3/<name>/review_overlaps_<k>.png   one tile per flagged pair (local only, git-ignored)
+        reports/phase3/<name>/review_small.png          bees shorter than 1/3 of a bee (policy rule 3)
+        reports/phase3/<name>.md                        numbers and the list to work through (safe for Git); never
+                                                        overwritten, because David writes his verdicts into it
 
 What is flagged and why:
 - Overlap > 20 % of the smaller mask (policy rule 6): could be one bee labelled twice, a SAM mask that leaked into the
@@ -18,6 +19,7 @@ position, so each case can be found in X-AnyLabeling. Shape numbers count from 1
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import _bootstrap  # noqa: F401
@@ -26,16 +28,19 @@ import numpy as np
 from tuersteher.labels import load_instances, overlap_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
-LABELLING = ROOT / "data/labelling"
-OUT = ROOT / "reports/phase3/label_check"
-REPORT = ROOT / "reports/phase3/label_check.md"
 MIN_LEN = {2123: 15, 2125: 20}     # policy rule 3, px along the body
 OVERLAP, DUPLICATE = 0.20, 0.60
 TILE, PER_SHEET = 320, 12
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--rounds", nargs="+", type=int, help="rounds to check (default: every round folder with label files)")
+ap.add_argument("--labels", type=Path, default=ROOT / "data/labelling_v1.2", help="root of round<N>/ label folders (default data/labelling_v1.2)")
+ap.add_argument("--name", default="label_check", help="report name under reports/phase3/ (default label_check)")
 a = ap.parse_args()
+LABELLING = a.labels if a.labels.is_absolute() else ROOT / a.labels
+OUT, REPORT = ROOT / "reports/phase3" / a.name, ROOT / "reports/phase3" / f"{a.name}.md"
+if REPORT.exists():
+    sys.exit(f"Stopped: {REPORT.relative_to(ROOT)} exists (it may hold David's verdicts) and is never overwritten. Use --name.")
 
 split = {f["file"]: f for f in json.loads((ROOT / "splits/split_v1.json").read_text())["frames"]}
 rounds = a.rounds or sorted(int(p.name[5:]) for p in LABELLING.glob("round*") if p.is_dir() and any(p.glob("*.json")))
@@ -104,7 +109,7 @@ for old in OUT.glob("review_*.png"):
 ov_paths = save_sheets(ov_tiles, "review_overlaps") if ov_tiles else []
 sm_paths = save_sheets(small_tiles, "review_small") if small_tiles else []
 
-R = ["# Label check – rounds " + ", ".join(map(str, rounds)), "",
+R = ["# Label check – rounds " + ", ".join(map(str, rounds)) + f" (labels `{LABELLING.relative_to(ROOT)}`)", "",
      "Written by `scripts/21_check_labels.py`. Review sheets (local only): "
      + ", ".join(f"`{p.relative_to(ROOT)}`" for p in ov_paths + sm_paths) + ".", "",
      f"## Overlaps above {OVERLAP:.0%} of the smaller bee ({len(rows)})", "",

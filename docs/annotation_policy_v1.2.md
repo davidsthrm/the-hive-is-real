@@ -1,14 +1,14 @@
-# Annotation policy v1.1
+# Annotation policy v1.2
 
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
-Version: 1.1 (2026-11-10). Labelling rules 1–11 are unchanged from v1 (2026-11-05, archived in [`archive/annotation_policy_v1.md`](archive/annotation_policy_v1.md)); v1.1 adds how the converter turns the labels into training and scoring data (decisions 31, 40, 41).
+Version: 1.2 (2026-11-15). Rules 1–14 are unchanged from v1.1 (2026-11-10, archived in [`archive/annotation_policy_v1.1.md`](archive/annotation_policy_v1.1.md); rules 1–11 date back to v1 of 2026-11-05, [`archive/annotation_policy_v1.md`](archive/annotation_policy_v1.md)); v1.2 adds rule 15 on other insects (decision 60). Labels: `data/labelling_v1.2/` (built by `scripts/26_label_version.py`).
 Tool: X-AnyLabeling 4.3.1 with SAM 2.1 Small (local). Living version with discussion: Notion page "Data & Annotation Policy".
 Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licence forbids redistribution).
 
 ## Classes and flags
 
-- Classes: `bee`, `bee_crowd` (`reports/phase2/tooltest/labels.txt`)
-- Flags per `bee`: `flying`, `unsure` (`reports/phase2/tooltest/label_flags.yaml`)
+- Classes: `bee`, `bee_crowd` (`config/labels.txt`)
+- Flags per `bee`: `flying`, `unsure` (`config/label_flags.yaml`)
 - Optional flags if they ever occur: `drone`, `dead`
 - Source of truth: the X-AnyLabeling `.json` files (COCO export drops the flags); our converter writes COCO including flags.
 
@@ -32,11 +32,19 @@ Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licenc
 13. **Scoring (COCO, exact RLE masks):** `bee_crowd` regions and `unsure` bees are ignore regions (`iscrowd = 1`): a detection there counts neither as right nor as wrong (rules 10, 11). Flags are kept as attributes.
 14. **Training (YOLO-seg, train + val only):** `unsure` bees are normal bees. `bee_crowd` pixels that belong to no labelled bee are filled with grey (114) in the training copies and get no label, so the model is neither punished nor rewarded there (decision 41; switch `--crowd class` keeps them as a second class instead). Original images stay unchanged.
 
+## Other insects (new in v1.2)
+
+15. **Wasps and other insects are not labelled:** they are background, not bees. A model detection on one counts as a false alarm, and a wasp must never become a bee's stay on the board. If you cannot tell whether an insect is a bee or a wasp: `bee` + `unsure` (rule 10), so the scoring ignores it. Found 15.11.: 2 wasps had been labelled as bees in round 1 (one val, one test); removed in label version v1.2 (`config/label_fixes_v1.2.csv`).
+
 ## Test results (v1)
 
 - 289 single bees, 21 crowd regions in 5 crops; crowds cover 2–7 % of the ROI area, bees 15–26 %.
 - About 4–5 s per bee, about 5 min per frame (SAM click for free bees, box prompt in crowds).
 - Known limitation: in dense clusters at the entrance even a human cannot separate single bees (small bees, brown on brown wood, overlap); tracking loses IDs there.
+
+## Changes in v1.2
+
+- Rule 15 added (other insects). Round-1 labels checked for wasps: colour ranking of all 5,852 labelled bees, top 60 crops reviewed by David; 2 wasps found and removed (one val, one test), nothing else changed. Effect on val: one bee fewer, scores change by ≤ 0.002 AP50.
 
 ## Changes in v1.1
 

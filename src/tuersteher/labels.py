@@ -1,6 +1,6 @@
 """Label helpers: X-AnyLabeling JSON -> clean instance masks -> COCO RLE / YOLO polygons.
 
-Implements annotation policy v1.1 (docs/annotation_policy_v1.1.md):
+Implements annotation policy v1.2 (docs/annotation_policy_v1.2.md; rules unchanged since v1.1):
 - rule 5: shapes with the same group_id are one bee with several parts (union of their masks)
 - rule 6: a pixel claimed by several bees goes to the bee whose centre is closest
 - decision 40: light morphological opening of every bee mask (ellipse, 5x5 by default)

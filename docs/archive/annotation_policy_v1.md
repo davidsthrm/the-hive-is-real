@@ -1,6 +1,6 @@
 # Annotation policy v1
 
-> **Archived 12.11.2026 (decision 58): superseded by [annotation_policy_v1.1.md](../annotation_policy_v1.1.md)**, which contains rules 1–11 below word for word plus the conversion rules 12–14. Kept for data lineage: split v1 and the round-1 labels were made under this version. Content below unchanged.
+> **Archived 12.11.2026 (decision 58): superseded by [annotation_policy_v1.1.md](annotation_policy_v1.1.md) (itself superseded by [v1.2](../annotation_policy_v1.2.md))**, which contains rules 1–11 below word for word plus the conversion rules 12–14. Kept for data lineage: split v1 and the round-1 labels were made under this version. Content below unchanged.
 
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 Version: 1 (2026-11-05), tested on 5 board crops (rec 2123 seq 020, 050, 070; rec 2125 seq 007, 018).
@@ -9,8 +9,8 @@ Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licenc
 
 ## Classes and flags
 
-- Classes: `bee`, `bee_crowd` (`reports/phase2/tooltest/labels.txt`)
-- Flags per `bee`: `flying`, `unsure` (`reports/phase2/tooltest/label_flags.yaml`)
+- Classes: `bee`, `bee_crowd` (`config/labels.txt`)
+- Flags per `bee`: `flying`, `unsure` (`config/label_flags.yaml`)
 - Optional flags if they ever occur: `drone`, `dead`
 - Source of truth: the X-AnyLabeling `.json` files (COCO export drops the flags); our converter writes COCO including flags.
 

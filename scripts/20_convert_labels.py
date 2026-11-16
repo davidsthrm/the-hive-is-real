@@ -1,17 +1,18 @@
 """Phase 3 step 1: convert the X-AnyLabeling labels into COCO (for our own scoring) and YOLO-seg (for training).
 
 Run:  python scripts/20_convert_labels.py --dry-run            check and report only, writes nothing
-      python scripts/20_convert_labels.py                      rounds found on disk, policy v1.1 defaults
-      python scripts/20_convert_labels.py --rounds 1 --crowd class
-      python scripts/20_convert_labels.py --images data/images_v2 --name v1.1_round1_reviewed_img2   (decision 53)
-Input:  data/labelling/round<N>/<file>.json (source of truth, only read), splits/split_v1.json
+      python scripts/20_convert_labels.py --images data/images_v2 --name v1.2_round12_img2      current labels (v1.2) + images
+      python scripts/20_convert_labels.py --labels data/labelling --images data/images_v2 --name v1.1_round1_reviewed_img2
+                                                                (how the v1.1 conversions were made, decision 53)
+Input:  <--labels>/round<N>/<file>.json (source of truth, only read; default data/labelling_v1.2 = current label version,
+        data/labelling = v1.1 labels as drawn), splits/split_v1.json
         images: <--images>/round<N>/<file>.png (default data/labelling, next to the labels; data/images_v2 = re-export)
 Output: data/converted/<name>/coco/{train,val,test}.json   masks as compressed RLE, flags kept
         data/converted/<name>/yolo/{images,labels}/{train,val}/ + data.yaml   (= the Kaggle upload, no test)
         reports/phase3/convert_report_<name>.md               numbers only, safe for Git
-        <name> defaults to v1.1_round<rounds>, e.g. v1.1_round1. An existing output folder is never overwritten.
+        <name> defaults to <policy>_round<rounds>, e.g. v1.2_round12. An existing output folder is never overwritten.
 
-Why this way (annotation policy v1.1, decisions 40-41):
+Why this way (annotation policy v1.1 rules 12-14, unchanged in v1.2; decisions 40-41):
 - One clean mask per bee is computed once and both formats are written from it: overlaps resolved
   (policy rule 6: shared pixel -> closest bee centre), then a 5x5 elliptical opening that trims legs,
   antennae and slivers of neighbours (chosen on train + val frames only, never on test).
@@ -35,7 +36,7 @@ from tuersteher.labels import (bbox, load_instances, mask_to_polygon, n_parts, o
                                polygon_mask, resolve_overlaps, rle)
 
 ROOT = Path(__file__).resolve().parents[1]
-LABELLING = ROOT / "data/labelling"
+POLICY = {"labelling": "v1.1", "labelling_v1.2": "v1.2"}   # label root folder -> policy it was made under
 SPLIT_FILE = ROOT / "splits/split_v1.json"
 GREY = 114
 REVIEW_OVERLAP = 0.20   # policy rule 6: list overlaps above 20 % of the smaller mask
@@ -44,22 +45,27 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class
 ap.add_argument("--rounds", nargs="+", type=int, help="labelling rounds to convert (default: every round folder that has label files)")
 ap.add_argument("--kernel", type=int, default=5, help="opening kernel size in px, 0 = off (default 5, decision 40)")
 ap.add_argument("--crowd", choices=["grey", "class"], default="grey", help="bee_crowd in YOLO: grey out (default) or class 1")
-ap.add_argument("--images", type=Path, default=LABELLING, help="root of round<N>/ image folders (default data/labelling)")
+ap.add_argument("--labels", type=Path, default=ROOT / "data/labelling_v1.2", help="root of round<N>/ label folders (default data/labelling_v1.2)")
+ap.add_argument("--images", type=Path, help="root of round<N>/ image folders (default: the label root, next to the labels)")
 ap.add_argument("--name", help="output folder name under data/converted/ (default v1.1_round<rounds>)")
 ap.add_argument("--dry-run", action="store_true", help="convert and print the report, write nothing")
 a = ap.parse_args()
+LABELLING = a.labels if a.labels.is_absolute() else ROOT / a.labels
+if LABELLING.name not in POLICY:
+    sys.exit(f"Stopped: unknown label root {LABELLING.name}; known: {sorted(POLICY)}")
+POL = POLICY[LABELLING.name]
 
 split = {f["file"]: f for f in json.loads(SPLIT_FILE.read_text())["frames"]}
-IMAGES = a.images if a.images.is_absolute() else ROOT / a.images
+IMAGES = LABELLING if a.images is None else (a.images if a.images.is_absolute() else ROOT / a.images)
 images_rel = str(IMAGES.resolve().relative_to(ROOT.resolve()))
 rounds = a.rounds or sorted(int(p.name[5:]) for p in LABELLING.glob("round*") if p.is_dir() and any(p.glob("*.json")))
-name = a.name or f"v1.1_round{''.join(map(str, rounds))}" + ("" if a.kernel == 5 and a.crowd == "grey" else f"_k{a.kernel}_{a.crowd}")
+name = a.name or f"{POL}_round{''.join(map(str, rounds))}" + ("" if a.kernel == 5 and a.crowd == "grey" else f"_k{a.kernel}_{a.crowd}")
 OUT = ROOT / "data/converted" / name
 REPORT = ROOT / "reports/phase3" / f"convert_report_{name}.md"
 if not a.dry_run and OUT.exists():
     sys.exit(f"Stopped: {OUT.relative_to(ROOT)} exists and is never overwritten. Use --name for a new folder.")
 
-coco = {s: {"info": {"policy": "annotation_policy_v1.1", "split": "split_v1", "opening_kernel": a.kernel,
+coco = {s: {"info": {"policy": f"annotation_policy_{POL}", "labels": str(LABELLING.relative_to(ROOT)), "split": "split_v1", "opening_kernel": a.kernel,
                      "rounds": rounds, "images": images_rel, "note": "iscrowd=1 = ignore region (bee_crowd or unsure bee)"},
             "images": [], "annotations": [], "categories": [{"id": 1, "name": "bee"}]} for s in ("train", "val", "test")}
 yolo = {"train": [], "val": []}           # (image to write, label lines, file name)
@@ -134,7 +140,7 @@ for rnd in rounds:
 ch = np.array(changed) if changed else np.zeros(1)
 rt = np.array(roundtrip) if roundtrip else np.ones(1)
 R = [f"# Label conversion report – {name}", "",
-     f"Settings: rounds {rounds}, policy v1.1, opening kernel {a.kernel} px (ellipse), crowd in YOLO = {a.crowd}, split v1, images from `{images_rel}`.",
+     f"Settings: rounds {rounds}, policy {POL} (labels `{LABELLING.relative_to(ROOT)}`), opening kernel {a.kernel} px (ellipse), crowd in YOLO = {a.crowd}, split v1, images from `{images_rel}`.",
      f"Written by `scripts/20_convert_labels.py`{' (dry run, nothing written)' if a.dry_run else ''}. Numbers only; no images or labels.", "",
      "## Counts per split", "", "| split | images | bees | unsure (ignored in scoring) | flying | crowd regions | greyed px in YOLO copy |",
      "|---|---|---|---|---|---|---|"]
