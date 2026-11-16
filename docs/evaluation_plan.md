@@ -1,6 +1,6 @@
 # Evaluation plan (10.11.2026; decisions 46–48)
 
-How we measure whether Die Türsteher works. Three levels, because a benchmark scores a model, not a system (lecture S.44): the essence of the project is Level 3, the lingering share the beekeeper sees. Every number is a distribution with a bootstrap CI and its n (S.40–42); subgroups 2123 sunny / 2123 even / 2125 (S.255). Binding rules: [CLAUDE.md](../CLAUDE.md) "Evaluation protocol", [lecture_rules.md](lecture_rules.md). Items marked **(decide)** are open in [open-questions.md](open-questions.md).
+How we measure whether Die Türsteher works. Three levels, because a benchmark scores a model, not a system (lecture S.44): the essence of the project is Level 3, the lingering share the beekeeper sees. Every number is a distribution with a bootstrap CI and its n (S.40–42); subgroups 2123 sunny / 2123 even / 2125 (S.255). Binding rules: [AGENTS.md](../AGENTS.md) "Evaluation protocol", [lecture_rules.md](lecture_rules.md). Items marked **(decide)** are open in [open-questions.md](open-questions.md).
 
 ## Level 1 – detector (frames, Phase 3–4)
 - **Headline: mask AP50** (area under the precision–recall curve at IoU 0.5, S.263–264), COCO scoring with pycocotools; `bee_crowd` and `unsure` are ignore regions (decision 41). Why AP50: the pipeline only needs the mask centroid in the ROI; at ~40 px bees, AP50:95 mostly measures 1–2 px outline wobble and label noise. **AP50:95** as the secondary, COCO-comparable number (decision 46).

@@ -21,6 +21,7 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 
 ## Repository
 ```
+AGENTS.md             instructions for every coding agent (CLAUDE.md only imports it)
 config/               landing-board ROI, label classes and flags, label fix lists (versioned)
 splits/split_v1.json  frozen train/val/test split
 docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos
