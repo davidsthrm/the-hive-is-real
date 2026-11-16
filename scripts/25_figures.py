@@ -1,10 +1,11 @@
 """Phase 3: figures of the detector results on val (charts for the slides + local error overlays).
 
-Run:  python scripts/25_figures.py                       all charts + overlays of y26s_grey_n10_s0 on val
+Run:  python scripts/25_figures.py                       all charts + overlays of y26s_grey_n10_s0 on val (M1, session 1)
       python scripts/25_figures.py --overlay-run y26s_grey_n10_s1
-Input:  reports/phase3/eval/<name>_val.json and _pr.csv (from 22_eval_masks.py), data/models/**/<run>/results.csv + run_info.json,
+Input:  reports/models/**/eval/<name>.json and _pr.csv (from 22_eval_masks.py; found by file name, archive_* folders skipped),
+        data/models/**/<run>/results.csv + run_info.json,
         data/predictions/<run>_val.json, data/converted/<gt>/coco/val.json, data/images_v2/round<N>/ (overlays only)
-Output: reports/phase3/figures/
+Output: reports/models/yolo26/figures/m1_prelabel/   (rewritten for the learning curve in step F)
           scores_val.png        AP50 and F1 with 95 % bootstrap intervals, baselines vs. the four M1 runs
           pr_val.png            precision-recall curves, operating points marked
           training_curves.png   Ultralytics' own val mask mAP50:95 per epoch, epoch of best.pt marked
@@ -30,13 +31,13 @@ import _bootstrap  # noqa: F401
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-EVAL = ROOT / "reports/phase3/eval"
+FOUND = {p.stem: p for p in sorted((ROOT / "reports/models").glob("**/eval/**/*.json")) if not any(x.startswith("archive") for x in p.parts)}
 RUNS = ["y26s_grey_n10_s0", "y26s_grey_n10_s1", "y26s_crowdclass_n10_s0", "y26s_crowdclass_n10_s1"]
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--overlay-run", default="y26s_grey_n10_s0", help="run whose val predictions are drawn on the frames")
-ap.add_argument("--gt", default="v1.1_round1_reviewed_img2", help="folder under data/converted/ with the labels")
-ap.add_argument("--out", type=Path, default=ROOT / "reports/phase3/figures")
+ap.add_argument("--gt", default="v1.2_round1_img2", help="folder under data/converted/ with the labels (val is identical in v1.2_round12_img2)")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/models/yolo26/figures/m1_prelabel")
 ap.add_argument("--no-overlays", action="store_true", help="charts only")
 a = ap.parse_args()
 
@@ -57,18 +58,18 @@ plt.rcParams.update({"figure.facecolor": SURF, "axes.facecolor": SURF, "savefig.
                      "grid.linewidth": 0.8, "axes.axisbelow": True, "legend.frameon": False})
 
 STYLE = {  # name -> label, colour, line style, filled marker
-    "baseline_naive_val": ("baseline naive", NEUTRAL, ":", False),
-    "baseline_val": ("baseline tuned", NEUTRAL, "-", True),
-    "y26s_grey_n10_s0_val": ("YOLO26s grey, seed 0", BLUE, "-", True),
-    "y26s_grey_n10_s1_val": ("YOLO26s grey, seed 1", BLUE, "--", False),
-    "y26s_crowdclass_n10_s0_val": ("YOLO26s crowd class, seed 0", ORANGE, "-", True),
-    "y26s_crowdclass_n10_s1_val": ("YOLO26s crowd class, seed 1", ORANGE, "--", False),
+    "baseline_naive_l12_val": ("baseline naive", NEUTRAL, ":", False),
+    "baseline_l12_val": ("baseline tuned", NEUTRAL, "-", True),
+    "y26s_grey_n10_s0_l12_val": ("YOLO26s grey, seed 0", BLUE, "-", True),
+    "y26s_grey_n10_s1_l12_val": ("YOLO26s grey, seed 1", BLUE, "--", False),
+    "y26s_crowdclass_n10_s0_val": ("YOLO26s crowd class, seed 0 (v1.1)", ORANGE, "-", True),   # only scored on the v1.1 labels
+    "y26s_crowdclass_n10_s1_val": ("YOLO26s crowd class, seed 1 (v1.1)", ORANGE, "--", False),
 }
 a.out.mkdir(parents=True, exist_ok=True)
-ev = {n: json.loads((EVAL / f"{n}.json").read_text()) for n in STYLE if (EVAL / f"{n}.json").exists()}
+ev = {n: json.loads(FOUND[n].read_text()) for n in STYLE if n in FOUND}
 missing = sorted(set(STYLE) - set(ev))
 if missing:
-    sys.exit(f"Stopped: score files missing in {EVAL.relative_to(ROOT)}: {missing} (run 22_eval_masks.py first)")
+    sys.exit(f"Stopped: score files missing under reports/models/: {missing} (run 22_eval_masks.py first)")
 SUB = "2123 all"
 foot = lambda fig, txt: fig.text(0.01, 0.01, txt, ha="left", va="bottom", fontsize=8, color=MUTED)
 
@@ -96,15 +97,15 @@ for ax, key, title in zip(axes, ["AP50", "F1"], ["Mask AP50", "F1 at the operati
     ax.grid(axis="y", visible=False)
 axes[0].set_yticks(range(len(names)), [STYLE[n][0] for n in names[::-1]])
 fig.suptitle("Detector M1 vs. non-learning baseline on val (2123, 12 frames, 740 bees)", x=0.01, y=0.99, ha="left", fontsize=12)
-foot(fig, "Dot = score, line = 95 % bootstrap interval over frames (within light phase). Hollow = seed 1. "
-          "Operating point = best-F1 confidence on val.")
+foot(fig, "Dot = score, line = 95 % bootstrap interval over frames. Hollow = seed 1. Operating point = best F1 on val. "
+          "Labels v1.2 (crowd class: v1.1).")
 fig.tight_layout(rect=(0, 0.05, 1, 0.97)); save(fig, "scores_val.png")
 
 # 2. precision-recall curves (naive baseline left out: AP50 0.01 lies on the axis)
 fig, ax = plt.subplots(figsize=(6.4, 5))
 for n in names[1:]:
     lab, col, ls, filled = STYLE[n]
-    rows = [r for r in csv.DictReader(open(EVAL / f"{n}_pr.csv")) if r["subgroup"] == SUB]
+    rows = [r for r in csv.DictReader(open(FOUND[n].with_name(f"{n}_pr.csv"))) if r["subgroup"] == SUB]
     R = np.array([float(r["recall"]) for r in rows]); P = np.array([float(r["precision"]) for r in rows])
     ax.plot(R, P, ls, color=col, lw=2, label=lab)
     g = ev[n]["groups"][SUB]
@@ -146,7 +147,7 @@ coco = json.loads((ROOT / "data/converted" / a.gt / "coco/val.json").read_text()
 images, anns = coco["images"], coco["annotations"]
 preds, _, _ = load_predictions(ROOT / "data/predictions" / f"{a.overlay_run}_val.json", images)
 frames = match(images, anns, preds)
-conf = ev[f"{a.overlay_run}_val"]["conf"]
+conf = ev[f"{a.overlay_run}_l12_val"]["conf"]
 
 # 4. confidence bins: right / false alarm / ignored, plus share right per bin (two charts, one shared x)
 edges = np.round(np.arange(0, 1.0001, 0.05), 2)

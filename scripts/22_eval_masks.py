@@ -8,9 +8,12 @@ Run:  python scripts/22_eval_masks.py --self-test                               
 Input:  data/converted/<gt>/coco/<split>.json   hand labels; bee_crowd and unsure bees are ignore regions
         config/roi.json                         landing board, for the count of bees on the board
         --pred: a prediction file (format in src/tuersteher/scoring.py) or a folder of X-AnyLabeling JSONs
-Output: reports/phase3/eval/<name>_<split>.md       tables (numbers only, safe for Git)
-        reports/phase3/eval/<name>_<split>.json     the same numbers, per-frame counts, settings
-        reports/phase3/eval/<name>_<split>_pr.csv   precision-recall curve at IoU 0.5 per subgroup
+Output: <out>/<name>_<split>.md       tables (numbers only, safe for Git)
+        <out>/<name>_<split>.json     the same numbers, per-frame counts, settings
+        <out>/<name>_<split>_pr.csv   precision-recall curve at IoU 0.5 per subgroup
+        <out> = --out, one folder per model: reports/models/<model>/eval/<run group>/ (default: the current YOLO26
+        training run, reports/models/yolo26/eval/learning_curve; baseline: --out reports/models/baseline/eval;
+        human ceiling: --out reports/models/human_ceiling/eval). --log appends to reports/models/runs.csv.
 
 What is measured (docs/evaluation_plan.md Level 1, decision 46; the positive class is "bee", lecture S.263):
 - Mask AP50: area under the precision-recall curve when a detection counts as right if its mask overlaps a
@@ -54,15 +57,16 @@ METRICS = ("AP50", "AP50:95", "P", "R", "F1", "count_err", "count_abs_err")
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--pred", type=Path, help="prediction file (.json) or folder with X-AnyLabeling label files")
 ap.add_argument("--split", choices=["train", "val", "test"], default="val", help="which hand labels to score against (default val)")
-ap.add_argument("--gt", default="v1.1_round1_reviewed_img2", help="folder under data/converted/ (default v1.1_round1_reviewed_img2)")
+ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/ (default v1.2_round12_img2, the current labels)")
 ap.add_argument("--conf", type=float, help="confidence threshold of the operating point (default: best F1 on these frames; required for test)")
 ap.add_argument("--compare", type=Path, help="second prediction file B: report the paired difference --pred minus B")
 ap.add_argument("--name", help="name of the report files (default: name of --pred)")
 ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples (default 2000)")
 ap.add_argument("--seed", type=int, default=0, help="seed of the bootstrap (default 0)")
-ap.add_argument("--out", type=Path, default=ROOT / "reports/phase3/eval", help="output folder (default reports/phase3/eval)")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/models/yolo26/eval/learning_curve",
+                help="output folder (default reports/models/yolo26/eval/learning_curve; one folder per model, see docstring)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test scoring at the end of Phase 4")
-ap.add_argument("--log", action="store_true", help="append one row per scored training run to reports/phase3/runs.csv")
+ap.add_argument("--log", action="store_true", help="append one row per scored training run to reports/models/runs.csv")
 ap.add_argument("--self-test", action="store_true", help="run the scorer on synthetic predictions with known answers and stop")
 a = ap.parse_args()
 
@@ -317,7 +321,7 @@ with open(a.out / f"{stem}_pr.csv", "w", newline="") as fh:
 print(f"\nWrote {a.out / stem}.md, .json and _pr.csv")
 
 if a.log:      # one row per training run and split (CLAUDE.md: log every training run with config, split, seed, metrics)
-    RUNS = ROOT / "reports/phase3/runs.csv"
+    RUNS = ROOT / "reports/models/runs.csv"
     ri = info.get("run_info", {}); ta = ri.get("train_args", {})
     top = res.get("2123 all") or next(iter(res.values()))
     ci = lambda k: top[k]["ci_frames"]

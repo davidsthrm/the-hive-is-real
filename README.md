@@ -13,20 +13,21 @@ How long does a honeybee stay on the landing board of its hive? Most bees just p
 [mrkschtr/thehiveisreal](https://huggingface.co/datasets/mrkschtr/thehiveisreal): 96 clips of 30 s (59.94 fps, 1080×1920) from two hive-entrance recordings (2123, 2125). Cite as *Schutera, Mark, thehiveisreal (2026)*.
 Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in this repository.
 
-## Status (10.11.2026)
-- Done: data exploration, landing-board ROI v1, annotation policy (v1.1), split v1 (92 frames: 40 train / 12 val / 40 test, split by time block; recording 2125 is test only, to measure the gap to an unseen setup).
-- Now (Phase 3): labelling round 1 finished (62 frames, 3,384 bees, 273 crowd regions), checked and converted to training/scoring formats; scorer for mask quality and a non-learning baseline are in place (validation mask AP50 0.645, 95 % interval 0.584–0.704); first detector M1 (YOLO26s-seg, trained on 10 frames) reaches validation mask AP50 0.972 (0.965–0.983) and F1 0.950 (human agreement F1 0.968); round 2 (30 frames) pre-labelled by M1 and corrected by hand; next: wasp check, learning curve, then tracking (Phase 4).
-- Final presentation: 01.12.2026 (DHBW, Prof. Schutera).
+## Status (16.11.2026)
+- **Done:** data exploration, landing-board ROI v1, annotation policy v1.2, split v1 (92 frames: 40 train / 12 val / 40 test, by time block; recording 2125 is test only, to measure the gap to an unseen setup), all 92 frames labelled by hand or hand-corrected, scorer with bootstrap intervals, non-learning baseline.
+- **Now (Phase 3):** first detector M1 (YOLO26s-seg, 10 train frames) reaches validation mask AP50 0.971 (95 % interval 0.965–0.983) against 0.642 for the tuned baseline; human agreement F1 0.968 vs. 0.950 for M1. A learning curve (10 / 20 / 40 train frames) is training on Kaggle. Next: tracking (Phase 4), survival analysis (Phase 5).
+- **Final presentation:** 01.12.2026 (DHBW, Prof. Schutera). Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Repository
 ```
-config/roi.json       landing-board ROI per recording (versioned)
+config/               landing-board ROI, label classes and flags, label fix lists (versioned)
 splits/split_v1.json  frozen train/val/test split
-docs/                 research, evaluation plan, lecture rules, decisions, status, policy, how-tos
+docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos
 scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)
 src/tuersteher/       shared helpers (dataset access, label conversion, scoring)
 notebooks/            Kaggle GPU notebooks
-reports/phaseN/       generated results per phase (images stay local)
+reports/models/       scores and charts per model (baseline, human ceiling, yolo26) + run log
+reports/phaseN/       other generated results per phase (label and data reports; images stay local)
 data/                 not in Git: videos, labelling images, labels, predicted masks
 ```
 
