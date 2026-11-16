@@ -10,7 +10,7 @@ Only what is still open. Decided questions are in [decisions.md](decisions.md).
 - **Q&A prep: "Why YOLO26?"** (for Phases 7–9): instance masks (on-board = mask centroid, touching bees), the same pinned package brings the trackers for Phase 4, fine-tuning on 10–40 frames takes 15–40 min on a free T4, newest Ultralytics generation; evidence from the comparison side track; limits: AGPL-3.0, Ultralytics' own COCO claims only.
 - **Baseline re-tune?** Neighbouring settings were as good on train within noise; not chased (decision 51).
 - **NVIDIA Spark:** access unclear; if it comes (cut-off ~20.11.), use for full-fps inference, larger models, more seeds.
-- **External-data experiment (A/B/C, decision 24):** ask Prof. Schutera first; the paper cites dataset v6, the link is v4. Only after detector v1.
+- **External data (decision 64):** Prof agreed (16.11.). Open: newest Sledevič dataset version (paper cites v6, link is v4); boxes only → masks via SAM box prompts, train only.
 - **Licence:** Ultralytics code and weights are AGPL-3.0: name it in the Discussion.
 - **Why the 05.11. labelling PNGs differ in colour** (decision 53) is unexplained; irrelevant for the pipeline (everything uses `data/images_v2/`), but X-AnyLabeling still shows the old PNGs.
 

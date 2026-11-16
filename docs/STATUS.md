@@ -9,7 +9,7 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 | 1 | Scoping + lingering research (D1–D6) | ✅ 05.11. |
 | 2 | Data exploration, ROI v1, annotation policy, tool, split v1 | ✅ merged into `main` |
 | 3 | Labelling + detector v1 | ✅ 16.11.: 92 frames labelled (v1.2), learning curve, detector v1 = `y26s_l12_n40_s0` (val AP50 0.984), PR into `main` |
-| 4 | Tracking, renderer v1, track GT, one-time test evaluation | ⏳ |
+| 4 | Tracking, renderer v1, track GT, one-time test evaluation | 🔄 started 16.11. (branch `phase4/tracking`, scope decision 64) |
 | 5 | Dwell times + survival analysis, τ | ⏳ |
 | 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ |
 | 7–9 | Discussion · 3 German slides or one page · Q&A prep · rehearsal (15 min) | ⏳ |
@@ -29,19 +29,19 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 
 Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.002, +0.019] (seed 1), mostly in sunny frames; outlines (AP50:95) do not improve. Detection is close to the human ceiling. Errors of v1 (overlays): 41 false alarms (15 next to crowds, 9 at the front edge, 26 of 41 in sunny frames), 23 missed (9 front edge, 5 next to crowds; 10 found with a mask too poor to count). Caveat: `best.pt` and the operating point were chosen on these frames; the independent number is the one-time test (end of Phase 4). Every model also detects wasps as bees.
 
-## Next steps
-1. **David:** merge the PR `phase3/labelling` → `main` on GitHub, then `git checkout main && git pull && git checkout -b phase4/tracking`.
-2. **David decides** (open questions, Claude's recommendation): round 3 → no; model comparison side track → yes, small and on Kaggle in parallel.
-3. **Claude, Phase 4 step 1:** the five decisions below, each with options + recommendation.
+## Phase 4 plan (from 16.11., decision 64: product first, comparison in parallel)
+**Main track (Claude builds, David clicks):**
+1. **Stay clicking tool** (`scripts/30_stay_clicker.py`, minimal OpenCV): plays the val clip 2123 seq 064–065 as one 60 s timeline (sequences 15–89 of 2123 are contiguous), frames only, no model output (S.46), ROI drawn for orientation. Per stay: click the bee at start and at end (frame + x, y), end type key, flags. Output `data/ground_truth/stays_<clip>.csv` (track ground truth never leaves the Mac). **Crowd protocol:** a bee that disappears into a crowd and cannot be followed ends with `end_type = into_crowd` (right-censored); a bee that comes out of a crowd starts with `start_censored = crowd` (left-censored); a bee you can follow through the crowd is one stay; bees that stay inside a crowd for the whole clip are not logged (not scorable); bees on the board at clip start / end are censored the same way; wasps are logged with flag `wasp`. Plus 30 s logged twice blind (Level-3 human ceiling).
+2. **Tracking + stay extraction** on the val clip: detector v1 + Ultralytics tracker, on board = mask centroid in ROI v1, flicker smoothing, re-linking (D3), D5 variant, and the same crowd rule as the protocol (a track lost next to a crowd → censored).
+3. **Level-3 scorer** (stay matching, dwell-time error, lingering PR/F1 at a provisional τ, share error) + **renderer v1** (saved tracks only, local video).
+4. **Tracker × detector grid** on the val clip (e.g. ByteTrack / BoT-SORT / TrackTrack × v1 / YOLOv8 / best comparison model), choose by Level-3 metrics; differences inside the bootstrap interval are not claims.
+5. **Freeze, then test once** (checklist below).
 
-## Phase 4 plan (~17.–24.11., proposal)
-1. **Decide first (options + recommendation from Claude):** crowd handling without a crowd class (no censoring / fixed slit-zone polygon / density map from the detections); tracker (Ultralytics 8.4.208: `bytetrack`, `botsort`, `tracktrack`, named explicitly); frame rate (59.94 fps or stride 2); where tracking runs (Mac CPU or Kaggle on the Hugging Face videos); **order of τ and test:** τ is fitted on predicted stays of non-test 2123 sequences and frozen before the test GT is opened (decision 48).
-2. **Stay clicker tool** (`scripts/3x_…`): David logs every stay of the val GT clip 2123 seq 064–065 by hand (start/end frame and point, `start_censored`, `end_type`, wasp stays noted), plus 30 s twice blind (Level-3 human ceiling). No model output shown while clicking (S.46).
-3. **Tracking + stay extraction** on the val clip: on board = mask centroid in ROI v1; smoothing of in/out flicker; re-linking gap/distance (D3) and D5 variant tuned only on this clip.
-4. **Level-3 scorer** ([evaluation_plan.md](evaluation_plan.md)); **renderer v1** (reads saved tracks only; local videos).
-5. **Test (once):** David clicks the test stay logs (2123 seq 070–071, 2125 seq 007–008) blind; run on non-test 2123 sequences → fit and freeze τ; then the one-time evaluation: Level 1 on the 40 test frames (`--final-test`, `--conf` from val) and Level 3 on the test clips, all with intervals. 2123-test vs. 2125-test gap = the generalisation result (one setup only).
+**Side track (parallel, Kaggle unattended):** detector comparison, shortlist in decision 64 (~9 variants × 2 seeds, n40, val only; ~9–10 GPU h = 2 sessions): proof for greying (crowd class, crowds not marked), why YOLO26 (YOLOv8s, YOLO11s, sizes n/m), augmentation off, external data (train only; SAM box → mask), SAM 3 zero-shot (feasibility first). Done before the freeze.
 
-**Side track (parallel, Kaggle runs unattended): model comparison for the Method slide and the Q&A "why YOLO26?"** – one notebook session with the same data (n40, v1.2, val only, 2 seeds each): YOLOv8s-seg and YOLO11s-seg (same Ultralytics, same settings: answers "why the newest YOLO"), YOLO26s without augmentation, YOLO26s with the crowd class at n40; zero-shot SAM 3 with the text prompt "bee" on the 12 val frames (no training; feasibility first: weights access, licence, CPU time); external data only after Prof. Schutera agrees (decision 24). Cost: ~4–5 h Kaggle GPU (unattended), ~0.5–1 day Claude (notebook config, scoring, one comparison chart). Rule: no claim smaller than the seed spread (S.44); it does not block Phase 4.
+**Still to decide (Claude: options + recommendation at the start of the session):** frame rate for tracking (59.94 fps or stride 2); where tracking runs (Mac CPU vs. Kaggle on the Hugging Face videos); exact crowd rule for predicted tracks.
+
+**Freeze before the test (nothing below may change after the test GT is opened):** detector (weights file + sha256) and its operating confidence from val; predict settings (imgsz, NMS IoU, conf floor, max_det); tracker + its config file; frame rate; on-board rule (ROI v1, centroid), flicker smoothing, re-linking gap/distance, D5 variant, crowd rule; stay extraction and censoring rules; τ (fitted on predicted stays of the non-test 2123 sequences, decision 48); Level-3 matching parameters (spatial gate, tIoU threshold); the clicking protocol (David clicks the test clips 2123 seq 070–071 and 2125 seq 007–008 with exactly the val protocol, without model output); the git commit of the code, written into `reports/phase4/test_access.log`. The comparison side track must be finished (any later model choice would use the test).
 
 **Then:** Phase 5 dwell times on all sequences + Kaplan–Meier with censoring, mixture fit, τ sensitivity (~24.–26.11.); Phase 6 share of lingering bees per recording / 5-min window + renderer v2 (~26.–27.11.); Phases 7–9 slides, Q&A prep (incl. "why YOLO26?": segmentation masks for the on-board centroid, one pinned package with trackers, small-data fine-tuning in 15–40 min on a free T4, plus the comparison numbers; AGPL-3.0), rehearsal (~27.11.–01.12.).
 
