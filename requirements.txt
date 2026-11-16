@@ -1,10 +1,14 @@
-# pip install for the local venv (option A) and for Kaggle (torch is preinstalled there).
+# pip install for the local venv (option A). Kaggle notebooks install only what they need (torch is preinstalled there).
 torch
 torchvision
-opencv-python
+# Pinned: the video decoder must stay the same, because all images and later stay measurements come from it (decision 53)
+opencv-python==5.0.0.93
 numpy
 pandas
 tabulate
 matplotlib
 huggingface_hub
 datasets
+pycocotools
+# Pinned: defaults change between releases; same version on Kaggle and on the Mac (decision 54)
+ultralytics==8.4.208

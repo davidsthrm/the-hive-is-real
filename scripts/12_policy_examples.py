@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CROPS = ROOT / "reports/phase2/crops"
 OUT = ROOT / "reports/phase2/policy"
 STRIP_Y0 = {2123: 700, 2125: 680}          # crop offset from step 1
-ROI = json.loads((ROOT / "roi.json").read_text())["recordings"]
+ROI = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
 ZOOM = 3
 
 # (id, name, sequence, x0, y0, x1, y1) in crop coordinates

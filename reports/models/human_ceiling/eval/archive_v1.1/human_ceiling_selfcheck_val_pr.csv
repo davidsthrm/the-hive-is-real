@@ -1,0 +1,4 @@
+subgroup,confidence,recall,precision
+2123 all,1.00000,0.96825,0.96825
+2123 even,1.00000,0.95455,0.96923
+2123 sunny,1.00000,0.98333,0.96721

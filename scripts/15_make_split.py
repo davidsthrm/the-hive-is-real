@@ -80,7 +80,7 @@ for r in frames:
     r["file"] = f"rec{r['rec']}_seq{r['seq']:03d}_f{r['frame']:04d}.png"
 
 split = {
-    "version": 1, "date": "2026-11-05", "policy": "docs/annotation_policy_v1.md", "roi": "roi.json v1",
+    "version": 1, "date": "2026-11-05", "policy": "docs/archive/annotation_policy_v1.md", "roi": "roi.json v1",
     "labelling_image": "board strip of the full-resolution frame: rec 2123 y 700-1100, rec 2125 y 680-1120 (x 0-1079)",
     "blocks_rec2123": BLOCKS, "rec2125": "all sequences = test (seq 000 frames 0-600 excluded: camera set-up)",
     "tracking_ground_truth_clips": [
