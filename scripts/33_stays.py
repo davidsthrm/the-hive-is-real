@@ -7,7 +7,7 @@ Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py); the detection 
 Output: <tracks>/stays__<setting tag>.csv   one row per predicted stay (columns below; same types as stay protocol v1)
         <tracks>/stays__<setting tag>.json  settings + counts. Both in data/ (derived from frames, git-ignored).
 
-Rules, in this order (decision 67; docs/research_lingering.md section 4; values are provisional until set on V1/V2):
+Rules, in this order (decision 67; docs/research/research_lingering.md section 4; values are provisional until set on V1/V2):
 1. On board = mask centroid inside ROI v1 (policy rule 2, already in the track rows).
 2. Flicker smoothing: on-board runs of one track separated by at most --flicker-s (off board or not detected) are one run.
 3. Each run is a segment. Its start/end is "open" if the track does not cross the ROI line there (it appears or vanishes

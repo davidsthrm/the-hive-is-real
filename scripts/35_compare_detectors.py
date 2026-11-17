@@ -191,3 +191,116 @@ fig.text(0.01, 0.01, "Dot = score, line = 95 % bootstrap interval over frames; f
 fig.tight_layout(rect=(0.04, 0.07, 1, 0.95))
 fig.savefig(a.out / "all_models_val.png", dpi=200)
 print("wrote", (a.out / "all_models_val.png").relative_to(ROOT))
+
+# ---- third output: one table with every model and every Level-1 metric (+ cost), PNG + Markdown
+import numpy as _np
+from matplotlib.colors import LinearSegmentedColormap
+
+
+def params_m(weights):
+    import torch
+    ck = torch.load(weights, map_location="cpu", weights_only=False)
+    m = ck.get("ema") or ck["model"]
+    return sum(p.numel() for p in m.parameters()) / 1e6
+
+
+RUNDIR = {p.parent.name: p.parent for p in (ROOT / "data/models").glob("**/run_info.json")}
+TAB = [  # label, stems (1 or 2 seeds), train frames, params (M) or weights path, per-frame seconds (measured) or None
+    ("baseline (no learning)", ["baseline_l12_val"], 0, 0.0, None),
+    ("YOLO26s, 10 frames", ["y26s_l12_n10_s0_val", "y26s_l12_n10_s1_val"], 10, "y26s_l12_n10_s0", None),
+    ("YOLO26s, 20 frames", ["y26s_l12_n20_s0_val", "y26s_l12_n20_s1_val"], 20, "y26s_l12_n20_s0", None),
+    ("YOLO26s, 40 = detector v1", ["y26s_l12_n40_s0_val", "y26s_l12_n40_s1_val"], 40, "y26s_l12_n40_s0", 0.076),
+    ("YOLOv8s-seg", ["y8s_grey_l12_n40_s0_val", "y8s_grey_l12_n40_s1_val"], 40, "y8s_grey_l12_n40_s0", None),
+    ("YOLO11s-seg", ["y11s_grey_l12_n40_s0_val", "y11s_grey_l12_n40_s1_val"], 40, "y11s_grey_l12_n40_s0", None),
+    ("YOLO26n-seg", ["y26n_grey_l12_n40_s0_val", "y26n_grey_l12_n40_s1_val"], 40, "y26n_grey_l12_n40_s0", None),
+    ("YOLO26m-seg", ["y26m_grey_l12_n40_s0_val", "y26m_grey_l12_n40_s1_val"], 40, "y26m_grey_l12_n40_s0", None),
+    ("YOLO26s crowd class", ["y26s_crowdclass_l12_n40_s0_val", "y26s_crowdclass_l12_n40_s1_val"], 40, "y26s_crowdclass_l12_n40_s0", None),
+    ("YOLO26s crowds not marked", ["y26s_nocrowd_l12_n40_s0_val", "y26s_nocrowd_l12_n40_s1_val"], 40, "y26s_nocrowd_l12_n40_s0", None),
+    ("YOLO26s no augmentation", ["y26s_noaug_l12_n40_s0_val", "y26s_noaug_l12_n40_s1_val"], 40, "y26s_noaug_l12_n40_s0", None),
+    ("YOLOE-26s zero-shot", ["yoloe26s_text_bee_val"], 0, "yoloe26s_text_bee", None),
+    ("SAM 3 zero-shot, 644 px", ["sam3_text_bee_val"], 0, 848.0, 0.7),
+    ("SAM 3 zero-shot, 1008 px", ["sam3_text_bee_i1008_val"], 0, 848.0, 1.6),
+    ("human re-label (2 val frames only)", ["human_ceiling_selfcheck_l12_val"], None, None, None),
+]
+COLS = [  # key, header, higher is better, format
+    ("AP50", "AP50", True, "{:.3f}"), ("AP50:95", "AP50:95", True, "{:.3f}"), ("P", "precision", True, "{:.3f}"),
+    ("R", "recall", True, "{:.3f}"), ("F1", "F1", True, "{:.3f}"), ("iou_median", "mask IoU\nmedian", True, "{:.2f}"),
+    ("count_abs_err", "board count\n|err| median", False, "{:.1f}"),
+]
+rows = []
+for label, stems, nf, par, spf in TAB:
+    gs = [J(allfound[s])["groups"][SUB] for s in stems]
+    val = lambda k: [g[k]["value"] if isinstance(g[k], dict) else g[k] for g in gs]
+    r = {"label": label, "frames": nf, "seeds": len(gs), "spf": spf}
+    for k, *_ in COLS:
+        v = val(k)
+        r[k] = (float(_np.mean(v)), min(v), max(v))
+    if label.startswith("human"):
+        for k in ("AP50", "AP50:95", "iou_median"):
+            r[k] = None if k != "iou_median" else r[k]       # hand labels have no scores -> no AP
+    if isinstance(par, str):
+        d = RUNDIR.get(par) or next((q for q in (ROOT / "data/models").glob(f"**/{par}") if (q / "weights/best.pt").exists()), None)
+        r["params"] = params_m(d / "weights/best.pt") if d else None
+        infos = [json.loads((RUNDIR[s.replace("_val", "")] / "run_info.json").read_text()) for s in stems if s.replace("_val", "") in RUNDIR]
+        r["train_min"] = float(_np.mean([i["train_minutes"] for i in infos])) if infos and nf else None
+    else:
+        r["params"], r["train_min"] = par, None
+    rows.append(r)
+
+# markdown
+H = ["model", "train frames", "params (M)"] + [c[1].replace("\n", " ") for c in COLS] + ["train min (T4)", "s / frame"]
+L2 = ["", "## All models, all Level-1 metrics (val 2123, 12 frames, 740 bees)", "",
+      "Mean of the 2 seeds, (min–max of the seeds) where trained twice; 95 % intervals per run are in the per-run reports and in "
+      "`all_models_val.png`. Board count error: bees on the board per frame, predicted vs. labelled. s / frame: measured on the Mac "
+      "(v1: CPU, batch 1; SAM 3: MPS); the other YOLO models are within ~×1–3 of v1 by size. Human re-label: 2 frames, no AP (no scores).", "",
+      "| " + " | ".join(H) + " |", "|" + "---|" * len(H)]
+fmt = lambda c, x: "–" if x is None else (c[3].format(x[0]) + (f" ({c[3].format(x[1])}–{c[3].format(x[2])})" if x[1] != x[2] else ""))
+for r in rows:
+    L2.append("| " + " | ".join([r["label"], "–" if r["frames"] is None else str(r["frames"]),
+                                 "–" if r["params"] is None else f"{r['params']:.1f}"] + [fmt(c, r[c[0]]) for c in COLS] +
+                                ["–" if r["train_min"] is None else f"{r['train_min']:.0f}", "–" if r["spf"] is None else f"{r['spf']:g}"]) + " |")
+with open(a.out / "comparison_val.md", "a") as fh:
+    fh.write("\n".join(L2) + "\n")
+
+# PNG: a shaded table, per column darker = better (blue sequential ramp)
+cmap = LinearSegmentedColormap.from_list("seq", ["#ffffff", "#cfe0f6", "#86b6ef", "#2a78d6"])
+fig, ax = plt.subplots(figsize=(15, 0.42 * len(rows) + 1.9))
+ax.axis("off")
+ncol = len(H)
+xs = _np.cumsum([0, 2.5, 0.8, 0.9] + [1.05] * len(COLS) + [0.9])
+HP = ["model", "train\nframes", "params\n(M)"] + [c[1] for c in COLS]
+for j, h in enumerate(HP):
+    ax.text(xs[j] + 0.05, len(rows) + 0.15, h, fontsize=9, color=INK2, ha="left", va="bottom", weight="bold", linespacing=1.1)
+for i, r in enumerate(rows):
+    y = len(rows) - 1 - i
+    cells = [r["label"], "–" if r["frames"] is None else str(r["frames"]), "–" if r["params"] is None else f"{r['params']:.1f}"]
+    for j, t in enumerate(cells):
+        ax.text(xs[j] + 0.05, y + 0.5, t, fontsize=9, va="center", color=INK, weight="bold" if "v1" in r["label"] else "normal")
+    for c_i, c in enumerate(COLS):
+        x = r[c[0]]
+        j = 3 + c_i
+        vals = [rr[c[0]][0] for rr in rows if rr[c[0]] is not None]
+        if x is not None:
+            lo_, hi_ = min(vals), max(vals)
+            s = (x[0] - lo_) / (hi_ - lo_ or 1)
+            s = s if c[2] else 1 - s
+            ax.add_patch(plt.Rectangle((xs[j], y + 0.06), xs[j + 1] - xs[j] - 0.04, 0.88, color=cmap(s), lw=0))
+            txt = c[3].format(x[0]) + ("\n" + f"{c[3].format(x[1])}–{c[3].format(x[2])}" if x[1] != x[2] else "")
+            ax.text(xs[j] + 0.06, y + 0.5, txt, fontsize=8.2 if "\n" in txt else 9, va="center", color="#ffffff" if s > 0.75 else INK, linespacing=1.0)
+        else:
+            ax.text(xs[j] + 0.06, y + 0.5, "–", fontsize=9, va="center", color=MUTED)
+    j = 3 + len(COLS)
+    ax.text(xs[j] + 0.05, y + 0.5, ("–" if r["train_min"] is None else f"{r['train_min']:.0f}") + " / " +
+            ("–" if r["spf"] is None else f"{r['spf']:g}"), fontsize=9, va="center", color=INK2)
+H_last = "train min (T4) / s per frame (Mac)"
+ax.text(xs[3 + len(COLS)] + 0.05, len(rows) + 0.15, "train min (T4) /\ns per frame (Mac)", fontsize=9, color=INK2, va="bottom", weight="bold", linespacing=1.1)
+for i in range(len(rows) + 1):
+    ax.plot([0, xs[-1] + 1.6], [i, i], color=GRID, lw=0.6)
+ax.set_xlim(0, xs[-1] + 1.7); ax.set_ylim(-0.2, len(rows) + 1.1)
+fig.suptitle("All detectors on val (2123, 12 frames, 740 bees): every Level-1 metric", x=0.01, y=0.995, ha="left", fontsize=12)
+fig.text(0.01, 0.005, "Per column, darker = better (for the count error: lower = darker). Two lines in a cell = mean of 2 seeds over the seed range. "
+         "95 % intervals: all_models_val.png and the per-run reports. Labels v1.2; operating point = best F1 per model.",
+         fontsize=8, color=MUTED, ha="left", va="bottom")
+fig.tight_layout(rect=(0, 0.03, 1, 0.97))
+fig.savefig(a.out / "all_models_table_val.png", dpi=200)
+print("wrote", (a.out / "all_models_table_val.png").relative_to(ROOT))

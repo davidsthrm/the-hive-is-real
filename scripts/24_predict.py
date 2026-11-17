@@ -17,7 +17,7 @@ Output: scoring mode: data/predictions/<run name>_<split>.json   masks + scores 
 
 Why this way:
 - Runs locally on CPU (decision 34): the same pinned Ultralytics version as on Kaggle, and the final test scoring at the
-  end of Phase 4 must run here anyway. CPU avoids known MPS bugs with wide images (docs/research_training.md).
+  end of Phase 4 must run here anyway. CPU avoids known MPS bugs with wide images (docs/research/research_training.md).
 - Original, not greyed images: the greyed crowd regions in the YOLO copies are a training device only (decision 41);
   the scorer handles crowds as ignore regions.
 - retina_masks=True gives one mask per bee at the full 1080 x 400 image resolution, as the labels are.

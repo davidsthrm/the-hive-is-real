@@ -34,4 +34,4 @@ data/                 not in Git: videos, labelling images, labels, predicted ma
 ```
 
 ## Setup
-Python environment, Hugging Face access and Kaggle: see [docs/setup.md](docs/setup.md).
+Python environment, Hugging Face access and Kaggle: see [docs/reference/setup.md](docs/reference/setup.md).

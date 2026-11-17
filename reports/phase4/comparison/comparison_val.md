@@ -36,3 +36,25 @@ Seed spread of detector v1 (|seed 0 - seed 1|): AP50 0.006, AP50:95 0.010, F1 0.
 | YOLO26s no augmentation | mosaic, flips, HSV, scale, translate off | no claim | worse |
 
 Level 1 leaves crowd regions out of the score (ignore regions), so the crowd variants can only show their effect outside crowds here; their effect on tracks next to crowds is a Level-3 question (tracker x detector grid).
+
+## All models, all Level-1 metrics (val 2123, 12 frames, 740 bees)
+
+Mean of the 2 seeds, (min–max of the seeds) where trained twice; 95 % intervals per run are in the per-run reports and in `all_models_val.png`. Board count error: bees on the board per frame, predicted vs. labelled. s / frame: measured on the Mac (v1: CPU, batch 1; SAM 3: MPS); the other YOLO models are within ~×1–3 of v1 by size. Human re-label: 2 frames, no AP (no scores).
+
+| model | train frames | params (M) | AP50 | AP50:95 | precision | recall | F1 | mask IoU median | board count |err| median | train min (T4) | s / frame |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| baseline (no learning) | 0 | 0.0 | 0.642 | 0.236 | 0.805 | 0.731 | 0.766 | 0.71 | 7.0 | – | – |
+| YOLO26s, 10 frames | 10 | 11.4 | 0.969 (0.967–0.971) | 0.648 (0.640–0.656) | 0.945 (0.942–0.948) | 0.951 (0.945–0.958) | 0.948 (0.947–0.950) | 0.85 (0.85–0.85) | 1.2 (1.0–1.5) | 16 | – |
+| YOLO26s, 20 frames | 20 | 11.4 | 0.975 (0.972–0.978) | 0.641 (0.636–0.646) | 0.952 (0.946–0.958) | 0.961 (0.951–0.972) | 0.957 (0.955–0.959) | 0.84 (0.84–0.85) | 1.8 (1.5–2.0) | 19 | – |
+| YOLO26s, 40 = detector v1 | 40 | 11.4 | 0.981 (0.977–0.984) | 0.642 (0.637–0.648) | 0.952 (0.946–0.958) | 0.964 (0.959–0.969) | 0.958 (0.957–0.959) | 0.84 (0.84–0.85) | 1.5 (1.0–2.0) | 36 | 0.076 |
+| YOLOv8s-seg | 40 | 11.8 | 0.976 (0.976–0.977) | 0.636 (0.627–0.644) | 0.933 (0.930–0.935) | 0.963 (0.958–0.968) | 0.947 (0.944–0.951) | 0.84 (0.84–0.84) | 1.5 (1.0–2.0) | 13 | – |
+| YOLO11s-seg | 40 | 10.1 | 0.978 (0.977–0.978) | 0.626 (0.618–0.635) | 0.952 (0.944–0.961) | 0.964 (0.955–0.972) | 0.958 (0.957–0.958) | 0.83 (0.83–0.84) | 2.0 | 21 | – |
+| YOLO26n-seg | 40 | 3.1 | 0.981 (0.980–0.982) | 0.638 (0.629–0.648) | 0.944 (0.943–0.944) | 0.959 (0.958–0.961) | 0.951 (0.950–0.952) | 0.84 (0.84–0.84) | 1.8 (1.5–2.0) | 21 | – |
+| YOLO26m-seg | 40 | 27.0 | 0.981 (0.979–0.982) | 0.643 (0.640–0.647) | 0.950 (0.938–0.962) | 0.964 (0.962–0.965) | 0.957 (0.951–0.962) | 0.84 (0.84–0.85) | 2.0 (1.5–2.5) | 44 | – |
+| YOLO26s crowd class | 40 | 11.4 | 0.980 (0.980–0.980) | 0.648 (0.643–0.654) | 0.961 (0.958–0.963) | 0.940 (0.934–0.946) | 0.950 (0.946–0.954) | 0.85 (0.84–0.85) | 1.5 | 29 | – |
+| YOLO26s crowds not marked | 40 | 11.4 | 0.980 (0.980–0.980) | 0.627 (0.609–0.645) | 0.952 (0.952–0.953) | 0.956 (0.949–0.964) | 0.954 (0.951–0.958) | 0.84 (0.83–0.84) | 1.5 (1.0–2.0) | 25 | – |
+| YOLO26s no augmentation | 40 | 11.4 | 0.978 (0.977–0.979) | 0.622 (0.617–0.627) | 0.963 (0.962–0.963) | 0.957 (0.955–0.959) | 0.960 (0.959–0.961) | 0.84 (0.83–0.84) | 1.2 (1.0–1.5) | 17 | – |
+| YOLOE-26s zero-shot | 0 | 15.3 | 0.225 | 0.139 | 0.482 | 0.347 | 0.404 | 0.83 | 22.0 | – | – |
+| SAM 3 zero-shot, 644 px | 0 | 848.0 | 0.937 | 0.620 | 0.941 | 0.923 | 0.932 | 0.86 | 1.5 | – | 0.7 |
+| SAM 3 zero-shot, 1008 px | 0 | 848.0 | 0.958 | 0.688 | 0.946 | 0.930 | 0.938 | 0.88 | 1.5 | – | 1.6 |
+| human re-label (2 val frames only) | – | – | – | – | 0.968 | 0.968 | 0.968 | 0.91 | 0.5 | – | – |

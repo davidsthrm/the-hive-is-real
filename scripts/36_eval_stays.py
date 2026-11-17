@@ -7,7 +7,7 @@ Input:  data/ground_truth/stays_<clip name>.csv (+ .meta.json) from scripts/30_s
         need --final-test and are read only at the one-time test, decision 69); --pred from scripts/33_stays.py
 Output: printed summary; with --out: <out>/<name>.json and .md (numbers only, safe for Git; default no files while tuning)
 
-What is measured (docs/evaluation_plan.md Level 3; positive class = lingering, lecture S.263):
+What is measured (docs/method/evaluation_plan.md Level 3; positive class = lingering, lecture S.263):
 - Matching: a predicted stay may match a GT stay only inside a spatial gate: the GT bee's position (start, waypoints,
   end, linearly interpolated) at the predicted start and end frames lies within --gate px of the predicted start and end
   point. Among gated pairs with temporal IoU >= --min-tiou (0.1), Hungarian matching maximises the total tIoU.

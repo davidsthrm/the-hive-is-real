@@ -15,7 +15,7 @@ Output: <out>/<name>_<split>.md       tables (numbers only, safe for Git)
         training run, reports/models/yolo26/eval/learning_curve; baseline: --out reports/models/baseline/eval;
         human ceiling: --out reports/models/human_ceiling/eval). --log appends to reports/models/runs.csv.
 
-What is measured (docs/evaluation_plan.md Level 1, decision 46; the positive class is "bee", lecture S.263):
+What is measured (docs/method/evaluation_plan.md Level 1, decision 46; the positive class is "bee", lecture S.263):
 - Mask AP50: area under the precision-recall curve when a detection counts as right if its mask overlaps a
   labelled bee with IoU >= 0.5. Headline, because the pipeline only needs the mask centroid. AP50:95 as the
   stricter, COCO-comparable number.

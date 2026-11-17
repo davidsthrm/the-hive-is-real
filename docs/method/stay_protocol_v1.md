@@ -1,11 +1,11 @@
 # Stay clicking protocol v1 (16.11.2026)
 
-How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is clicked with `scripts/30_stay_clicker.py`. **Frozen from 17.11.2026** (decision 69): val and test clips are clicked with exactly this version; any change = v2 + entry in [decisions.md](decisions.md). Decisions 47, 64, 67, 68, 69.
+How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is clicked with `scripts/30_stay_clicker.py`. **Frozen from 17.11.2026** (decision 69): val and test clips are clicked with exactly this version; any change = v2 + entry in [decisions.md](../decisions.md). Decisions 47, 64, 67, 68, 69.
 
 ## What counts as a stay
 - **One stay** = one bee from the first to the last frame in which it is on the board: the centre of its visible body lies inside the ROI v1 polygon (dashed blue line; [annotation policy v1.2](annotation_policy_v1.2.md)). Click the bee's body centre.
 - **Start** = first frame on the board, **end** = last frame on the board. Duration = (end − start + 1) / 59.94 fps.
-- A bee that goes into the hive and comes out again = two stays (D3, [research_lingering.md](research_lingering.md)).
+- A bee that goes into the hive and comes out again = two stays (D3, [research_lingering.md](../research/research_lingering.md)).
 - **Flying bees** (clarified 17.11., decision 74): on the board = sitting or walking on it. A stay starts in the first frame the bee **touches** the board (*Landed*) and ends in the last frame it still touches it before taking off (*Flew off*); bees in the air are not followed. Bees that only fly over the board or hover without landing are not marked, even inside the blue line.
 - **Short hops** (decision 74): a bee that lifts off and lands again on the board within about 1 s, clearly the same bee, stays **one** stay; keep following. A longer flight ends the stay (*Flew off*); a later landing is a new stay.
 - No model output is shown or used (lecture S.46). Only your own clicks are drawn.
@@ -54,10 +54,14 @@ Start: `.venv/bin/python scripts/30_stay_clicker.py`. The start page lists every
    - A bee you overlooked at frame 0 (it was already there): choose **Was already there at frame 0** (key 6), then click the same bee in frame 0. It gets the clip start, and your later click is kept as a waypoint.
 4. **Check** at the end: **Check from the start** plays the clip again (1–2×). Every bee should carry a dot; click any bee without one. Then **Mark clip done** (top right). It runs quality checks first (decision 76): refused while marked bees are still open; warnings to confirm for possible double marks (two bees clicked within 8 px in the same frame), points outside the blue line, unsure flags, and a clip not played to its end.
 
+**Dot next to its bee:** a dot moves in a straight line between your clicks, so it can drift (curved walks, +5 s jumps, "still there at the end" without a click). In marking, **drag the dot onto the bee**: that adds a correction point for this frame (logged as an update).
+
 **Fixing:** in marking, click a dot to open that bee: follow it now / fix its end, go to its start, flags, delete. **Alt**-click starts a new bee right next to a dot. **H** hides the dots.
 
-Dots: orange ring = marked, not followed yet; teal dot = followed to its end. While you follow a bee, all other dots are hidden. A followed bee's dot moves along your recorded positions, so a bee without a dot is still to do.
+Dots: orange ring = marked, not followed yet; teal transparent tint with a thin ring = followed to its end (it moves with the bee along your clicks). **C (tint)** shows only a stronger tint on every logged bee, without rings or numbers: any bee without a tint is not logged yet. Neighbouring bees stay visible. Use it in step 3 and in the check pass (the check button switches it on). While you follow a bee, all other dots are hidden. A followed bee's dot moves along your recorded positions, so a bee without a dot is still to do.
 
 Why no detector pre-marks: this file is the answer key the detector and tracker are scored against. Model pre-labels in val/test are forbidden (lecture S.46, AGENTS.md): the bees the detector misses would tend to stay missing in the key, and the score would come out too good.
 
-CSV: one row per bee; `status` = `open` (marked, end not clicked yet) or `done`; only `done` rows are scored. The meta file records clicking time per session, the furthest frame reached and the done flag.
+Paths: while following, the bee's recorded path is drawn as a trail; in marking, a selected bee shows its whole path, **T** shows the paths of all bees on the board. **Last actions** (sidebar) lists the latest marks, ends, fixes and deletes; a click jumps to that bee.
+
+CSV: one row per bee; `status` = `open` (marked, end not clicked yet) or `done`; only `done` rows are scored. Every mark, end, change, delete and done is also appended to `stays_<clip>.log.jsonl` (audit trail, never rewritten). The meta file records clicking time per session, the furthest frame reached and the done flag.
