@@ -61,7 +61,7 @@ END_TYPES = {"flew_off": "no", "walked_off_front": "no", "entered_hive": "no", "
 FLAGS = ("wasp", "unsure")
 COLUMNS = ["stay_id", "start_frame", "start_seq", "start_seq_frame", "start_t_s", "start_x", "start_y", "start_type",
            "start_censored", "end_frame", "end_seq", "end_seq_frame", "end_t_s", "end_x", "end_y", "end_type",
-           "end_censored", "duration_s", "flags", "start_in_roi", "end_in_roi", "waypoints"]
+           "end_censored", "duration_s", "flags", "start_in_roi", "end_in_roi", "waypoints", "status"]
 
 
 def parse_args(argv=None):
@@ -114,7 +114,7 @@ def load_registry(path, split_path=ROOT / "splits/split_v1.json"):
 class Clip:
     """Consecutive sequences of one recording as one frame-exact timeline; returns the cropped board strip (BGR)."""
 
-    def __init__(self, rec, seqs, crop, cache_frames=150, jpg_frames=1500):
+    def __init__(self, rec, seqs, crop, cache_frames=150, jpg_frames=8000):
         import cv2
         self.cv2 = cv2
         self.rec, self.seqs, self.crop = rec, list(seqs), crop
@@ -134,6 +134,38 @@ class Clip:
         self.cache, self.jpg = OrderedDict(), OrderedDict()
         self.cache_frames, self.jpg_frames = cache_frames, jpg_frames
         self.lock = threading.Lock()
+        self.preloaded, self.preload_total, self._stop = 0, 0, threading.Event()
+
+    def encode(self, img):
+        ok, buf = self.cv2.imencode(".jpg", img, [self.cv2.IMWRITE_JPEG_QUALITY, 90])
+        return buf.tobytes()
+
+    def preload(self, first, last):
+        """Decode the whole window once, in order, into JPEGs (own readers, no seeking): playback then never waits
+        for the decoder. About 7 ms per frame, so a 90-120 s clip is ready after 40-60 s; ~0.5-0.7 GB in memory."""
+        self._stop.clear()
+        self.preload_total, self.preloaded = last - first + 1, 0
+
+        def run():
+            caps = {}
+            for g in range(first, last + 1):
+                if self._stop.is_set():
+                    return
+                i, _, local = self.locate(g)
+                if i not in caps:
+                    caps[i] = self.cv2.VideoCapture(str(self.paths[i]))
+                    caps[i].set(self.cv2.CAP_PROP_POS_FRAMES, local)
+                ok, frame = caps[i].read()
+                if not ok:
+                    return
+                with self.lock:
+                    have = g in self.jpg
+                if not have:
+                    data = self.encode(frame[self.crop[0]:self.crop[1]])
+                    with self.lock:
+                        self.jpg[g] = data
+                self.preloaded += 1
+        threading.Thread(target=run, daemon=True).start()
 
     def locate(self, g):
         i, local = divmod(int(g), SEQ_FRAMES)
@@ -168,8 +200,7 @@ class Clip:
         with self.lock:
             if g in self.jpg:
                 return self.jpg[g]
-        ok, buf = self.cv2.imencode(".jpg", self.get(g), [self.cv2.IMWRITE_JPEG_QUALITY, 92])
-        data = buf.tobytes()
+        data = self.encode(self.get(g))
         with self.lock:
             self.jpg[g] = data
             if len(self.jpg) > self.jpg_frames:
@@ -177,6 +208,8 @@ class Clip:
         return data
 
     def drop_cache(self):
+        self._stop.set()
+        self.preloaded = 0
         with self.lock:
             self.cache.clear()
             self.jpg.clear()
@@ -219,7 +252,8 @@ class StayLog:
         s = dict(r)
         for k in ("stay_id", "start_frame", "start_seq", "start_seq_frame", "start_x", "start_y", "end_frame", "end_seq",
                   "end_seq_frame", "end_x", "end_y", "start_in_roi", "end_in_roi"):
-            s[k] = int(r[k])
+            s[k] = int(r[k]) if r.get(k, "") != "" else None
+        s["status"] = r.get("status") or "done"
         s["flags"] = [f for f in r["flags"].split(";") if f]
         s["waypoints"] = [[int(v) for v in w.split(":")] for w in r.get("waypoints", "").split(";") if w]
         return s
@@ -243,21 +277,28 @@ class StayLog:
                 f"{prefix}_type": kind, f"{prefix}_in_roi": self.in_roi(x, y)}
 
     def make(self, payload):
-        """Check one stay from the page against protocol v1; returns the CSV row (dict)."""
+        """Check one stay from the page against protocol v1; returns the CSV row (dict).
+        Without "end" the stay is open: marked, not yet followed to its end (status open, end columns empty)."""
         st = self._point("start", payload.get("start") or {}, START_TYPES)
+        if (st["start_type"] == "clip_start") != (st["start_frame"] == self.first):
+            raise StayError("clip_start is the type of, and only of, a stay starting at the first frame of the window")
+        flags = [f for f in FLAGS if f in (payload.get("flags") or [])]
+        if payload.get("end") is None:
+            wps = sorted({int(w[0]): [int(w[0]), int(round(w[1])), int(round(w[2]))] for w in payload.get("waypoints") or []
+                          if st["start_frame"] < int(w[0]) <= self.last}.values())
+            empty = {k: None for k in COLUMNS if k.startswith("end_")}
+            return {**st, **empty, "start_censored": START_TYPES[st["start_type"]], "duration_s": None, "flags": flags,
+                    "waypoints": wps, "status": "open"}
         en = self._point("end", payload.get("end") or {}, END_TYPES)
         if en["end_frame"] < st["start_frame"]:
             raise StayError("end frame is before the start frame")
-        if (st["start_type"] == "clip_start") != (st["start_frame"] == self.first):
-            raise StayError("clip_start is the type of, and only of, a stay starting at the first frame of the window")
         if (en["end_type"] == "clip_end") != (en["end_frame"] == self.last):
             raise StayError("clip_end is the type of, and only of, a stay ending at the last frame of the window")
-        flags = [f for f in FLAGS if f in (payload.get("flags") or [])]
         wps = sorted({int(w[0]): [int(w[0]), int(round(w[1])), int(round(w[2]))] for w in payload.get("waypoints") or []
                       if st["start_frame"] < int(w[0]) < en["end_frame"]}.values())
         return {**st, **en, "start_censored": START_TYPES[st["start_type"]], "end_censored": END_TYPES[en["end_type"]],
                 "duration_s": f"{(en['end_frame'] - st['start_frame'] + 1) / self.clip.fps:.3f}", "flags": flags,
-                "waypoints": wps}
+                "waypoints": wps, "status": "done"}
 
     def put(self, payload):
         row = self.make(payload)
@@ -286,6 +327,9 @@ class StayLog:
             self.save_meta()
 
     def set_done(self, done):
+        n_open = sum(s["status"] == "open" for s in self.stays.values())
+        if done and n_open:
+            raise StayError(f"{n_open} marked bee(s) are not followed to their end yet")
         with self.lock:
             self.meta["done"] = bool(done)
             self.meta["done_utc"] = now() if done else None
@@ -298,13 +342,14 @@ class StayLog:
             w = csv.DictWriter(f, fieldnames=COLUMNS)
             w.writeheader()
             for s in sorted(self.stays.values(), key=lambda s: (s["start_frame"], s["stay_id"])):
-                w.writerow({**{k: s[k] for k in COLUMNS}, "flags": ";".join(s["flags"]),
+                w.writerow({**{k: "" if s[k] is None else s[k] for k in COLUMNS}, "flags": ";".join(s["flags"]),
                             "waypoints": ";".join(":".join(map(str, p)) for p in s["waypoints"])})
         os.replace(tmp, self.csv_path)
         self.save_meta()
 
     def save_meta(self):
         self.meta["n_stays"] = len(self.stays)
+        self.meta["n_open"] = sum(s["status"] == "open" for s in self.stays.values())
         self.meta["updated_utc"] = now()
         self.meta["sessions"][-1]["n_stays_after"] = len(self.stays)
         self.meta["sessions"][-1]["active_s"] = round(self.meta["sessions"][-1]["active_s"], 1)
@@ -352,7 +397,7 @@ class Store:
             out.append({"id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"], "light": c["light"],
                         "pass": c["pass"], "why": c["why"], "seconds": round(n / 59.94, 1),
                         "window_seqs": c.get("window_seqs"), "available": ok, "locked_why": why,
-                        "n_stays": meta.get("n_stays", 0), "done": meta.get("done", False),
+                        "n_stays": meta.get("n_stays", 0), "n_open": meta.get("n_open", 0), "done": meta.get("done", False),
                         "active_min": round(sum(s.get("active_s", 0) for s in meta.get("sessions", [])) / 60),
                         "progress": round((meta.get("furthest_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1), 3),
                         "file": str(csv_path.relative_to(self.out.parent)) if csv_path.is_relative_to(self.out.parent) else str(csv_path)})
@@ -390,6 +435,8 @@ class Store:
                     if other != cid:
                         lg.clip.drop_cache()
                 self.active = cid
+                lg = self.logs[cid]
+                lg.clip.preload(lg.first, lg.last)
             return self.logs[cid]
 
     def close(self):
@@ -452,6 +499,9 @@ def make_handler(store):
                         "start_types": list(START_TYPES), "end_types": list(END_TYPES),
                         "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]),
                         "csv": str(log.csv_path.relative_to(ROOT)) if log.csv_path.is_relative_to(ROOT) else str(log.csv_path)})
+                if path == "/api/preload":
+                    clip = store.get(cid).clip
+                    return self.send(200, {"done": clip.preloaded, "total": clip.preload_total})
                 if path.startswith("/frame/"):
                     _, _, fid, g = path.split("/")
                     log = store.get(fid)
@@ -624,7 +674,7 @@ def self_test(a):
                           ({"start": P(9, 1, 900, "landed"), "end": P(5, 1, 900, "flew_off")}, "before the start"),
                           ({"start": P(9, 1, 900, "landed"), "end": P(20, 1, 900, "clip_end")}, "clip_end"),
                           ({"start": P(9, 1, 900, "landed"), "end": P(20, 1, 900, "teleported")}, "unknown"),
-                          ({"start": P(9, 1, 900, "landed")}, "needs frame")]:
+                          ({"start": P(9, 1, 900, "landed"), "end": {"frame": 20}}, "needs frame")]:
             code, r = call("/api/stay?clip=V1", body)
             assert code == 400 and msg in r["error"], (body, r)
         code, s2b = call("/api/stay?clip=V1", {"stay_id": 2, "start": P(3595, 300, 950, "landed"),
@@ -632,6 +682,24 @@ def self_test(a):
         assert s2b["end_frame"] == 3630 and s2b["end_in_roi"] == 0 and s2b["start_in_roi"] == 1
         assert call("/api/delete?clip=V1", {"stay_id": 2})[0] == 200 and call("/api/delete?clip=V1", {"stay_id": 2})[0] == 400
         assert call("/api/time?clip=V1", {"seconds": 30, "frame": 2700})[0] == 200
+        # open stay: marked now, followed later; "done" is refused while one is open; finishing keeps the id
+        code, o = call("/api/stay?clip=V1", {"start": P(0, 700, 950, "clip_start"), "waypoints": [[300, 710, 951]]})
+        assert code == 200 and o["status"] == "open" and o["end_frame"] is None and o["waypoints"] == [[300, 710, 951]]
+        code, r = call("/api/done?clip=V1", {"done": True})
+        assert code == 400 and "not followed" in r["error"]
+        code, o2 = call("/api/stay?clip=V1", {"stay_id": o["stay_id"], "start": P(0, 700, 950, "clip_start"),
+                                              "waypoints": [[300, 710, 951]], "end": P(600, 720, 952, "entered_hive")})
+        assert o2["status"] == "done" and o2["stay_id"] == o["stay_id"] and o2["duration_s"] == f"{601 / clip.fps:.3f}"
+        assert call("/api/delete?clip=V1", {"stay_id": o["stay_id"]})[0] == 200
+        # preload: the background reader fills the JPEG cache in order, with the exact frames
+        import time as _t
+        _t.sleep(3)
+        code, pl = call("/api/preload?clip=V1")
+        assert pl["total"] == clip.n and pl["done"] > 50, pl
+        k = pl["done"] - 1
+        with clip.lock:
+            data = clip.jpg[k]
+        assert np.abs(cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR).astype(int) - clip.get(k)).mean() < 3
         # blind pass: locked until V1 is done, then its own file, window = seq 064 only
         code, r = call("/api/state?clip=V1-blind")
         assert code == 403 and "after V1" in r["error"]
@@ -664,7 +732,8 @@ def self_test(a):
             "stays_V1-blind_rec2123_seq063-065_pass2.csv", "stays_V1_rec2123_seq063-065.csv"]
         store2.close()
         print("ok  API: start page, clip list, frames, stays checked by protocol v1 (6 invalid refused), sequence "
-              "boundary, flags, waypoints, edit, delete, clicking time + progress, done flag, blind pass locked until V1 "
+              "boundary, flags, waypoints, edit, delete, open stays (done refused while open), background preload, "
+              "clicking time + progress, done flag, blind pass locked until V1 "
               "is done and limited to seq 064 in its own file, test clips in test/, reload, locks released")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

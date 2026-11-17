@@ -43,19 +43,21 @@ Order = the start page's order: val first (the tracker is tuned on V1 and V2 fro
 
 Files: val → `data/ground_truth/stays_<clip>.csv`, test → `data/ground_truth/test/stays_<clip>.csv` (+ `.meta.json` each). **Test answers are read by no script and no agent before the freeze**, only by the one-time test scoring (decision 69). Every clip has its own file, so nothing can overwrite another clip; a second clicker on the same file is refused.
 
-## How to click: one bee at a time
-Start: `.venv/bin/python scripts/30_stay_clicker.py`. It opens the start page in your browser (a local page; frames come from the Python server, nothing leaves the Mac): every clip with its progress; click **Start** / **Continue**. **← All clips** goes back, **Mark clip done** when every bee on the board of that clip has a dot. Stop with Ctrl+C in the terminal. Every bee is saved the moment you finish it, and the next start continues where you left off. The sidebar always says what to do next.
+## How to click: mark, follow, add arrivals (decision 70)
+Start: `.venv/bin/python scripts/30_stay_clicker.py`. The start page lists every clip with its progress; **Start** / **Continue** opens one, **← All clips** goes back. When a clip opens, the server decodes the whole clip into memory in the background ("loading frames … %" in the header; 40–60 s); playback is smooth once it says "frames ready". Every click is saved at once; stop any time with Ctrl+C. The sidebar always shows the current step.
 
-**A · bees already on the board at frame 0** (the tool starts there)
-1. Click a bee that has **no dot**. Its start is set to "already there" automatically.
-2. A spotlight and a ring mark it. Press **Space** to play (or step with **→**, **]** = 1 s). Whenever the bee walks out of the ring, **click it**: that keeps its dot on it later.
-3. When it leaves the board: pause, step back with **←** to the **last frame it is still on the board**, press **E**, click it, choose how it left (1–6).
-   If it is still there at the end: **Still on the board at clip end**, then click it.
-4. The tool jumps back to frame 0 (the first frame of the clip), and the bee now has a numbered dot. Take the next bee without a dot. Done with A when every bee on the board has a dot (skip bees buried in a crowd for the whole clip).
+1. **Mark (frame 0):** click every bee on the board (inside the dashed blue line) once. Nothing else: each gets an orange ring with a number ("marked, to follow"). Skip bees buried in a crowd for the whole clip.
+2. **Follow:** press **Follow the N marked bees**. The tool takes them one by one, spotlights the bee and jumps to where you last saw it.
+   - **Hold the mouse button on the bee and play** (Space; 0.5× is easier): the ring follows your pointer and the position is recorded 6 times per second. Let go to stop. Or jump **+1 s / +5 s** (keys `]`, `F`) and click the bee where it is now.
+   - When it is gone: step back with `←` to its **last frame on the board** and press how it left: **Flew off (1) · Into the hive (2) · Walked off the front (3) · Left at the side (4) · Into a crowd (5) · Lost it (6)**. Still there at the end: **Still there at clip end** jumps to the last frame, then confirm.
+   - The tool goes on with the next marked bee. **Skip, later** (`S`) postpones a bee; **Not a bee: delete** removes a wrong mark.
+3. **Add arrivals:** play on. When a bee **without a dot** comes onto the board, step back to its **first frame on the board**, click it, choose how it came (1–5). You follow it right away; afterwards the tool returns to that frame.
+4. **Mark clip done** when the whole clip is played through and every bee is followed (refused while marked bees are still open).
 
-**B · new arrivals**
-5. Play on. When a bee **without a dot** comes onto the board: pause, step back to its **first** frame on the board, click it, choose how it came (1–5), then follow it as in steps 2–3. The tool returns to that frame afterwards.
+**Fixing:** in marking, click a dot to open that bee: follow it now / fix its end, go to its start, flags, delete. **Alt**-click starts a new bee right next to a dot. **H** hides the dots.
 
-**Fixing:** click a dot to open that bee: go to its start or end, toggle wasp/unsure, follow it again to fix the end, or delete it. **Alt**-click starts a new bee even right next to a dot. **H** hides the dots to see the bees clean.
+Dots: orange ring = marked, not followed yet; teal dot = followed to its end. A followed bee's dot moves along your recorded positions, so a bee without a dot is still to do.
 
-Tips: the strip under the video shows how many logged bees are on the board over time, and clicking it jumps there. The magnifier (sidebar) shows 3× around the mouse pointer. Your active clicking time is recorded per session (label effort for the Method slide).
+Why no detector pre-marks: this file is the answer key the detector and tracker are scored against. Model pre-labels in val/test are forbidden (lecture S.46, AGENTS.md): the bees the detector misses would tend to stay missing in the key, and the score would come out too good.
+
+CSV: one row per bee; `status` = `open` (marked, end not clicked yet) or `done`; only `done` rows are scored. The meta file records clicking time per session, the furthest frame reached and the done flag.
