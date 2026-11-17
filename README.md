@@ -13,10 +13,10 @@ How long does a honeybee stay on the landing board of its hive? Most bees just p
 [mrkschtr/thehiveisreal](https://huggingface.co/datasets/mrkschtr/thehiveisreal): 96 clips of 30 s (59.94 fps, 1080×1920) from two hive-entrance recordings (2123, 2125). Cite as *Schutera, Mark, thehiveisreal (2026)*.
 Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in this repository.
 
-## Status (16.11.2026)
+## Status (17.11.2026)
 - **Done:** data exploration, landing-board ROI v1, annotation policy v1.2, split v1 (92 frames: 40 train / 12 val / 40 test, by time block; recording 2125 is test only, to measure the gap to an unseen setup), all 92 frames labelled by hand or hand-corrected, scorer with bootstrap intervals, non-learning baseline.
 - **Phase 3 done (16.11.):** detector v1 (YOLO26s-seg, 40 train frames) reaches validation mask AP50 0.984 (95 % interval 0.980–0.989) against 0.642 for the tuned baseline; F1 0.957 vs. human agreement 0.968. Learning curve 10 / 20 / 40 frames: small gains for finding bees, none for outline sharpness.
-- **Phase 4 (since 16.11.):** tracking settings fixed (full frame rate, Mac CPU, crowd rule), stay clicking tool for the ground truth ready (five clips, 90–120 s each, val and test, every light condition), detector comparison running on Kaggle. Next: click the clips, tracking and dwell times, survival analysis (Phase 5).
+- **Phase 4 (since 16.11.):** stay clicking tool ready (five clips, 90–120 s each, val and test, every light condition), clicking under way. Detector comparison done (7 variants × 2 seeds): no variant beats detector v1, all within seed spread; only switching augmentation off costs outline quality. Pipeline detector → tracker → stays → Level-3 scorer and renderer v1 built; the tracker still splits bees in dense areas into too many short stays, to be tuned on the val clips. SAM 2.1 box prompts reproduce our hand masks closely (median IoU 0.88), so external box-only data can become mask training data. Next: tracker tuning on the val clips, external-data and SAM 3 variants, then dwell times and survival analysis (Phase 5).
 - **Final presentation:** 01.12.2026 (DHBW, Prof. Schutera). Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Repository

@@ -1,4 +1,4 @@
-# STATUS – as of 16.11.2026
+# STATUS – as of 17.11.2026
 
 Current state and next steps only. Why things were decided: [decisions.md](decisions.md). Open questions: [open-questions.md](open-questions.md). 15 days to the presentation (01.12.2026), three slides or one page.
 
@@ -44,15 +44,22 @@ Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.
 
 Why Phase 5 starts before the test: τ is on the freeze list (decision 48), so it has to be fitted on predicted non-test stays before the freeze, not after the test.
 
-## Next session (17.11.)
-- **David:** click V1 and V2, then the test clips (`scripts/30_stay_clicker.py`, start page, [how-to](stay_protocol_v1.md)); Kaggle comparison groups A and B; v6 download; SAM 3 access request.
-- **Claude (does not wait for the stay GT):** tracking + stay extraction on the val clip (detector v1, full fps, Mac CPU, decision 67), renderer v1 for track review; external data v6 → SAM box masks notebook; SAM 3 zero-shot notebook once access is granted. The stay GT is needed only to score and tune (re-linking, k/d, D5).
+## Today (17.11.)
+- **Detector comparison done** (groups A + B, 14 runs, none failed; weights `data/models/session3/`, hashes checked; scored on val, logged in `runs.csv`): **no variant beats detector v1.** All AP50 differences to v1 (same seed, paired) lie within v1's own seed spread (0.007): YOLOv8s, YOLO11s, YOLO26n/m, crowd class, crowds not marked. Only **no augmentation** is worse, in outline quality (AP50:95 −0.021 / −0.020, both seeds, intervals exclude 0). Crowd handling shows no effect at Level 1 because crowd regions are ignore regions there; its effect is a tracking question. Table + chart: `reports/phase4/comparison/` (`scripts/35_compare_detectors.py`). → Detector v1 stays (recommendation; nothing to decide unless the external-data or SAM 3 variant wins).
+- **External data (decision 70):** two stages, box → mask tool by measurement. **SAM 2.1-b box → mask on our val bees: median mask IoU 0.879 with the hand masks** (p10 0.776; 99.9 % ≥ 0.5; human re-label 0.91, detector v1 0.84), 1.3 s/frame on the Mac CPU → the masks for ~2,000 v6 frames can be made locally (~45 min), no Kaggle needed. SAM 3 box test follows once its weights are downloaded. v6 sits in `data/external/Labeled dataset for bee detection and direction estimation on beehive landing boards/` (the v4 copy `data/external/detection/` is gone); v6's `segmentation/` is single-bee crops with direction triangles, not masks.
+- **SAM 3:** access granted, `sam3.pt` downloading to `data/models/sam3/`. Text mode needs `timm` + Ultralytics' CLIP in `.venv` (install was blocked for the agent; David runs it, command in the session summary).
+- **Main track built (scripts 31–36):** `31_detect_video.py` (detector → per-frame cache; detector v1 p50 0.076 s/frame, p90 0.083, p99 0.100, CPU, batch 1, seq 063), `32_track.py` (any Ultralytics tracker over the cache, buffer in seconds, GMC off), `33_stays.py` (on-board runs, flicker, unambiguous re-linking, crowd neighbour rule, D5 `lost`), `34_render.py` (renderer v1), `36_eval_stays.py` (Level-3 scorer; self-test 11/11). V1 and V2 detected (all 6 sequences: p50 0.075–0.078 s/frame) and tracked (ByteTrack, TrackTrack). V2 (sunny) fragments as badly: TrackTrack 2,154 IDs / 2,292 stays in 90 s (median 0.95 s), ByteTrack 6,283 stays.
+- **First tracking look (no GT yet), V1 90 s:** ByteTrack defaults 4,237 track IDs / 5,496 stays, TrackTrack 1,859 IDs / 1,875 stays (median 1.5 s): far too many short stays. Stationary bees keep their ID in the render; the fragments come from association in dense areas, not from short buffers. The crowd rule at k = 2, d = 40 px fires on most open ends (median 4 detections within 40 px). → Tracker thresholds, k/d/neighbour confidence, flicker and re-linking get set on V1/V2 with the Level-3 scorer once David's clicks exist.
+
+## Next (18.11.)
+- **David:** finish V1/V2 clicks, then V1-blind + test clips; look at the render `reports/phase4/render/V1_…tracktrack_b1s_0-20s.mp4`; install the SAM 3 packages; answer: v6 frame count (rec. ~2,000) and which detectors get external pretraining.
+- **Claude:** Level-3 tuning on V1/V2 (tracker × thresholds, k/d, re-linking, D5) as soon as clicks exist; SAM 3 box test + zero-shot; v6 → masks (SAM 2.1-b unless SAM 3 is clearly better) + Kaggle notebook for pretrain + fine-tune; bulk detection on the non-test 2123 sequences for the τ fit.
 
 ## Phase 4 plan (from 16.11., decision 64: product first, comparison in parallel)
 **Main track (Claude builds, David clicks):**
 1. ✅ 16.11./17.11. **Stay clicking tool** (`scripts/30_stay_clicker.py`, local web app with a start page over all clips, one bee at a time, decisions 68–69; `--self-test` + browser run pass): frames only, no model output (S.46); protocol v1 (frozen 17.11.) and how-to: [stay_protocol_v1.md](stay_protocol_v1.md). **Clips** (`config/gt_clips_v1.json`, decision 69): val V1 2123 063–065 (90 s, even), V2 026–028 (90 s, sunny); test T1 2123 068–071 (120 s, even), T3 2125 007–010 (120 s), T2 2123 031–033 (90 s, sunny); V1-blind = seq 064 inside V1, pass 2, another day. Val answers in `data/ground_truth/`, test answers in `data/ground_truth/test/` (nobody reads them before the freeze). David: ≥ 6 h on 17.–18.11., about 14–17 h for all.
-2. **Tracking + stay extraction** on the val clip: detector v1 + Ultralytics tracker, on board = mask centroid in ROI v1, flicker smoothing, re-linking (D3), D5 variant, and the same crowd rule as the protocol (a track lost next to a crowd → censored).
-3. **Level-3 scorer** (stay matching, dwell-time error, lingering PR/F1 at a provisional τ, share error) + **renderer v1** (saved tracks only, local video).
+2. 🔄 17.11. built (scripts 31–33), tuning open: **Tracking + stay extraction** on the val clip: detector v1 + Ultralytics tracker, on board = mask centroid in ROI v1, flicker smoothing, re-linking (D3), D5 variant, and the same crowd rule as the protocol (a track lost next to a crowd → censored).
+3. 🔄 17.11. scorer + renderer v1 built (scripts 36, 34): **Level-3 scorer** (stay matching, dwell-time error, lingering PR/F1 at a provisional τ, share error) + **renderer v1** (saved tracks only, local video).
 4. **Tracker × detector grid** on the val clip (e.g. ByteTrack / BoT-SORT / TrackTrack × v1 / YOLOv8 / best comparison model), choose by Level-3 metrics; differences inside the bootstrap interval are not claims.
 5. **Freeze, then test once** (checklist below).
 
