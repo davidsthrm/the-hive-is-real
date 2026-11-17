@@ -9,7 +9,7 @@
   :root {
     --bg: #0f1216; --panel: #181d24; --panel-2: #20262f; --line: #2c343f;
     --text: #e8ecf1; --muted: #9aa5b3; --accent: #f5b83d; --accent-ink: #1b1405;
-    --logged: #37d1b4; --roi: #4aa3ff; --danger: #ff6b6b; --ok: #6bdc8a;
+    --logged: #37d1b4; --roi: #4aa3ff; --path: #a8dcff; --danger: #ff6b6b; --ok: #6bdc8a;
     --radius: 10px;
   }
   * { box-sizing: border-box; }
@@ -98,6 +98,9 @@
   .row button { flex: 1; justify-content: center; white-space: nowrap; }
   .sec { font-size: 12px; color: var(--text); font-weight: 650; margin: 12px 0 0; }
   .sec span { color: var(--muted); font-weight: 400; }
+  .log #log div { padding: 3px 0; cursor: pointer; border-top: 1px solid var(--line); }
+  .log #log div:first-child { border-top: 0; }
+  .log #log div:hover { color: var(--text); }
   header .load { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 </style>
 </head>
@@ -132,6 +135,7 @@
   <div class="card" id="task"></div>
   <canvas id="mag" width="500" height="300" title="3× around the mouse pointer"></canvas>
   <div class="small" id="count"></div>
+  <div class="card log"><div class="sec" style="margin:0 0 4px">Last actions</div><div id="log" class="small">–</div></div>
 </aside>
 <div class="toast" id="toast"></div>
 
@@ -157,6 +161,7 @@ let queueMode = false;        // true: after a bee, go on with the next marked b
 let returnFrame = 0;          // where marking continues after following
 let arrival = null;           // {frame, x, y} of a new bee waiting for its start type
 let selected = null;          // stay_id shown in the sidebar (mark mode)
+let showPaths = false;        // T: recorded paths of all bees on the board
 let mouse = null;
 let tracking = false, lastTrackFrame = -1;   // follow with the mouse: hold the button on the bee while playing
 const TRACK_EVERY = 10;                     // record the pointer every 10 frames (6 per second)
@@ -185,7 +190,21 @@ async function save(s, end) {
   try { const r = await api("/api/stay", bodyOf(s, end)); await reload(); markSaved(); return r; }
   catch (err) { toast("Not saved: " + err.message, true); await reload(); return null; }
 }
-function markSaved() { $("save").innerHTML = `<b>●</b> saved ${new Date().toLocaleTimeString()}`; }
+const ACT = { mark: "marked", end: "ended", fix_end: "end fixed", delete: "deleted", done: "clip marked done", reopen: "clip reopened" };
+async function refreshLog() {
+  let lg; try { lg = await api("/api/log"); } catch { return; }
+  const shown = lg.filter((e) => e.action !== "update").slice(-6).reverse();
+  const el = $("log"); el.innerHTML = shown.length ? "" : "–";
+  for (const e of shown) {
+    const d = document.createElement("div");
+    const t = new Date(e.utc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const what = e.stay_id ? `#${e.stay_id} ${ACT[e.action] || e.action}` + (e.action === "end" || e.action === "fix_end" ? ` · ${(END_LABEL[e.end_type] || e.end_type).toLowerCase()} · ${Number(e.duration_s).toFixed(1)} s` : "") : ACT[e.action] || e.action;
+    d.textContent = `${t}  ${what}`;
+    d.onclick = () => { const s = e.stay_id && stay(e.stay_id); if (!s || mode !== "mark") return; selected = s.stay_id; seek(s.status === "done" ? s.end_frame : s.start_frame); };
+    el.appendChild(d);
+  }
+}
+function markSaved() { refreshLog(); $("save").innerHTML = `<b>●</b> saved ${new Date().toLocaleTimeString()}`; }
 
 // ---------------------------------------------------------------- frames
 function frameImg(i) {
@@ -234,6 +253,11 @@ function draw() {
   ctx.save(); ctx.strokeStyle = css("--roi"); ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath();
   S.roi.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.closePath(); ctx.stroke(); ctx.restore();
   const f = mode === "follow" ? stay(focus) : null;
+  if (mode !== "follow") {
+    if (showPaths) for (const s of S.stays) if (onBoard(s, g)) path(pathOf(s), css("--path"), 0.3, 1);
+    const sel = selected !== null && stay(selected);
+    if (sel) path(pathOf(sel), css("--path"), 0.45, 1.5);
+  }
   if (showDots && mode !== "follow") for (const s of S.stays) {   // while following one bee, the others are hidden
     if (!onBoard(s, g) || (f && s.stay_id === f.stay_id)) continue;
     const [x, y] = posAt(pathOf(s), g);
@@ -250,6 +274,7 @@ function draw() {
     ctx.save(); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
     ctx.beginPath(); ctx.arc(x, y - Y0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     label(x + 30, y - Y0 - 22, "#" + f.stay_id, css("--accent"));
+    path([...pathOf(f).filter((p) => p[0] <= g), [g, x, y]], css("--path"), 0.4, 1.5);   // trail up to now
   }
   drawMag(); updateText();
 }
@@ -263,6 +288,13 @@ function openDot(x, y, sel, n) {
   ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
   label(x + 9, y - 8, n, css("--accent")); ctx.restore();
+}
+function path(pts, col, alpha = 0.85, width = 2) {   // a bee's recorded path (start, your clicks, end)
+  if (pts.length < 2) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.beginPath();
+  pts.forEach(([, x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.stroke();
+  ctx.fillStyle = col; for (const [, x, y] of pts) { ctx.beginPath(); ctx.arc(x, y - Y0, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
 }
 function ring(x, y, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 function label(x, y, txt, col) {
@@ -516,6 +548,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
   if (k === "f" || k === "F") { jump(5); return; }
   if (k === "h" || k === "H") { toggleDots(); return; }
+  if (k === "t" || k === "T") { showPaths = !showPaths; toast(showPaths ? "Paths of all bees shown (T)" : "Paths hidden"); draw(); return; }
   if (/^[1-6]$/.test(k)) {
     const i = parseInt(k, 10) - 1;
     if (mode === "arrival") setArrival(i < START_KEYS.length ? START_KEYS[i] : "at_start");
@@ -584,10 +617,10 @@ async function home() {
                                      : `Mark ${S.id} as done? ${ck.n_stays} bees, no warnings.`;
       if (!confirm(msg)) return;
     }
-    try { const r = await api("/api/done", { done: !S.done }); S.done = r.done; doneBtn(); toast(S.done ? `${S.id} marked done` : `${S.id} reopened`); }
+    try { const r = await api("/api/done", { done: !S.done }); S.done = r.done; doneBtn(); refreshLog(); toast(S.done ? `${S.id} marked done` : `${S.id} reopened`); }
     catch (err) { toast(err.message, true); }
   };
-  g = S.first; prefetch(g, 60); renderTask(); draw(); pollPreload();
+  g = S.first; prefetch(g, 60); renderTask(); draw(); pollPreload(); refreshLog();
   requestAnimationFrame(loop);
 })();
 </script>
