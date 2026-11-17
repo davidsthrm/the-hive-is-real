@@ -6,6 +6,8 @@ How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is cl
 - **One stay** = one bee from the first to the last frame in which it is on the board: the centre of its visible body lies inside the ROI v1 polygon (dashed blue line; [annotation policy v1.2](annotation_policy_v1.2.md)). Click the bee's body centre.
 - **Start** = first frame on the board, **end** = last frame on the board. Duration = (end − start + 1) / 59.94 fps.
 - A bee that goes into the hive and comes out again = two stays (D3, [research_lingering.md](research_lingering.md)).
+- **Flying bees** (clarified 17.11., decision 74): on the board = sitting or walking on it. A stay starts in the first frame the bee **touches** the board (*Landed*) and ends in the last frame it still touches it before taking off (*Flew off*); bees in the air are not followed. Bees that only fly over the board or hover without landing are not marked, even inside the blue line.
+- **Short hops** (decision 74): a bee that lifts off and lands again on the board within about 1 s, clearly the same bee, stays **one** stay; keep following. A longer flight ends the stay (*Flew off*); a later landing is a new stay.
 - No model output is shown or used (lecture S.46). Only your own clicks are drawn.
 - You do **not** track every frame: per bee you click the start, the end, and a few points in between (waypoints) so its dot can follow it. Waypoints are for orientation only; the scorer uses start and end.
 
@@ -43,20 +45,18 @@ Order = the start page's order: val first (the tracker is tuned on V1 and V2 fro
 
 Files: val → `data/ground_truth/stays_<clip>.csv`, test → `data/ground_truth/test/stays_<clip>.csv` (+ `.meta.json` each). **Test answers are read by no script and no agent before the freeze**, only by the one-time test scoring (decision 69). Every clip has its own file, so nothing can overwrite another clip; a second clicker on the same file is refused.
 
-## How to click: mark, follow, add arrivals (decision 70)
-Start: `.venv/bin/python scripts/30_stay_clicker.py`. The start page lists every clip with its progress; **Start** / **Continue** opens one, **← All clips** goes back. When a clip opens, the server decodes the whole clip into memory in the background ("loading frames … %" in the header; 40–60 s); playback is smooth once it says "frames ready". Every click is saved at once; stop any time with Ctrl+C. The sidebar always shows the current step.
+## How to click: mark, follow in batches, check (decisions 73, 75)
+Start: `.venv/bin/python scripts/30_stay_clicker.py`. The start page lists every clip with its progress; **Start** / **Continue** opens one, **← All clips** goes back. When a clip opens, the server decodes the whole clip into memory in the background ("loading frames … %" in the header, 40–60 s; then playback is smooth). Every click is saved at once; stop any time with Ctrl+C. The sidebar shows only the current step.
 
-1. **Mark (frame 0):** click every bee on the board (inside the dashed blue line) once. Nothing else: each gets an orange ring with a number ("marked, to follow"). Skip bees buried in a crowd for the whole clip.
-2. **Follow:** press **Follow the N marked bees**. The tool takes them one by one, spotlights the bee and jumps to where you last saw it.
-   - **Hold the mouse button on the bee and play** (Space; 0.5× is easier): the ring follows your pointer and the position is recorded 6 times per second. Let go to stop. Or jump **+1 s / +5 s** (keys `]`, `F`) and click the bee where it is now.
-   - When it is gone: step back with `←` to its **last frame on the board** and press how it left: **Flew off (1) · Into the hive (2) · Walked off the front (3) · Left at the side (4) · Into a crowd (5) · Lost it (6)**. Still there at the end: **Still there at clip end** jumps to the last frame, then confirm.
-   - The tool goes on with the next marked bee. **Skip, later** (`S`) postpones a bee; **Not a bee: delete** removes a wrong mark.
-3. **Add arrivals:** play on. When a bee **without a dot** comes onto the board, step back to its **first frame on the board**, click it, choose how it came (1–5). You follow it right away; afterwards the tool returns to that frame.
-4. **Mark clip done** when the whole clip is played through and every bee is followed (refused while marked bees are still open).
+1. **Mark** at frame 0: one click per bee you see inside the dashed blue line (orange ring with a number). Skip bees you cannot tell apart in a crowd. You do not need to catch every bee here: missed ones are added later.
+2. **Follow** with **Follow N bees**: the tool takes the marked bees one by one and hides all other dots. Hold the mouse button on the bee and press Space (0.5× is easier): the ring follows your pointer. Or **+5 s** (`F`) and click the bee where it is now. When it is gone: step back with `←` to its **last frame on the board** and choose **Flew off · Into the hive · Walked off the front · Left at the side · Into a crowd · Lost it** (keys 1–6), or **Still there at the end**. **Later** (`S`) postpones a bee, **Delete** removes a wrong mark. After the batch the tool returns to where you were marking.
+3. **Play on, click new bees:** a bee without a dot comes onto the board → step back to its first frame on the board, click it, choose how it came (1–5). It is only marked. **Follow the marked ones every ~10 s of video** (step 2), so their dots move with them; otherwise a marked bee that walked away from its mark looks dot-less and could be marked twice.
+   - A bee you overlooked at frame 0 (it was already there): choose **Was already there at frame 0** (key 6), then click the same bee in frame 0. It gets the clip start, and your later click is kept as a waypoint.
+4. **Check** at the end: **Check from the start** plays the clip again (1–2×). Every bee should carry a dot; click any bee without one. Then **Mark clip done** (top right; refused while marked bees are still open).
 
 **Fixing:** in marking, click a dot to open that bee: follow it now / fix its end, go to its start, flags, delete. **Alt**-click starts a new bee right next to a dot. **H** hides the dots.
 
-Dots: orange ring = marked, not followed yet; teal dot = followed to its end. A followed bee's dot moves along your recorded positions, so a bee without a dot is still to do.
+Dots: orange ring = marked, not followed yet; teal dot = followed to its end. While you follow a bee, all other dots are hidden. A followed bee's dot moves along your recorded positions, so a bee without a dot is still to do.
 
 Why no detector pre-marks: this file is the answer key the detector and tracker are scored against. Model pre-labels in val/test are forbidden (lecture S.46, AGENTS.md): the bees the detector misses would tend to stay missing in the key, and the score would come out too good.
 

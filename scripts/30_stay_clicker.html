@@ -25,11 +25,10 @@
   .stage { position: relative; flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
   canvas#view { max-width: 100%; max-height: 100%; border-radius: 8px; background: #000; cursor: crosshair;
     box-shadow: 0 0 0 1px var(--line); }
-  .controls { display: grid; grid-template-columns: auto auto auto 1fr auto; gap: 10px; align-items: center; }
+  .controls { display: grid; grid-template-columns: auto auto auto 1fr; gap: 10px; align-items: center; }
   .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
   .time b { color: var(--text); font-weight: 600; }
   input[type=range] { width: 100%; accent-color: var(--accent); }
-  canvas#cover { width: 100%; height: 34px; display: block; border-radius: 6px; background: var(--panel); cursor: pointer; }
   button, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
     border-radius: 8px; padding: 6px 11px; cursor: pointer; }
   button:hover { border-color: #3d4856; background: #262d37; }
@@ -92,11 +91,6 @@
   .done-tag { color: var(--ok); font-weight: 650; }
   .hint { margin-top: 22px; color: var(--muted); font-size: 13px; }
   @media (max-width: 760px) { .clip { grid-template-columns: 1fr; } }
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 10px; }
-  .steps div { font-size: 11.5px; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); line-height: 1.25; }
-  .steps div b { display: block; font-size: 12px; color: inherit; }
-  .steps div.cur { border-color: var(--accent); color: var(--text); background: #2a2415; }
-  .steps div.ok { color: var(--ok); }
   .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
   .ends button { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 9px 10px; text-align: left; }
   .ends button.wide { grid-column: 1 / -1; }
@@ -131,37 +125,13 @@
     </select>
     <span class="time" id="time"></span>
     <input type="range" id="slider" min="0" max="1" value="0">
-    <button id="bMarks" title="H">Dots on</button>
   </div>
-  <canvas id="cover" title="bees on the board over time (your clicks); click to jump"></canvas>
 </main>
 
 <aside>
   <div class="card" id="task"></div>
-  <div class="stats">
-    <div class="stat"><div class="v" id="nOpen">0</div><div class="k">marked, to follow</div></div>
-    <div class="stat"><div class="v" id="nDone">0</div><div class="k">followed to the end</div></div>
-    <div class="stat"><div class="v" id="tWork">0</div><div class="k">minutes clicking</div></div>
-  </div>
-  <div>
-    <canvas id="mag" width="500" height="300"></canvas>
-    <div class="small" style="margin-top:4px">Magnifier: 3× around the mouse pointer.</div>
-  </div>
-  <div class="card">
-    <div class="keys">
-      <kbd>Space</kbd><span>play / pause</span>
-      <kbd>← →</kbd><span>1 frame (<kbd>Shift</kbd>: 10 frames)</span>
-      <kbd>[ ]</kbd><span>1 second back / forward · <kbd>F</kbd> +5 s</span>
-      <kbd>1–6</kbd><span>how the bee left (while following)</span>
-      <kbd>S</kbd><span>skip this bee, follow it later</span>
-      <kbd>W</kbd><span>flag wasp · <kbd>U</kbd> flag unsure</span>
-      <kbd>H</kbd><span>hide / show dots</span>
-      <kbd>Esc</kbd><span>back / cancel</span>
-      <kbd>Hold</kbd><span>mouse button on the bee while playing: follow it</span>
-      <kbd>Alt</kbd><span>+ click: new bee right next to a dot</span>
-    </div>
-  </div>
-  <div class="small" id="file"></div>
+  <canvas id="mag" width="500" height="300" title="3× around the mouse pointer"></canvas>
+  <div class="small" id="count"></div>
 </aside>
 <div class="toast" id="toast"></div>
 
@@ -170,7 +140,6 @@
 const $ = (id) => document.getElementById(id);
 const view = $("view"), ctx = view.getContext("2d");
 const mag = $("mag"), mctx = mag.getContext("2d");
-const cover = $("cover"), cctx = cover.getContext("2d");
 const CLIP = new URLSearchParams(location.search).get("clip");
 
 const START_LABEL = { landed: "Landed (flew in)", from_hive: "Came out of the hive", climbed_on_front: "Climbed on from below",
@@ -182,7 +151,7 @@ const END_KEYS = ["flew_off", "entered_hive", "walked_off_front", "image_border"
 
 let S = null;                 // clip state from the server (stays include open ones)
 let g = 0, playing = false, speed = 1, showDots = true;
-let mode = "mark";            // mark | arrival | follow
+let mode = "mark";            // mark | arrival | backfill | follow
 let focus = null;             // stay_id being followed
 let queueMode = false;        // true: after a bee, go on with the next marked bee; false: back to marking
 let returnFrame = 0;          // where marking continues after following
@@ -265,14 +234,15 @@ function draw() {
   ctx.save(); ctx.strokeStyle = css("--roi"); ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath();
   S.roi.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.closePath(); ctx.stroke(); ctx.restore();
   const f = mode === "follow" ? stay(focus) : null;
-  if (showDots) for (const s of S.stays) {
+  if (showDots && mode !== "follow") for (const s of S.stays) {   // while following one bee, the others are hidden
     if (!onBoard(s, g) || (f && s.stay_id === f.stay_id)) continue;
     const [x, y] = posAt(pathOf(s), g);
     const sel = s.stay_id === selected;
     if (s.status === "done") dot(x, y - Y0, sel ? css("--accent") : css("--logged"), s.stay_id, s.flags.includes("wasp"));
     else openDot(x, y - Y0, sel, s.stay_id);
   }
-  if (arrival) ring(arrival.x, arrival.y - Y0, css("--accent"));
+  if (arrival && mode === "arrival") ring(arrival.x, arrival.y - Y0, css("--accent"));
+  if (arrival && mode === "backfill") { ctx.save(); ctx.setLineDash([4, 4]); ring(arrival.x, arrival.y - Y0, css("--muted")); ctx.restore(); }
   if (f) {
     const [x, y] = tracking && mouse ? [mouse[0], mouse[1] + Y0] : posAt(pathOf(f), g);
     ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.55)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
@@ -281,7 +251,7 @@ function draw() {
     ctx.beginPath(); ctx.arc(x, y - Y0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     label(x + 30, y - Y0 - 22, "#" + f.stay_id, css("--accent"));
   }
-  drawMag(); drawCover(); updateText();
+  drawMag(); updateText();
 }
 function dot(x, y, col, n, wasp) {
   ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.fillStyle = col;
@@ -308,29 +278,12 @@ function drawMag() {
   mctx.strokeStyle = css("--accent"); mctx.lineWidth = 1.5; const cx = mag.width / 2, cy = mag.height / 2;
   mctx.beginPath(); mctx.moveTo(cx - 12, cy); mctx.lineTo(cx + 12, cy); mctx.moveTo(cx, cy - 12); mctx.lineTo(cx, cy + 12); mctx.stroke();
 }
-function drawCover() {
-  const r = cover.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-  if (cover.width !== Math.round(r.width * dpr)) { cover.width = Math.round(r.width * dpr); cover.height = Math.round(r.height * dpr); }
-  const cw = cover.width, ch = cover.height, n = S.last - S.first + 1, bins = Math.min(300, n), counts = new Array(bins).fill(0);
-  for (const s of S.stays) {
-    const e = s.status === "done" ? s.end_frame : lastKnown(s);
-    const a = Math.floor((s.start_frame - S.first) / n * bins), b = Math.floor((e - S.first) / n * bins);
-    for (let i = Math.max(a, 0); i <= Math.min(b, bins - 1); i++) counts[i]++;
-  }
-  const mx = Math.max(10, ...counts);
-  cctx.clearRect(0, 0, cw, ch); cctx.fillStyle = css("--logged"); cctx.globalAlpha = 0.55;
-  counts.forEach((c, i) => { const hh = c / mx * (ch - 4); cctx.fillRect(i * cw / bins, ch - hh, Math.ceil(cw / bins), hh); });
-  cctx.globalAlpha = 1;
-  const xNow = (g - S.first) / Math.max(n - 1, 1) * cw;
-  cctx.fillStyle = css("--accent"); cctx.fillRect(xNow - dpr, 0, 2 * dpr, ch);
-  cctx.fillStyle = css("--muted"); cctx.font = `${11 * dpr}px system-ui`; cctx.fillText("bees on the board over time (your clicks)", 6 * dpr, 13 * dpr);
-}
 function updateText() {
   const seqI = Math.floor(g / 1800), local = g % 1800;
   $("time").innerHTML = `<b>${((g - S.first) / S.fps).toFixed(2)} s</b> · frame ${g - S.first} / ${S.last - S.first} · seq ${String(S.seqs[seqI]).padStart(3, "0")} f${local}`;
   $("slider").value = g - S.first;
-  $("nOpen").textContent = openStays().length;
-  $("nDone").textContent = S.stays.length - openStays().length;
+  const nO = openStays().length;
+  $("count").textContent = `${S.stays.length - nO} bees done · ${nO} still to follow · ${Math.floor(totalSec / 60)} min`;
   $("bPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
 }
 
@@ -343,72 +296,64 @@ function renderTask() {
   const t = $("task"); t.innerHTML = "";
   const add = (html) => { const d = document.createElement("div"); d.innerHTML = html; t.appendChild(d); return d; };
   const box = (cls) => { const d = document.createElement("div"); d.className = cls; t.appendChild(d); return d; };
-  const nOpen = openStays().length, nAll = S.stays.length;
-  const stepNo = mode === "follow" ? 2 : g === S.first ? (nOpen ? 2 : 1) : 3;
-  const steps = `<div class="steps">
-    <div class="${stepNo === 1 ? "cur" : nAll ? "ok" : ""}"><b>1 · Mark</b>every bee at frame 0</div>
-    <div class="${stepNo === 2 ? "cur" : ""}"><b>2 · Follow</b>each marked bee to its end</div>
-    <div class="${stepNo === 3 ? "cur" : ""}"><b>3 · Arrivals</b>play on, add new bees</div></div>`;
+  const nOpen = openStays().length;
 
   if (mode === "arrival") {
-    add(`${steps}<div class="step-label">New bee</div><h2>How did it get onto the board?</h2>
-      <p>This must be its <b>first frame</b> on the board. You follow it right after.</p>`);
+    add(`<h2>How did it come?</h2><p>This should be its first frame on the board.</p>`);
     const b = box("btns"); START_KEYS.forEach((k, i) => b.append(btn(START_LABEL[k], String(i + 1), () => setArrival(k))));
+    b.append(btn("Was already there at frame 0", "6", () => setArrival("at_start")));
     box("btns").append(btn("Cancel", "Esc", () => { arrival = null; mode = "mark"; renderTask(); draw(); }));
     return;
   }
+  if (mode === "backfill") {
+    add(`<h2>Click the same bee in frame 0</h2><p>The grey ring shows where you saw it later.</p>`);
+    box("btns").append(btn("Cancel", "Esc", () => { const f = arrival.frame; arrival = null; mode = "mark"; seek(f); }));
+    return;
+  }
   if (mode === "follow") {
-    const s = stay(focus), q = openStays(), pos = q.findIndex((x) => x.stay_id === focus) + 1;
-    const atEnd = g === S.last;
-    add(`${steps}<div class="step-label">Follow bee #${s.stay_id}${queueMode ? ` · ${pos} of ${q.length} still open` : ""}</div>
-      <h2>${atEnd ? "Still on the board in the last frame?" : "Jump ahead until it leaves"}</h2>
-      <p>${atEnd ? "Click the bee if it moved, then confirm." : "<b>Hold the mouse button on the bee</b> and play (<kbd>Space</kbd>, 0.5× is easier): the ring follows your pointer. Or jump <b>+1 s / +5 s</b> and click the bee where it is now. When it is gone, step back (<kbd>←</kbd>) to its <b>last frame on the board</b> and press how it left."}</p>`);
-    const r = box("row");
-    r.append(btn("−1 s", "", () => jump(-1)), btn("+1 s", "", () => jump(1)), btn("+5 s", "", () => jump(5)), btn(playing ? "Pause" : "Play", "", togglePlay));
-    if (atEnd) {
-      const e = box("ends"); e.append(btn("Still there in the last frame ✓", "1", () => endAs("clip_end"), "primary wide"));
+    const s = stay(focus);
+    if (g === S.last) {
+      add(`<h2>Bee #${s.stay_id}: still there?</h2><p>Last frame. Click it if it moved.</p>`);
+      box("btns").append(btn("Yes, still there", "1", () => endAs("clip_end"), "primary"));
     } else {
-      add(`<div class="sec">It leaves the board in this frame <span>· frame ${g - S.first}</span></div>`);
+      add(`<h2>Bee #${s.stay_id}</h2><p>Hold the mouse on the bee and press <kbd>Space</kbd>. When it is gone, step back with <kbd>←</kbd> and choose:</p>`);
       const e = box("ends");
       END_KEYS.forEach((k, i) => e.append(btn(END_LABEL[k], String(i + 1), () => endAs(k))));
-      e.append(btn("Still there at clip end → go to the last frame", "", () => seek(S.last), "wide"));
+      e.append(btn("Still there at the end", "", () => seek(S.last), "wide"));
     }
+    const r = box("row");
+    r.append(btn("+5 s", "F", () => jump(5)));
+    if (queueMode) r.append(btn("Later", "S", skip));
+    r.append(btn("Back", "Esc", backToMark));
     const r2 = box("row");
     r2.append(btn("Wasp", "W", () => toggleFlag("wasp"), s.flags.includes("wasp") ? "on" : ""),
-      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""));
-    const r3 = box("row");
-    if (queueMode) r3.append(btn("Skip, later", "S", skip));
-    r3.append(btn("Not a bee: delete", "", () => del(s), "danger"), btn(queueMode ? "Stop following" : "Back", "Esc", backToMark));
+      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""),
+      btn("Delete", "", () => del(s), "danger"));
     return;
   }
-  // mark mode
   if (selected !== null && stay(selected)) {
     const s = stay(selected);
-    add(`<div class="step-label">Bee #${s.stay_id} · ${s.status === "open" ? "marked, not followed yet" : "followed"}</div>
-      <div class="detail"><span>start</span><span>${((s.start_frame - S.first) / S.fps).toFixed(2)} s · ${START_LABEL[s.start_type]}</span>
-      ${s.status === "done" ? `<span>end</span><span>${((s.end_frame - S.first) / S.fps).toFixed(2)} s · ${END_LABEL[s.end_type]}</span><span>stay</span><span>${s.duration_s} s</span>` : ""}
-      <span>flags</span><span>${s.flags.join(", ") || "–"}</span></div>`);
-    const b = box("btns two");
-    b.append(btn(s.status === "open" ? "Follow it now" : "Fix its end", "", () => startFollow(s.stay_id, false), "primary"),
-      btn("Go to its start", "", () => seek(s.start_frame)),
-      btn("Wasp", "W", () => toggleFlag("wasp"), s.flags.includes("wasp") ? "on" : ""),
-      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""));
-    const b2 = box("btns two");
-    b2.append(btn("Delete", "", () => del(s), "danger"), btn("Close", "Esc", () => { selected = null; renderTask(); draw(); }));
+    add(`<h2>Bee #${s.stay_id}</h2><p>${s.status === "open" ? "Marked, not followed yet." : `${END_LABEL[s.end_type]} · ${s.duration_s} s`}</p>`);
+    const b = box("btns");
+    b.append(btn(s.status === "open" ? "Follow it" : "Fix its end", "", () => startFollow(s.stay_id, false), "primary"));
+    const r = box("row");
+    r.append(btn("Wasp", "W", () => toggleFlag("wasp"), s.flags.includes("wasp") ? "on" : ""),
+      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""),
+      btn("Delete", "", () => del(s), "danger"));
+    box("row").append(btn("Close", "Esc", () => { selected = null; renderTask(); draw(); }));
     return;
   }
-  if (g === S.first) {
-    add(`${steps}<div class="step-label">Step ${nOpen ? 2 : 1}</div><h2>${nOpen ? "All bees marked?" : "Click every bee on the board"}</h2>
-      <p>One click per bee inside the blue line, nothing else yet: each gets an orange ring. Skip bees buried in a crowd. Use the magnifier for crowded spots.</p>
-      <p>When every bee has a ring: follow them one by one.</p>`);
-    if (nOpen) box("btns").append(btn(`Follow the ${nOpen} marked bees ▶`, "", () => startQueue(), "primary"));
+  if (g === S.first && !S.stays.length) {
+    add(`<h2>1. Click the bees you see</h2><p>One click per bee inside the blue line. Skip bees you cannot tell apart in a crowd. Missed ones you add later.</p>`);
+  } else if (g === S.last && !nOpen) {
+    add(`<h2>4. Check</h2><p>Play the clip again (1–2×). Every bee should have a dot; click any bee without one. Then <b>Mark clip done</b> (top right).</p>`);
+    box("btns").append(btn("Check from the start ▶", "", () => { seek(S.first); togglePlay(); }, "primary"));
+    return;
   } else {
-    add(`${steps}<div class="step-label">Step 3</div><h2>Add new arrivals</h2>
-      <p>Play on (<kbd>Space</kbd>). When a bee <b>without a dot</b> comes onto the board: pause, step back (<kbd>←</kbd>) to its <b>first frame on the board</b>, click it. You follow it right away and come back here.</p>`);
-    if (nOpen) box("btns").append(btn(`Follow the ${nOpen} still open bees ▶`, "", () => startQueue(), "primary"));
+    add(`<h2>3. Play on, click new bees</h2><p>A bee without a dot: step back to its first frame on the board and click it. Follow the marked ones every ~10 s, so their dots move along.</p>`);
   }
-  const b = box("btns two");
-  b.append(btn("Go to frame 0", "", () => seek(S.first)), btn(playing ? "Pause" : "Play", "Space", togglePlay));
+  if (nOpen) box("btns").append(btn(`2. Follow ${nOpen} bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
+  else if (S.stays.length) box("btns").append(btn(playing ? "Pause" : "Play on ▶", "Space", togglePlay, "primary"));
 }
 
 // ---------------------------------------------------------------- actions
@@ -424,6 +369,7 @@ function togglePlay() { playing = !playing; if (playing && g >= S.last) g = S.fi
 async function onClick(e) {
   const [x, iy] = toImg(e), y = iy + Y0;
   if (mode === "arrival") { arrival = { frame: g, x, y }; draw(); return; }
+  if (mode === "backfill") { backfill(x, y); return; }
   if (mode === "follow") {
     const s = stay(focus);
     if (g <= s.start_frame) { toast("Go forward first: clicks before the bee's start are ignored."); return; }
@@ -441,9 +387,21 @@ async function onClick(e) {
 }
 async function setArrival(k) {
   const a = arrival;
+  if (k === "at_start") {         // overlooked at frame 0: click the same bee there, keep this click as a waypoint
+    mode = "backfill"; playing = false; seek(S.first); return;
+  }
   const r = await save({ stay_id: undefined, flags: [], waypoints: [], start_frame: a.frame, start_x: a.x, start_y: a.y, start_type: k, status: "open" });
-  arrival = null;
-  if (r) startFollow(r.stay_id, false); else { mode = "mark"; renderTask(); draw(); }
+  arrival = null; mode = "mark";
+  if (r) toast(`Bee #${r.stay_id} marked`);
+  renderTask(); draw();
+}
+async function backfill(x, y) {
+  const a = arrival;
+  const r = await save({ stay_id: undefined, flags: [], waypoints: [[a.frame, Math.round(a.x), Math.round(a.y)]], start_frame: S.first,
+    start_x: x, start_y: y, start_type: "clip_start", status: "open" });
+  arrival = null; mode = "mark";
+  if (r) toast(`Bee #${r.stay_id} marked from frame 0`);
+  seek(a.frame);
 }
 function startQueue() { const q = openStays(); if (!q.length) return; startFollow(q[0].stay_id, true); }
 function startFollow(id, queue) {
@@ -528,7 +486,7 @@ async function pollPreload() {
 
 // ---------------------------------------------------------------- clicking time (gaps over 60 s are breaks)
 let lastInput = performance.now(), pendingSec = 0, totalSec = 0;
-function touch() { if (!S) return; const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; $("tWork").textContent = Math.floor(totalSec / 60); }
+function touch() { if (!S) return; const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; }
 function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g }).catch(() => {}); pendingSec = 0; }
 setInterval(beat, 20000);
 window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g })); });
@@ -543,8 +501,7 @@ view.addEventListener("mouseleave", () => { stopTracking(); mouse = null; drawMa
 $("bPlay").onclick = () => { touch(); togglePlay(); };
 $("speed").onchange = (e) => { speed = parseFloat(e.target.value); e.target.blur(); };
 $("slider").oninput = (e) => { touch(); playing = false; seek(S.first + parseInt(e.target.value, 10)); };
-$("bMarks").onclick = () => { showDots = !showDots; $("bMarks").textContent = showDots ? "Dots on" : "Dots off"; draw(); };
-cover.addEventListener("click", (e) => { const r = cover.getBoundingClientRect(); playing = false; seek(S.first + (e.clientX - r.left) / r.width * (S.last - S.first)); });
+function toggleDots() { showDots = !showDots; toast(showDots ? "Dots shown" : "Dots hidden (H)"); draw(); }
 window.addEventListener("keydown", (e) => {
   if (!S || e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
   touch();
@@ -553,10 +510,10 @@ window.addEventListener("keydown", (e) => {
   if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); return; }
   if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
   if (k === "f" || k === "F") { jump(5); return; }
-  if (k === "h" || k === "H") { $("bMarks").click(); return; }
+  if (k === "h" || k === "H") { toggleDots(); return; }
   if (/^[1-6]$/.test(k)) {
     const i = parseInt(k, 10) - 1;
-    if (mode === "arrival" && i < START_KEYS.length) setArrival(START_KEYS[i]);
+    if (mode === "arrival") setArrival(i < START_KEYS.length ? START_KEYS[i] : "at_start");
     else if (mode === "follow") endAs(g === S.last ? "clip_end" : END_KEYS[i]);
     return;
   }
@@ -564,6 +521,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "w" || k === "W") { toggleFlag("wasp"); return; }
   if (k === "u" || k === "U") { toggleFlag("unsure"); return; }
   if (k === "Escape") {
+    if (mode === "backfill") { const f = arrival.frame; arrival = null; mode = "mark"; return seek(f); }
     if (mode === "arrival") { arrival = null; mode = "mark"; }
     else if (mode === "follow") return backToMark();
     else selected = null;
@@ -610,7 +568,6 @@ async function home() {
   const seq = (s) => String(s).padStart(3, "0");
   $("sub").textContent = `rec ${S.rec} · seq ${seq(S.seqs[0])}–${seq(S.seqs[S.seqs.length - 1])}` +
     (S.pass === 2 ? ` · blind pass, seq ${seq(S.seqs[Math.floor(S.first / 1800)])} only` : "") + ` · ${((S.last - S.first + 1) / S.fps).toFixed(1)} s · ${LIGHT[S.light] || S.light}`;
-  $("file").textContent = "Saved to " + S.csv + " at every click." + (S.role === "test" ? " Test answers: nobody reads them before the one-time test." : "");
   const doneBtn = () => { $("bDone").textContent = S.done ? "Done ✓ (undo)" : "Mark clip done"; $("bDone").className = S.done ? "" : "primary"; };
   doneBtn();
   $("bDone").onclick = async () => {
