@@ -163,6 +163,9 @@ let mode = "mark";            // mark | find (new bee: find its first frame) | a
 let focus = null;             // stay_id being followed
 let queueMode = false;        // true: after a bee, go on with the next marked bee; false: back to marking
 let returnFrame = 0;          // where marking continues after following
+let Z = 1, OX = 0, OY = 0;    // zoom (1-4) and top-left of the visible part, in strip pixels
+function clampView() { Z = Math.max(1, Math.min(4, Z)); OX = Math.max(0, Math.min(W - W / Z, OX)); OY = Math.max(0, Math.min(H - H / Z, OY)); }
+function zoomAt(px, py, f) { const z0 = Z; Z = Math.max(1, Math.min(4, Z * f)); OX = px - (px - OX) * z0 / Z; OY = py - (py - OY) * z0 / Z; clampView(); }
 let nb = null;               // new bee: {anchor: {frame, x, y} where you first clicked it, start: {frame, x, y} or null}
 let selected = null;          // stay_id shown in the sidebar (mark mode)
 let drag = null;              // marking: dragging a dot onto its bee adds a correction point for this frame
@@ -243,7 +246,7 @@ function posAt(pts, f) {
 }
 const lastKnown = (s) => { const p = pathOf(s); return p[p.length - 1][0]; };
 const onBoard = (s, f) => s.start_frame <= f && (s.status === "open" || f <= s.end_frame);
-const toImg = (e) => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+const toImg = (e) => { const r = view.getBoundingClientRect(); return [OX + (e.clientX - r.left) * W / r.width / Z, OY + (e.clientY - r.top) * H / r.height / Z]; };
 function nearest(x, y, maxD = 9) {   // only a click on the ring itself selects a mark
   let best = null, bd = maxD;
   for (const s of S.stays) if (onBoard(s, g)) { const [sx, sy] = posAt(pathOf(s), g); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = s; } }
@@ -257,8 +260,16 @@ function draw() {
   if (!S) return;
   const im = frameImg(g);
   if (!im.complete || !im.naturalWidth) return;
+  if (mode === "follow" && Z > 1 && !tracking) {        // zoomed while following: keep the bee in the middle part of the view
+    const fs = stay(focus);
+    if (fs) {
+      const [fx, fy] = posAt(pathOf(fs), g), sy = fy - Y0, vw = W / Z, vh = H / Z;
+      if (fx < OX + 0.25 * vw || fx > OX + 0.75 * vw || sy < OY + 0.25 * vh || sy > OY + 0.75 * vh) { OX = fx - vw / 2; OY = sy - vh / 2; clampView(); }
+    }
+  }
+  ctx.setTransform(Z, 0, 0, Z, -OX * Z, -OY * Z);
   ctx.drawImage(im, 0, 0);
-  ctx.save(); ctx.strokeStyle = css("--roi"); ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.beginPath();
+  ctx.save(); ctx.strokeStyle = css("--roi"); ctx.lineWidth = 2 / Z; ctx.setLineDash([8 / Z, 6 / Z]); ctx.beginPath();
   S.roi.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.closePath(); ctx.stroke(); ctx.restore();
   const f = mode === "follow" ? stay(focus) : null;
   if (mode !== "follow") {
@@ -283,55 +294,56 @@ function draw() {
       ctx.arc(a.x, a.y - Y0, 110, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
     }
     ctx.save(); ctx.setLineDash([4, 4]); ring(a.x, a.y - Y0, "#c9d1db"); ctx.restore();
-    label(a.x + 20, a.y - Y0 - 16, g === a.frame ? "new" : `new · seen at ${((a.frame - S.first) / S.fps).toFixed(1)} s`, "#c9d1db");
+    label(a.x + 20 / Z, a.y - Y0 - 16 / Z, g === a.frame ? "new" : `new · seen at ${((a.frame - S.first) / S.fps).toFixed(1)} s`, "#c9d1db");
     if (nb.start) ring(nb.start.x, nb.start.y - Y0, css("--accent"));
   }
   if (f) {
     const [x, y] = tracking && mouse ? [mouse[0], mouse[1] + Y0] : posAt(pathOf(f), g);
     ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.55)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
     ctx.arc(x, y - Y0, 120, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
-    ctx.save(); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+    ctx.save(); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 2.5 / Z; ctx.setLineDash([6 / Z, 5 / Z]);
     ctx.beginPath(); ctx.arc(x, y - Y0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-    label(x + 30, y - Y0 - 22, "#" + f.stay_id, css("--accent"));
+    label(x + 30 / Z, y - Y0 - 22 / Z, "#" + f.stay_id, css("--accent"));
     path([...pathOf(f).filter((p) => p[0] <= g), [g, x, y]], css("--path"), 0.4, 1.5);   // trail up to now
   }
   drawMag(); updateText();
 }
 function dot(x, y, col, n, wasp) {
-  ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.fillStyle = col;
-  ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  label(x + 7, y - 7, n + (wasp ? " W" : ""), col); ctx.restore();
+  ctx.save(); ctx.lineWidth = 2 / Z; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, 5 / Z, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  label(x + 7 / Z, y - 7 / Z, n + (wasp ? " W" : ""), col); ctx.restore();
 }
 function doneDot(x, y, col, n, wasp) {   // a followed bee: small dot, number only on hover / selection / N
-  ctx.save(); ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.fillStyle = col;
-  ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-  if (n !== null) label(x + 6, y - 6, n + (wasp ? " W" : ""), col);
-  else if (wasp) label(x + 6, y - 6, "W", col);
+  ctx.save(); ctx.lineWidth = 1.5 / Z; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, 4 / Z, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (n !== null) label(x + 6 / Z, y - 6 / Z, n + (wasp ? " W" : ""), col);
+  else if (wasp) label(x + 6 / Z, y - 6 / Z, "W", col);
 }
 function openDot(x, y, sel, n) {
-  ctx.save(); ctx.lineWidth = sel ? 3 : 2; ctx.strokeStyle = css("--accent");
-  ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
-  label(x + 9, y - 8, n, css("--accent")); ctx.restore();
+  ctx.save(); ctx.lineWidth = (sel ? 3 : 2) / Z; ctx.strokeStyle = css("--accent");
+  ctx.beginPath(); ctx.arc(x, y, 7 / Z, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(x, y, 2 / Z, 0, Math.PI * 2); ctx.fill();
+  label(x + 9 / Z, y - 8 / Z, n, css("--accent")); ctx.restore();
 }
 function path(pts, col, alpha = 0.85, width = 2) {   // a bee's recorded path (start, your clicks, end)
   if (pts.length < 2) return;
-  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = width; ctx.lineJoin = "round"; ctx.beginPath();
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = width / Z; ctx.lineJoin = "round"; ctx.beginPath();
   pts.forEach(([, x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.stroke();
-  ctx.fillStyle = col; for (const [, x, y] of pts) { ctx.beginPath(); ctx.arc(x, y - Y0, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = col; for (const [, x, y] of pts) { ctx.beginPath(); ctx.arc(x, y - Y0, 1.5 / Z, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
-function ring(x, y, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+function ring(x, y, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5 / Z; ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 function label(x, y, txt, col) {
-  ctx.save(); ctx.font = "600 14px system-ui, -apple-system, sans-serif"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.75)";
+  ctx.save(); ctx.font = `600 ${14 / Z}px system-ui, -apple-system, sans-serif`; ctx.lineWidth = 4 / Z; ctx.strokeStyle = "rgba(0,0,0,.75)";
   ctx.strokeText(String(txt), x, y); ctx.fillStyle = col; ctx.fillText(String(txt), x, y); ctx.restore();
 }
 function drawMag() {
   mctx.fillStyle = "#000"; mctx.fillRect(0, 0, mag.width, mag.height);
   if (!mouse) return;
-  const z = 3, w = mag.width / z, h = mag.height / z;
+  const m = Math.max(3, 1.5 * Z), w = mag.width / m * Z, h = mag.height / m * Z;   // source size in canvas pixels
   mctx.imageSmoothingEnabled = false;
-  mctx.drawImage(view, mouse[0] - w / 2, mouse[1] - h / 2, w, h, 0, 0, mag.width, mag.height);
+  const cx0 = (mouse[0] - OX) * Z, cy0 = (mouse[1] - OY) * Z;   // canvas pixels under the pointer
+  mctx.drawImage(view, cx0 - w / 2, cy0 - h / 2, w, h, 0, 0, mag.width, mag.height);
   mctx.strokeStyle = css("--accent"); mctx.lineWidth = 1.5; const cx = mag.width / 2, cy = mag.height / 2;
   mctx.beginPath(); mctx.moveTo(cx - 12, cy); mctx.lineTo(cx + 12, cy); mctx.moveTo(cx, cy - 12); mctx.lineTo(cx, cy + 12); mctx.stroke();
 }
@@ -339,6 +351,7 @@ function updateText() {
   const seqI = Math.floor(g / 1800), local = g % 1800;
   $("time").innerHTML = `<b>${((g - S.first) / S.fps).toFixed(2)} s</b> · frame ${g - S.first} / ${S.last - S.first} · seq ${String(S.seqs[seqI]).padStart(3, "0")} f${local}`;
   $("slider").value = g - S.first;
+  if (Z > 1.01) $("time").innerHTML += ` · <b>zoom ${Z.toFixed(1)}×</b> (R reset)`;
   const nO = openStays().length;
   const nD = S.stays.length - nO, mins = (S.active_s + totalSec) / 60, rate = mins > 1 ? nD / mins : 0;
   const clipS = (S.last - S.first + 1) / S.fps, scanS = Math.min(clipS, (scannedTo - S.first) / S.fps);
@@ -588,6 +601,15 @@ const stopTracking = () => {   // letting go pauses the video: choose how the be
   draw(); renderTask();
 };
 window.addEventListener("mouseup", stopTracking);
+view.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = view.getBoundingClientRect(), k = W / r.width / Z;   // screen px -> strip px
+  if (e.shiftKey) { OY += (e.deltaY || e.deltaX) * k; clampView(); draw(); return; }
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { OX += e.deltaX * k; clampView(); draw(); return; }
+  const [px, py] = toImg(e);
+  zoomAt(px, py, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.003)));
+  mouse = toImg(e); draw(); updateText();
+}, { passive: false });
 view.addEventListener("mouseleave", () => { stopTracking(); mouse = null; drawMag(); });
 $("bPlay").onclick = () => { touch(); togglePlay(); };
 $("speed").onchange = (e) => { speed = parseFloat(e.target.value); e.target.blur(); };
@@ -604,6 +626,7 @@ window.addEventListener("keydown", (e) => {
   if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
   if (k === "f" || k === "F") { jump(5); return; }
   if (k === "h" || k === "H") { toggleDots(); return; }
+  if (k === "r" || k === "R") { Z = 1; OX = 0; OY = 0; draw(); updateText(); toast("Zoom reset"); return; }
   if (k === "n" || k === "N") { showNums = !showNums; toast(showNums ? "Numbers shown (N)" : "Numbers only on hover"); draw(); return; }
   if (k === "t" || k === "T") { showPaths = !showPaths; toast(showPaths ? "Paths of all bees shown (T)" : "Paths hidden"); draw(); return; }
   if (/^[1-6]$/.test(k)) {
