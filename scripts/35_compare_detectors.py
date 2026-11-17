@@ -1,11 +1,15 @@
 """Phase 4 side track: summary of the detector comparison (decision 64) on val - one table, one chart.
 
 Run:  .venv/bin/python scripts/35_compare_detectors.py
-Input:  reports/models/<model>/eval/comparison/<run>_val.json  (scripts/22_eval_masks.py --compare <v1 of the same seed>)
+Input:  reports/models/<model>/eval/comparison|external/<run>_val.json  (scripts/22_eval_masks.py --compare <v1 of the same seed>)
         reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s<seed>_val.json  (detector v1, both seeds)
-        data/models/session3/<run>/run_info.json  (training minutes, epochs)
+        data/models/session3|session4/<run>/run_info.json  (training minutes, epochs; session 4 = external pretraining)
 Output: reports/phase4/comparison/comparison_val.md   table (numbers only, safe for Git)
         reports/phase4/comparison/comparison_val.png  paired difference to v1 per variant and seed (git-ignored, rebuilt here)
+        reports/phase4/comparison/all_models_val.png        every model, AP50 / F1 / AP50:95 with intervals (dot chart)
+        reports/phase4/comparison/all_models_table_val.png  every model, every Level-1 metric + cost (shaded table)
+        reports/phase4/comparison/scoreboard_f1_val.png     easy read: F1 bars on a full 0-1 axis, colour = kind of model
+        reports/phase4/comparison/labels_vs_ap50_val.png    easy read: hand-labelled frames vs. AP50 (labels vs. zero-shot)
 
 Why this way:
 - Paired differences (same resampled frames for both models) are much tighter than comparing two separate intervals.
@@ -34,12 +38,22 @@ VARIANTS = [  # run prefix, label, what it tests
     ("y26s_crowdclass", "YOLO26s crowd class", "crowds as a 2nd class instead of greyed out"),
     ("y26s_nocrowd", "YOLO26s crowds not marked", "no greying, no class: crowd pixels are background"),
     ("y26s_noaug", "YOLO26s no augmentation", "mosaic, flips, HSV, scale, translate off"),
+    ("y26s_seg_ext", "YOLO26s + external pretrain", "3 epochs on Sledevič v6 (SAM 2.1-b masks) before the same n40 fine-tune"),
 ]
 SUB = "2123 all"
 J = lambda p: json.loads(p.read_text())
 v1 = {s: J(ROOT / f"reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s{s}_val.json")["groups"][SUB] for s in (0, 1)}
 v1_info = {s: J(ROOT / f"data/models/session2/y26s_l12_n40_s{s}/run_info.json") for s in (0, 1)}
-found = {p.stem: p for p in (ROOT / "reports/models").glob("*/eval/comparison/*_val.json")}
+found = {p.stem: p for sub in ("comparison", "external") for p in (ROOT / "reports/models").glob(f"*/eval/{sub}/*_val.json")}
+RUNDIR = {p.parent.name: p.parent for p in (ROOT / "data/models").glob("**/run_info.json")}
+PRE_MIN = {J(p / "run_info.json")["best_sha256"]: J(p / "run_info.json")["train_minutes"] for p in RUNDIR.values()
+           if J(p / "run_info.json").get("stage", "").startswith("stage 1")}
+
+
+def train_min(ri):
+    """Training minutes of a run; a stage-2 run also pays for its stage-1 pretraining (the honest cost)."""
+    return ri["train_minutes"] + PRE_MIN.get(ri.get("init_weights_sha256"), 0)
+
 rows = []
 for pre, label, why in VARIANTS:
     for s in (0, 1):
@@ -47,7 +61,7 @@ for pre, label, why in VARIANTS:
         ev = J(found[f"{n}_val"])
         if not ev["pred"].endswith(f"{n}_val.json"):
             raise SystemExit(f"{n}: unexpected prediction file {ev['pred']}")
-        ri = J(ROOT / f"data/models/session3/{n}/run_info.json")
+        ri = J(RUNDIR[n] / "run_info.json")
         rows.append(dict(pre=pre, label=label, why=why, seed=s, g=ev["groups"][SUB], conf=ev["conf"], ri=ri))
 spread = {k: abs(v1[0][k]["value"] - v1[1][k]["value"]) for k in ("AP50", "AP50:95", "F1")}
 
@@ -56,7 +70,7 @@ f = lambda g, k: f"{g[k]['value']:.3f} [{g[k]['ci_frames'][0]:.3f}, {g[k]['ci_fr
 d = lambda g, k: f"{g['delta'][k]['value']:+.3f} [{g['delta'][k]['ci_frames'][0]:+.3f}, {g['delta'][k]['ci_frames'][1]:+.3f}]"
 L = ["# Detector comparison on val (decision 64)", "",
      "Written by `scripts/35_compare_detectors.py`. All runs: 40 train frames (n40), labels v1.2, split v1, 2 seeds, same recipe as "
-     "detector v1 (decision 54) unless the variant changes it; trained on Kaggle (T4, session 3), scored on the Mac with "
+     "detector v1 (decision 54) unless the variant changes it; trained on Kaggle (T4, session 3; external pretrain: session 4), scored on the Mac with "
      "`scripts/22_eval_masks.py` on the 12 val frames (740 bees, 2123). Positive class = bee. Values: score [95 % bootstrap interval over frames]; "
      "difference = variant minus detector v1 of the same seed, on the same resampled frames.", "",
      f"Seed spread of detector v1 (|seed 0 - seed 1|): AP50 {spread['AP50']:.3f}, AP50:95 {spread['AP50:95']:.3f}, F1 {spread['F1']:.3f}. "
@@ -66,11 +80,11 @@ L = ["# Detector comparison on val (decision 64)", "",
 for s in (0, 1):
     g, ri = v1[s], v1_info[s]
     L.append(f"| **YOLO26s grey = detector v1** | {s} | {f(g, 'AP50')} | – | {f(g, 'AP50:95')} | – | {f(g, 'F1')} | "
-             f"{g['P']['value']:.3f} / {g['R']['value']:.3f} | {ri['train_minutes']} ({ri['epochs_run']}) |")
-for r in rows:
+             f"{g['P']['value']:.3f} / {g['R']['value']:.3f} | {train_min(ri):g} ({ri['epochs_run']}) |")
+for r in rows:  # external pretrain: minutes = stage 1 + stage 2
     g, ri = r["g"], r["ri"]
     L.append(f"| {r['label']} | {r['seed']} | {f(g, 'AP50')} | {d(g, 'AP50')} | {f(g, 'AP50:95')} | {d(g, 'AP50:95')} | {f(g, 'F1')} | "
-             f"{g['P']['value']:.3f} / {g['R']['value']:.3f} | {ri['train_minutes']} ({ri['epochs_run']}) |")
+             f"{g['P']['value']:.3f} / {g['R']['value']:.3f} | {train_min(ri):g} ({ri['epochs_run']}) |")
 
 
 def verdict(pre, k):
@@ -139,11 +153,13 @@ ALL = [  # (group, label, run prefix or file stem without seed, colour)
     ("crowd handling (40 frames)", "crowd class", "y26s_crowdclass_l12_n40", "#9b59b6"),
     ("crowd handling (40 frames)", "crowds not marked", "y26s_nocrowd_l12_n40", "#9b59b6"),
     ("augmentation (40 frames)", "no augmentation", "y26s_noaug_l12_n40", "#d03b3b"),
-    ("zero-shot (no training, text prompt 'bee')", "YOLOE-26s", "yoloe26s_text_bee", "#8a8984"),
-    ("zero-shot (no training, text prompt 'bee')", "SAM 3, 644 px", "sam3_text_bee", "#b8860b"),
-    ("zero-shot (no training, text prompt 'bee')", "SAM 3, 1008 px (native)", "sam3_text_bee_i1008", "#b8860b"),
+    ("external data (Sledevič v6)", "v6 pretrain + 40 frames", "y26s_seg_ext_l12_n40", "#2e8b8b"),
+    ("external data (Sledevič v6)", "v6 only, none of our frames", "y26s_seg_pre_ext_s0", "#2e8b8b"),
+    ("zero-shot (text prompt 'bee')", "YOLOE-26s", "yoloe26s_text_bee", "#8a8984"),
+    ("zero-shot (text prompt 'bee')", "SAM 3, 644 px", "sam3_text_bee", "#b8860b"),
+    ("zero-shot (text prompt 'bee')", "SAM 3, 1008 px (native)", "sam3_text_bee_i1008", "#b8860b"),
 ]
-SINGLE = {"baseline_l12", "yoloe26s_text_bee", "sam3_text_bee", "sam3_text_bee_i1008"}   # no seeds
+SINGLE = {"baseline_l12", "yoloe26s_text_bee", "sam3_text_bee", "sam3_text_bee_i1008", "y26s_seg_pre_ext_s0"}   # no seeds
 allfound = {p.stem: p for p in (ROOT / "reports/models").glob("**/eval/**/*_val.json") if not any(x.startswith("archive") for x in p.parts)}
 human = J(allfound["human_ceiling_selfcheck_l12_val"])["groups"][SUB]
 series = []
@@ -204,7 +220,6 @@ def params_m(weights):
     return sum(p.numel() for p in m.parameters()) / 1e6
 
 
-RUNDIR = {p.parent.name: p.parent for p in (ROOT / "data/models").glob("**/run_info.json")}
 TAB = [  # label, stems (1 or 2 seeds), train frames, params (M) or weights path, per-frame seconds (measured) or None
     ("baseline (no learning)", ["baseline_l12_val"], 0, 0.0, None),
     ("YOLO26s, 10 frames", ["y26s_l12_n10_s0_val", "y26s_l12_n10_s1_val"], 10, "y26s_l12_n10_s0", None),
@@ -217,6 +232,8 @@ TAB = [  # label, stems (1 or 2 seeds), train frames, params (M) or weights path
     ("YOLO26s crowd class", ["y26s_crowdclass_l12_n40_s0_val", "y26s_crowdclass_l12_n40_s1_val"], 40, "y26s_crowdclass_l12_n40_s0", None),
     ("YOLO26s crowds not marked", ["y26s_nocrowd_l12_n40_s0_val", "y26s_nocrowd_l12_n40_s1_val"], 40, "y26s_nocrowd_l12_n40_s0", None),
     ("YOLO26s no augmentation", ["y26s_noaug_l12_n40_s0_val", "y26s_noaug_l12_n40_s1_val"], 40, "y26s_noaug_l12_n40_s0", None),
+    ("YOLO26s + v6 pretrain", ["y26s_seg_ext_l12_n40_s0_val", "y26s_seg_ext_l12_n40_s1_val"], 40, "y26s_seg_ext_l12_n40_s0", None),
+    ("YOLO26s v6 only (none of our labels)", ["y26s_seg_pre_ext_s0_val"], 0, "y26s_seg_pre_ext_s0", None),
     ("YOLOE-26s zero-shot", ["yoloe26s_text_bee_val"], 0, "yoloe26s_text_bee", None),
     ("SAM 3 zero-shot, 644 px", ["sam3_text_bee_val"], 0, 848.0, 0.7),
     ("SAM 3 zero-shot, 1008 px", ["sam3_text_bee_i1008_val"], 0, 848.0, 1.6),
@@ -242,7 +259,7 @@ for label, stems, nf, par, spf in TAB:
         d = RUNDIR.get(par) or next((q for q in (ROOT / "data/models").glob(f"**/{par}") if (q / "weights/best.pt").exists()), None)
         r["params"] = params_m(d / "weights/best.pt") if d else None
         infos = [json.loads((RUNDIR[s.replace("_val", "")] / "run_info.json").read_text()) for s in stems if s.replace("_val", "") in RUNDIR]
-        r["train_min"] = float(_np.mean([i["train_minutes"] for i in infos])) if infos and nf else None
+        r["train_min"] = float(_np.mean([train_min(i) for i in infos])) if infos else None
     else:
         r["params"], r["train_min"] = par, None
     rows.append(r)
@@ -304,3 +321,70 @@ fig.text(0.01, 0.005, "Per column, darker = better (for the count error: lower =
 fig.tight_layout(rect=(0, 0.03, 1, 0.97))
 fig.savefig(a.out / "all_models_table_val.png", dpi=200)
 print("wrote", (a.out / "all_models_table_val.png").relative_to(ROOT))
+
+# ---- easy-read charts from the same rows: (4) scoreboard bars, (5) labelled frames vs. AP50
+KIND_COL = {"no learning": "#6f6e69", "fine-tuned": "#2a78d6", "other data only": "#2e8b8b", "zero-shot": "#eb6834", "human": "#0ca30c"}
+def kind(lbl):
+    return ("no learning" if lbl.startswith("baseline") else "zero-shot" if "zero-shot" in lbl
+            else "other data only" if "v6 only" in lbl
+            else "human" if lbl.startswith("human") else "fine-tuned")
+
+# (4) scoreboard: F1 per model, full 0-1 axis, sorted, colour = kind
+srt = sorted(rows, key=lambda r: r["F1"][0])
+fig, ax = plt.subplots(figsize=(9.5, 0.36 * len(srt) + 1.6))
+for y, r in enumerate(srt):
+    k = kind(r["label"]); v = r["F1"][0]
+    ax.barh(y, v, color=KIND_COL[k], height=0.62, edgecolor=SURF)
+    ax.text(v + 0.008, y, f"{v:.3f}", va="center", fontsize=9, color=INK2)
+ax.set_yticks(range(len(srt)), [r["label"] for r in srt], fontsize=9)
+for t_, r in zip(ax.get_yticklabels(), srt):
+    if "v1" in r["label"]:
+        t_.set_fontweight("bold")
+ax.set_xlim(0, 1.06); ax.set_xlabel("F1 (share of bees found and right, at each model's best threshold)")
+ax.grid(axis="y", visible=False)
+from matplotlib.patches import Patch
+fig.legend(handles=[Patch(color=c_, label=k_) for k_, c_ in KIND_COL.items()], loc="upper left", bbox_to_anchor=(0.01, 0.955),
+           ncol=5, fontsize=9, frameon=False)
+fig.suptitle("Scoreboard: every trained model is close to the human re-label; only the baseline and YOLOE fall behind",
+             x=0.01, y=0.99, ha="left", fontsize=11.5)
+fig.text(0.01, 0.01, "Val 2123, 12 frames, 740 bees, labels v1.2. Fine-tuned = mean of 2 seeds. Other data only = trained on Sledevič v6, none of our labels. Human re-label: 2 val frames only. "
+         "Intervals: all_models_val.png.", fontsize=8, color=MUTED, ha="left", va="bottom")
+fig.tight_layout(rect=(0, 0.03, 1, 0.92))
+fig.savefig(a.out / "scoreboard_f1_val.png", dpi=200)
+print("wrote", (a.out / "scoreboard_f1_val.png").relative_to(ROOT))
+
+# (5) labelled frames vs. AP50: the data-centric story (S.83-84)
+fig, ax = plt.subplots(figsize=(8.5, 5.2))
+lc = [r for r in rows if r["label"].startswith("YOLO26s, ")]                       # learning curve 10 / 20 / 40
+ax.plot([r["frames"] for r in lc], [r["AP50"][0] for r in lc], "-", color=KIND_COL["fine-tuned"], lw=2, zorder=2)
+for r in rows:
+    if r["AP50"] is None or r["frames"] is None:
+        continue
+    k = kind(r["label"]); x = r["frames"]
+    jitter = {"YOLOv8s-seg": -1.2, "YOLO11s-seg": -0.6, "YOLO26n-seg": 0.6, "YOLO26m-seg": 1.2}.get(r["label"], 0)
+    big = r in lc or k != "fine-tuned"
+    ax.plot(x + jitter, r["AP50"][0], "o", ms=9 if big else 6, color=KIND_COL[k], mec=SURF, mew=1, zorder=3, alpha=1 if big else 0.55)
+lab = {"baseline (no learning)": (1.5, 0, "left", None), "YOLOE-26s zero-shot": (1.5, 0, "left", None),
+       "SAM 3 zero-shot, 644 px": (1.5, -0.004, "left", None), "SAM 3 zero-shot, 1008 px": (1.5, 0.03, "left", None),
+       "YOLO26s v6 only (none of our labels)": (1.5, -0.035, "left", "trained on 6,644 other-hive frames, none of ours"),
+       "YOLO26s, 10 frames": (0, 0.045, "center", "10 frames"), "YOLO26s, 20 frames": (0, 0.045, "center", "20 frames"),
+       "YOLO26s, 40 = detector v1": (0, 0.045, "center", "40 = detector v1")}
+for r in rows:
+    if r["label"] in lab:
+        dx, dy, ha, short = lab[r["label"]]
+        ax.text(r["frames"] + dx, r["AP50"][0] + dy, short or r["label"].replace(" zero-shot", ""),
+                fontsize=9, color=INK2, ha=ha, va="center")
+ax.text(41.5, 0.90, "other architectures,\nsizes, crowd,\naugmentation and\nexternal-pretrain\nvariants (faint dots,\nall ~0.98)", fontsize=8.5, color=MUTED, va="top")
+ax.set_xlim(-2, 52); ax.set_ylim(0, 1.08)
+ax.text(20, 1.065, "YOLO26s learning curve", fontsize=8.5, color=KIND_COL["fine-tuned"], ha="center"); ax.set_xticks([0, 10, 20, 40])
+ax.set_xlabel("hand-labelled training frames (0 = no training on our data)"); ax.set_ylabel("mask AP50 on val")
+for k_ in ("no learning", "zero-shot", "other data only", "fine-tuned"):
+    ax.plot([], [], "o", color=KIND_COL[k_], ms=8, label=k_)
+ax.legend(loc="lower right", fontsize=9)
+fig.suptitle("10 labelled frames beat every model that saw none of our labels; more frames add little",
+             x=0.01, y=0.99, ha="left", fontsize=11.5)
+fig.text(0.01, 0.01, "Val 2123, 12 frames, 740 bees. Fine-tuned points = mean of 2 seeds. SAM 3 comes close without labels but is 20× slower "
+         "(1.6 vs 0.08 s/frame).", fontsize=8, color=MUTED, ha="left", va="bottom")
+fig.tight_layout(rect=(0, 0.04, 1, 0.95))
+fig.savefig(a.out / "labels_vs_ap50_val.png", dpi=200)
+print("wrote", (a.out / "labels_vs_ap50_val.png").relative_to(ROOT))

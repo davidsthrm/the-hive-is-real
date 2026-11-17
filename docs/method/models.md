@@ -1,4 +1,4 @@
-# Models – every detector we tried, how, where and why (as of 17.11.2026)
+# Models – every detector we tried, how, where and why (as of 18.11.2026)
 
 One place for all bee detectors of the project: what each one is, how it was trained (or not), where it ran, how much GPU time it cost, why it exists, and what came out. Decisions behind it: 51 (baseline), 54–56 (training setup, M1), 61–63 (learning curve, detector v1), 64 (comparison side track), 70–71 (external data, zero-shot). Numbers: val only (2123, 12 frames, 740 bees, labels v1.2), positive class = bee; the test set is untouched until the one-time test (decision 66). Full tables: [comparison_val.md](../../reports/phase4/comparison/comparison_val.md), run log [runs.csv](../../reports/models/runs.csv).
 
@@ -25,7 +25,7 @@ All training ran on Kaggle (private notebook, Tesla T4, train + val data only, d
 | 1 | 10.–11.11. | `train_yolo26seg.ipynb` | 4: YOLO26s grey / crowd class × 2 seeds, 10 frames, labels v1.1 | 63 min | model **M1** for the round-2 pre-labels; grey vs. crowd class (decision 56) |
 | 2 | 16.11. | `train_yolo26seg.ipynb` | 6: YOLO26s, 10 / 20 / 40 frames × 2 seeds, labels v1.2 | 142 min | **learning curve** (does more labelling help?) → detector v1 |
 | 3 | 16.–17.11. | `compare_detectors.ipynb` groups A, B | 14: 7 variants × 2 seeds, 40 frames | 339 min | **comparison side track** (decision 64): architecture, size, crowd handling, augmentation |
-| 4 | from 17.11. | `external_pretrain.ipynb` groups C, D, one model per run (`ONLY`) | up to 10 models × (pretrain + 2 fine-tunes) + box baselines | est. C ≈ 10 h, D ≈ 12.5 h | **external data** (decisions 70–71); run step by step within the Kaggle quota (30 h / week) |
+| 4 | from 17.11. | `external_pretrain.ipynb` groups C, D, one model per run (`ONLY`) | so far 3: C 26s (pretrain + 2 fine-tunes) | 73 min (C 26s: 30 + 21 + 21); rest est. C ≈ 3.7 h, D ≈ 6 h | **external data** (decisions 70–71); run step by step within the Kaggle quota (30 h / week) |
 
 Training time = the sum of `train_minutes` in the runs' `run_info.json` (session wall time is a bit longer: install, data copy).
 
@@ -42,12 +42,14 @@ Training time = the sum of `train_minutes` in the runs' `run_info.json` (session
 | YOLO26s crowd class | fine-tuned | crowds labelled as a 2nd class instead of greyed out | 40 | 11.4 | 0.980 | 0.950 | 0.648 | proof for greying (decision 64) | no difference at Level 1 (crowds are ignore regions there) |
 | YOLO26s crowds not marked | fine-tuned | crowd pixels left as plain background | 40 | 11.4 | 0.980 | 0.954 | 0.627 | proof for greying | no difference at Level 1 |
 | YOLO26s no augmentation | fine-tuned | mosaic, flips, HSV, scale, translate off | 40 | 11.4 | 0.978 | 0.960 | 0.622 | does the small-data recipe help? | **worse outlines** (AP50:95 −0.02, both seeds): augmentation stays |
+| YOLO26s + v6 pretrain | fine-tuned | stage 1: 3 epochs on Sledevič v6 (SAM 2.1-b masks), then the v1 recipe | 40 (+ 6,644 external) | 11.4 | 0.982 | 0.961 | 0.648 | does public bee data help? (decision 70) | no difference beyond seed spread; costs 2.4× the training time (51 vs. 21 min) |
+| YOLO26s v6 only (stage 1) | trained on other data | 3 epochs on Sledevič v6, none of our labels | 0 (+ 6,644 external) | 11.4 | 0.911 | 0.878 | 0.564 | how far does public data alone get? | misses 16 % of our bees; below 10 own frames and below SAM 3 zero-shot |
 | YOLOE-26s | zero-shot | text prompt "bee", no training | 0 | 15.3 | 0.225 | 0.404 | 0.139 | can an open-vocabulary YOLO skip labelling? | no: below the baseline |
 | SAM 3, 644 px | zero-shot | text prompt "bee", Ultralytics' default size | 0 | ~848 | 0.937 | 0.932 | 0.620 | can a foundation model skip labelling? | close, below v1 |
 | SAM 3, 1008 px (native) | zero-shot | text prompt "bee", native size | 0 | ~848 | 0.958 | 0.938 | **0.688** | same, at its native resolution | finds fewer bees than v1 (AP50 −0.025), **sharper outlines** (+0.040), 20× slower (1.6 s/frame) |
 | human re-label | reference | 2 val frames labelled twice, blind | – | – | – | 0.968 | – | annotator variability (S.206–212) | v1 is within ~0.01 F1 of it |
 
-Rule for every comparison: paired difference to v1 of the same seed on the same resampled frames; a difference counts only if its interval excludes 0 in both seeds and it is larger than v1's own seed spread (S.44). Per-run reports: `reports/models/<model>/eval/`; charts: `reports/phase4/comparison/` (`all_models_val.png`, `all_models_table_val.png`, `comparison_val.png`).
+Rule for every comparison: paired difference to v1 of the same seed on the same resampled frames; a difference counts only if its interval excludes 0 in both seeds and it is larger than v1's own seed spread (S.44). Per-run reports: `reports/models/<model>/eval/`; charts: `reports/phase4/comparison/`: `scoreboard_f1_val.png` and `labels_vs_ap50_val.png` (easy read, for the slides), `all_models_table_val.png` (every metric), `all_models_val.png` (intervals), `comparison_val.png` (paired differences to v1).
 
 ## 5. Running now: external data (session 4, decisions 70–71)
 **Question:** does a detector improve if it first learns "what a bee looks like" from another public dataset, then is fine-tuned on our 40 frames with the unchanged recipe?
@@ -55,7 +57,8 @@ Rule for every comparison: paired difference to v1 of the same seed on the same 
 - **Stage 1** pretrain 3 epochs on all frames (fixed budget, ~5,000 steps) → **stage 2** fine-tune on our n40 with the v1 recipe, seeds 0 and 1.
 - **Group C (masks):** v6 boxes → masks by SAM 2.1-b (box prompts). Chosen by measurement: prompted with the boxes of our hand-labelled val bees, SAM 2.1-b masks match the hand masks with median IoU 0.879 (SAM 3: 0.828). Compared with the seg runs above.
 - **Group D (boxes):** the original v6 boxes, box-only detect models, each with its own baseline on our n40 as boxes. Valid for the pipeline because box centre and mask centroid differ by ≤ 5.6 px on all 3,877 hand-labelled bees and never change the on-board decision. No model-made labels at all.
-- **Models, in priority order** (estimated T4 hours C / D): YOLO26s 2.5 / 3.1 · YOLO26n 1.8 / 2.1 · YOLO26m 3.1 / 3.9 · YOLO11s 1.5 / 1.9 · YOLOv8s 1.2 / 1.4. Run order: C 26s → D 26s → C 26n → C 26m → D 26n → …; stop at the quota or the freeze (19.11.).
+- **Models, in priority order** (T4 hours C / D, rescaled 18.11. with the measured C 26s run): YOLO26s **1.2 (measured)** / ~1.5 · YOLO26n ~0.9 / ~1.0 · YOLO26m ~1.5 / ~1.9 · YOLO11s ~0.7 / ~0.9 · YOLOv8s ~0.6 / ~0.7. Run order: C 26s → D 26s → C 26n → C 26m → D 26n → …; stop at the quota or the freeze (19.11.).
+- **Result C 26s (18.11.):** AP50 0.982 / 0.982, F1 0.960 / 0.963, AP50:95 0.653 / 0.643 (seeds 0 / 1); paired to v1: AP50 −0.002 [−0.006, +0.008] / +0.005 [−0.002, +0.015], AP50:95 +0.005 / +0.006, every interval includes 0 → no claim. Stage 1 alone (no labels of ours): AP50 0.911, F1 0.878. Reports `reports/models/yolo26/eval/external/`.
 - **Why these:** 26s = the product model; 26n / 26m = does model size matter once there is more data (small models often gain most; m was no better on 40 frames); 11s / 8s = does external data change the architecture ranking (YOLOv8 is what Sledevič used).
 
 ## 6. Considered, not run (and why)
@@ -65,4 +68,4 @@ Rule for every comparison: paired difference to v1 of the same seed on the same 
 - **Mask R-CNN, YOLOv9-seg:** older designs; no question of ours that they would answer better than the runs above.
 
 ## 7. What it means for the project
-Detection is saturated: every fine-tuned model lies within ~0.01 AP50 of the others and within ~0.01 F1 of the human re-label, already with 10–40 labelled frames. Better data beat a fancier algorithm (S.83–84): 10 hand-labelled frames (0.969) beat every zero-shot model. The remaining errors of the system come from tracking (fragmented stays), so further detector work only counts if it improves the Level-3 stay metrics ([evaluation plan](evaluation_plan.md), metric priorities in [open questions](../open-questions.md)).
+Detection is saturated: every fine-tuned model lies within ~0.01 AP50 of the others and within ~0.01 F1 of the human re-label, already with 10–40 labelled frames. Better data beat a fancier algorithm (S.83–84): 10 hand-labelled frames (0.969) beat every zero-shot model and a model trained on 6,644 frames of other hives (0.911); adding those 6,644 frames before our 40 changed nothing measurable. The remaining errors of the system come from tracking (fragmented stays), so further detector work only counts if it improves the Level-3 stay metrics ([evaluation plan](evaluation_plan.md), metric priorities in [open questions](../open-questions.md)).
