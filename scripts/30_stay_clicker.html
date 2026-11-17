@@ -79,7 +79,7 @@
   #home h1 { font-size: 24px; margin: 0 0 4px; }
   #home .lead { color: var(--muted); margin: 0 0 22px; max-width: 720px; }
   .clip-list { display: grid; gap: 10px; }
-  .clip { display: grid; grid-template-columns: 92px 1fr 220px 150px; gap: 16px; align-items: center; padding: 14px 16px;
+  .clip { display: grid; grid-template-columns: 92px 1fr 280px 150px; gap: 16px; align-items: center; padding: 14px 16px;
     background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
   .clip.locked { opacity: .55; }
   .clip .cid { font-size: 20px; font-weight: 700; }
@@ -87,6 +87,10 @@
   .clip .why { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
   .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin: 6px 0 4px; }
   .bar div { height: 100%; background: var(--logged); }
+  .bar.thin { height: 4px; }
+  .clip .nums b { color: var(--text); }
+  #count b { color: var(--text); }
+  #count { line-height: 1.6; }
   .clip .nums { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .done-tag { color: var(--ok); font-weight: 650; }
   .hint { margin-top: 22px; color: var(--muted); font-size: 13px; }
@@ -162,6 +166,7 @@ let returnFrame = 0;          // where marking continues after following
 let arrival = null;           // {frame, x, y} of a new bee waiting for its start type
 let selected = null;          // stay_id shown in the sidebar (mark mode)
 let showPaths = false;        // T: recorded paths of all bees on the board
+let scannedTo = 0;            // searched for new bees up to this frame: only playing or stepping while marking counts
 let mouse = null;
 let tracking = false, lastTrackFrame = -1;   // follow with the mouse: hold the button on the bee while playing
 const TRACK_EVERY = 10;                     // record the pointer every 10 frames (6 per second)
@@ -315,7 +320,10 @@ function updateText() {
   $("time").innerHTML = `<b>${((g - S.first) / S.fps).toFixed(2)} s</b> · frame ${g - S.first} / ${S.last - S.first} · seq ${String(S.seqs[seqI]).padStart(3, "0")} f${local}`;
   $("slider").value = g - S.first;
   const nO = openStays().length;
-  $("count").textContent = `${S.stays.length - nO} bees done · ${nO} still to follow · ${Math.floor(totalSec / 60)} min`;
+  const nD = S.stays.length - nO, mins = (S.active_s + totalSec) / 60, rate = mins > 1 ? nD / mins : 0;
+  const clipS = (S.last - S.first + 1) / S.fps, scanS = Math.min(clipS, (scannedTo - S.first) / S.fps);
+  $("count").innerHTML = `<b>${nD}</b> of ${S.stays.length} bees followed · ${nO} to go<br>searched for new bees: <b>${scanS.toFixed(0)}</b> of ${clipS.toFixed(0)} s<br>`
+    + `${mins.toFixed(0)} min clicked` + (rate ? ` · ${rate.toFixed(1)} bees/min` + (nO ? ` · ~${Math.ceil(nO / rate)} min left for the open ones` : "") : "");
   $("bPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
 }
 
@@ -394,8 +402,12 @@ function toast(msg, err = false) {
   const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = "toast"), err ? 5000 : 2400);
 }
+function scanStep(prev) {       // a jump (slider, "still there at the end", back from a batch) never counts as searched
+  if (mode !== "mark" || !S) return;
+  if (g > prev && g - prev <= 61 && prev <= scannedTo + 61) scannedTo = Math.max(scannedTo, g);
+}
 function seek(f) { g = Math.max(S.first, Math.min(S.last, Math.round(f))); prefetch(g, 30); trackTick(true); draw(); renderTask(); }
-function jump(sec) { playing = false; seek(g + sec * Math.round(S.fps)); }
+function jump(sec) { const prev = g; playing = false; seek(g + sec * Math.round(S.fps)); scanStep(prev); updateText(); }
 function togglePlay() { playing = !playing; if (playing && g >= S.last) g = S.first; lastStep = performance.now(); updateText(); renderTask(); }
 
 async function onClick(e) {
@@ -502,7 +514,7 @@ function loop(now) {
     prefetch(nxt, 90);
     const im = frameImg(nxt);
     if (now - lastStep >= dt - 3 && im.complete && im.naturalWidth) {   // 3 ms tolerance: the screen refresh is ~1/60 s too
-      g = nxt; lastStep = Math.max(lastStep + dt, now - dt); trackTick(); draw();
+      const prev = g; g = nxt; lastStep = Math.max(lastStep + dt, now - dt); scanStep(prev); trackTick(); draw();
       if (g >= S.last) { playing = false; updateText(); renderTask(); }
     }
   }
@@ -519,9 +531,9 @@ async function pollPreload() {
 // ---------------------------------------------------------------- clicking time (gaps over 60 s are breaks)
 let lastInput = performance.now(), pendingSec = 0, totalSec = 0;
 function touch() { if (!S) return; const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; }
-function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g }).catch(() => {}); pendingSec = 0; }
+function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g, scanned: scannedTo }).catch(() => {}); pendingSec = 0; }
 setInterval(beat, 20000);
-window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g })); });
+window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g, scanned: scannedTo })); });
 
 // ---------------------------------------------------------------- input
 view.addEventListener("click", (e) => { touch(); onClick(e); });
@@ -544,7 +556,7 @@ window.addEventListener("keydown", (e) => {
   touch();
   const k = e.key;
   if (k === " ") { e.preventDefault(); togglePlay(); return; }
-  if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); return; }
+  if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; const prev = g; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); scanStep(prev); updateText(); return; }
   if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
   if (k === "f" || k === "F") { jump(5); return; }
   if (k === "h" || k === "H") { toggleDots(); return; }
@@ -569,6 +581,7 @@ window.addEventListener("keydown", (e) => {
 
 // ---------------------------------------------------------------- start page
 const LIGHT = { even: "even light", sunny: "sunny", "2125": "other setup (2125)" };
+const rate = (c) => (c.active_s > 60 ? (c.n_stays - c.n_open) / (c.active_s / 60) : 0);
 async function home() {
   document.body.classList.add("home");
   const { clips } = await api("/api/clips");
@@ -581,9 +594,11 @@ async function home() {
     el.innerHTML = `<div class="cid">${c.id}</div>
       <div><div class="what"><span class="badge ${c.role}">${c.role}</span> rec ${c.rec} · ${span} · ${c.seconds} s · ${LIGHT[c.light] || c.light}${c.pass === 2 ? " · blind pass" : ""}</div>
         <div class="why">${c.available ? c.why : c.locked_why}</div></div>
-      <div><div class="nums">${done} followed · ${c.n_open} open · ${c.active_min} min</div>
-        <div class="bar"><div style="width:${Math.round(c.progress * 100)}%"></div></div>
-        <div class="nums">reached ${Math.round(c.progress * 100)} % of the clip${c.done ? ' · <span class="done-tag">done ✓</span>' : ""}</div></div>
+      <div><div class="nums"><b>${done}</b> of ${c.n_stays} bees followed${c.n_open ? ` · ${c.n_open} to go` : ""}${c.done ? ' · <span class="done-tag">done ✓</span>' : ""}</div>
+        <div class="bar"><div style="width:${c.n_stays ? Math.round(100 * done / c.n_stays) : 0}%"></div></div>
+        <div class="nums">searched for new bees: ${c.scanned_s.toFixed(0)} of ${c.seconds.toFixed(0)} s</div>
+        <div class="bar thin"><div style="width:${Math.round(c.scanned * 100)}%; background: var(--path)"></div></div>
+        <div class="nums">${c.active_min} min clicked${rate(c) ? ` · ${rate(c).toFixed(1)} bees/min` + (c.n_open ? ` · ~${Math.ceil(c.n_open / rate(c))} min left for the open ones` : "") : ""}</div></div>
       <div></div>`;
     const b = document.createElement("button"); b.className = c.done ? "" : "primary"; b.disabled = !c.available;
     b.textContent = !c.available ? "Locked" : c.done ? "Open again" : c.n_stays ? "Continue" : "Start";
@@ -620,6 +635,7 @@ async function home() {
     try { const r = await api("/api/done", { done: !S.done }); S.done = r.done; doneBtn(); refreshLog(); toast(S.done ? `${S.id} marked done` : `${S.id} reopened`); }
     catch (err) { toast(err.message, true); }
   };
+  scannedTo = S.scanned_frame ?? S.first;
   g = S.first; prefetch(g, 60); renderTask(); draw(); pollPreload(); refreshLog();
   requestAnimationFrame(loop);
 })();

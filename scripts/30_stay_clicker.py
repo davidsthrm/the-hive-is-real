@@ -10,7 +10,8 @@ How to click: docs/stay_protocol_v1.md (the sidebar also says what to do next).
 Input:  config/gt_clips_v1.json (which clips, decision 69), splits/split_v1.json (checked: val clips lie in val blocks,
         test clips in test blocks or rec 2125), data/raw/videos/rec<REC>_seq<IDX>.mp4 (consecutive sequences of ONE
         recording = one timeline), config/roi.json (ROI v1, drawn for orientation), scripts/30_stay_clicker.html (the page).
-Output: val clips:  data/ground_truth/stays_<id>_rec<REC>_seq<A>-<B>[_pass2].csv (+ .meta.json)
+Output: val clips:  data/ground_truth/stays_<id>_rec<REC>_seq<A>-<B>[_pass2].csv (+ .meta.json, + .log.jsonl = append-only
+                    audit trail of every mark, end, change, delete and done)
         test clips: data/ground_truth/test/stays_<id>_rec<REC>_seq<A>-<B>.csv (+ .meta.json); no script or agent reads
         this folder before the freeze, only the one-time test scoring (decision 69).
         CSV: one row per stay (start/end frame and point, type, censoring, flags, waypoints); meta: clip, window,
@@ -239,12 +240,13 @@ class StayLog:
             for k in ("rec", "seqs", "pass", "window_frames"):
                 if old.get(k) != meta.get(k):
                     raise SystemExit(f"{meta_path.name}: {k} = {old.get(k)} differs from the registry ({meta.get(k)})")
-            for k in ("sessions", "done", "furthest_frame"):
+            for k in ("sessions", "done", "furthest_frame", "scanned_frame"):
                 if k in old:
                     self.meta[k] = old[k]
         self.meta.setdefault("sessions", [])
         self.meta.setdefault("done", False)
         self.meta.setdefault("furthest_frame", self.first)
+        self.meta.setdefault("scanned_frame", self.first)   # searched for new bees up to here (playing/stepping while marking)
         self.meta["sessions"].append({"start_utc": now(), "active_s": 0, "n_stays_after": len(self.stays)})
 
     @staticmethod
@@ -306,24 +308,55 @@ class StayLog:
             sid = payload.get("stay_id")
             if sid is None:
                 sid = max(self.stays, default=0) + 1
+                action = "mark"
             elif int(sid) not in self.stays:
                 raise StayError(f"stay {sid} does not exist")
+            else:
+                old = self.stays[int(sid)]
+                action = ("end" if old["status"] == "open" and row["status"] == "done" else
+                          "fix_end" if row["status"] == "done" and (old["end_frame"], old["end_type"]) != (row["end_frame"], row["end_type"])
+                          else "update")
             row["stay_id"] = int(sid)
             self.stays[row["stay_id"]] = row
             self.save()
+            self.log(action, row)
         return row
 
     def delete(self, sid):
         with self.lock:
-            if self.stays.pop(int(sid), None) is None:
+            row = self.stays.pop(int(sid), None)
+            if row is None:
                 raise StayError(f"stay {sid} does not exist")
             self.save()
+            self.log("delete", row)
 
-    def heartbeat(self, seconds=0, frame=None):
+    @property
+    def log_path(self):
+        return self.csv_path.with_suffix(".log.jsonl")
+
+    def log(self, action, row=None):
+        """Append-only audit trail: one JSON line per mark, end, change, delete or done (never rewritten)."""
+        e = {"utc": now(), "action": action}
+        if row is not None:
+            e.update({k: row.get(k) for k in ("stay_id", "status", "start_frame", "start_type", "end_frame", "end_type",
+                                              "duration_s", "flags")})
+            e["n_waypoints"] = len(row.get("waypoints") or [])
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.log_path, "a") as f:
+            f.write(json.dumps(e) + "\n")
+
+    def recent(self, n=50):
+        if not self.log_path.exists():
+            return []
+        return [json.loads(l) for l in self.log_path.read_text().splitlines()[-n:] if l.strip()]
+
+    def heartbeat(self, seconds=0, frame=None, scanned=None):
         with self.lock:
             self.meta["sessions"][-1]["active_s"] += max(0.0, min(float(seconds), 120.0))
             if frame is not None and self.first <= int(frame) <= self.last:
                 self.meta["furthest_frame"] = max(int(self.meta["furthest_frame"]), int(frame))
+            if scanned is not None and self.first <= int(scanned) <= self.last:
+                self.meta["scanned_frame"] = max(int(self.meta["scanned_frame"]), int(scanned))
             self.save_meta()
 
     def checks(self, near_px=8):
@@ -358,8 +391,9 @@ class StayLog:
         uns = [s["stay_id"] for s in stays if "unsure" in s["flags"]]
         if uns:
             warnings.append(f"{len(uns)} bee(s) flagged unsure (scored separately): #" + ", #".join(map(str, uns[:12])))
-        if int(self.meta.get("furthest_frame", self.first)) < self.last:
-            warnings.append("the clip was not played to its last frame (check pass)")
+        if int(self.meta.get("scanned_frame", self.first)) < self.last - 1:
+            warnings.append(f"new bees were searched only up to {(int(self.meta.get('scanned_frame', self.first)) - self.first) / self.clip.fps:.0f} s "
+                            f"of {(self.last - self.first + 1) / self.clip.fps:.0f} s (play on while marking, then the check pass)")
         return {"blocking": blocking, "warnings": warnings, "n_stays": len(stays), "n_open": len(n_open)}
 
     def set_done(self, done):
@@ -370,6 +404,7 @@ class StayLog:
             self.meta["done"] = bool(done)
             self.meta["done_utc"] = now() if done else None
             self.save_meta()
+            self.log("done" if done else "reopen")
 
     def save(self):
         self.csv_path.parent.mkdir(parents=True, exist_ok=True)
@@ -436,6 +471,9 @@ class Store:
                         "n_stays": meta.get("n_stays", 0), "n_open": meta.get("n_open", 0), "done": meta.get("done", False),
                         "active_min": round(sum(s.get("active_s", 0) for s in meta.get("sessions", [])) / 60),
                         "progress": round((meta.get("furthest_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1), 3),
+                        "scanned": round((meta.get("scanned_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1), 3),
+                        "scanned_s": round((meta.get("scanned_frame", c["window"][0]) - c["window"][0]) / 59.94, 1),
+                        "active_s": round(sum(s.get("active_s", 0) for s in meta.get("sessions", []))),
                         "file": str(csv_path.relative_to(self.out.parent)) if csv_path.is_relative_to(self.out.parent) else str(csv_path)})
         return out
 
@@ -532,9 +570,13 @@ def make_handler(store):
                         "id": cid, "clip": log.meta["clip"], "role": c["role"], "light": c["light"], "pass": c["pass"],
                         "fps": log.clip.fps, "first": log.first, "last": log.last, "crop": log.clip.crop, "width": 1080,
                         "roi": log.roi.tolist(), "seqs": log.clip.seqs, "rec": log.clip.rec, "done": log.meta["done"],
+                        "scanned_frame": log.meta["scanned_frame"],
+                        "active_s": round(sum(x.get("active_s", 0) for x in log.meta["sessions"])),
                         "start_types": list(START_TYPES), "end_types": list(END_TYPES),
                         "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]),
                         "csv": str(log.csv_path.relative_to(ROOT)) if log.csv_path.is_relative_to(ROOT) else str(log.csv_path)})
+                if path == "/api/log":
+                    return self.send(200, store.get(cid).recent())
                 if path == "/api/check":
                     return self.send(200, store.get(cid).checks())
                 if path == "/api/preload":
@@ -564,7 +606,7 @@ def make_handler(store):
                     log.delete(body["stay_id"])
                     return self.send(200, {"ok": True})
                 if path == "/api/time":
-                    log.heartbeat(body.get("seconds", 0), body.get("frame"))
+                    log.heartbeat(body.get("seconds", 0), body.get("frame"), body.get("scanned"))
                     return self.send(200, {"ok": True})
                 if path == "/api/done":
                     log.set_done(body.get("done", True))
@@ -730,11 +772,15 @@ def self_test(a):
         code, d = call("/api/stay?clip=V1", {"start": P(300, 712, 953, "landed"), "end": P(320, 712, 953, "flew_off"), "flags": ["unsure"]})
         code, ck = call("/api/check?clip=V1")
         assert any("double mark" in w and f"#{o['stay_id']}/#{d['stay_id']}" in w for w in ck["warnings"]), ck
-        assert any("unsure" in w for w in ck["warnings"]) and any("last frame" in w for w in ck["warnings"]), ck
+        assert any("unsure" in w for w in ck["warnings"]) and any("searched only up to" in w for w in ck["warnings"]), ck
         assert call("/api/delete?clip=V1", {"stay_id": d["stay_id"]})[0] == 200
+        code, lg = call("/api/log?clip=V1")
+        acts = [e["action"] for e in lg]
+        assert acts == ["mark", "mark", "fix_end", "delete", "mark", "mark", "delete"], acts
         code, o2 = call("/api/stay?clip=V1", {"stay_id": o["stay_id"], "start": P(0, 700, 950, "clip_start"),
                                               "waypoints": [[300, 710, 951]], "end": P(600, 720, 952, "entered_hive")})
         assert o2["status"] == "done" and o2["stay_id"] == o["stay_id"] and o2["duration_s"] == f"{601 / clip.fps:.3f}"
+        assert call("/api/log?clip=V1")[1][-1]["action"] == "end"
         assert call("/api/delete?clip=V1", {"stay_id": o["stay_id"]})[0] == 200
         # preload: the background reader fills the JPEG cache in order, with the exact frames
         import time as _t
@@ -761,6 +807,7 @@ def self_test(a):
         assert not (tmp / "ground_truth/stays_T3_rec2125_seq007-010.csv").exists()
         summ = {c["id"]: c for c in call("/api/clips")[1]["clips"]}
         assert summ["V1"]["done"] and summ["V1"]["n_stays"] == 1 and summ["V1"]["progress"] == round(2700 / 5399, 3)
+        assert summ["V1"]["scanned"] == 0 and summ["V1"]["active_s"] == 30   # jumps are not "searched"
         assert summ["V1-blind"]["n_stays"] == 1 and summ["T3"]["n_stays"] == 1
         srv.shutdown()
         store.close()
@@ -777,7 +824,7 @@ def self_test(a):
             "stays_V1-blind_rec2123_seq063-065_pass2.csv", "stays_V1_rec2123_seq063-065.csv"]
         store2.close()
         print("ok  API: start page, clip list, frames, stays checked by protocol v1 (6 invalid refused), sequence "
-              "boundary, flags, waypoints, edit, delete, open stays (done refused while open), quality checks (double marks, "
+              "boundary, flags, waypoints, edit, delete, open stays (done refused while open), action log, quality checks (double marks, "
               "unsure, not played to the end), background preload, "
               "clicking time + progress, done flag, blind pass locked until V1 "
               "is done and limited to seq 064 in its own file, test clips in test/, reload, locks released")
