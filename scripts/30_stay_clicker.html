@@ -20,7 +20,7 @@
   header { display: flex; align-items: baseline; gap: 12px; }
   header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
   header .sub { color: var(--muted); font-size: 13px; }
-  header .save { margin-left: auto; color: var(--muted); font-size: 12px; }
+  header .save { color: var(--muted); font-size: 12px; }
   header .save b { color: var(--ok); font-weight: 600; }
   .stage { position: relative; flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
   canvas#view { max-width: 100%; max-height: 100%; border-radius: 8px; background: #000; cursor: crosshair;
@@ -66,14 +66,48 @@
   .phase { display: flex; gap: 6px; margin: 2px 0 8px; }
   .phase div { flex: 1; font-size: 12px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
   .phase div.cur { border-color: var(--accent); color: var(--text); }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .6px; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; }
+  .badge.val { background: #1f3a33; color: var(--logged); }
+  .badge.test { background: #44222a; color: #ff9aa8; }
+  header a { color: var(--muted); text-decoration: none; font-size: 13px; }
+  header a:hover { color: var(--text); }
+  header .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  /* start page */
+  body.home { display: block; overflow: auto; }
+  body.home main, body.home aside { display: none; }
+  #home { display: none; max-width: 980px; margin: 0 auto; padding: 32px 24px 48px; }
+  body.home #home { display: block; }
+  #home h1 { font-size: 24px; margin: 0 0 4px; }
+  #home .lead { color: var(--muted); margin: 0 0 22px; max-width: 720px; }
+  .clip-list { display: grid; gap: 10px; }
+  .clip { display: grid; grid-template-columns: 92px 1fr 220px 150px; gap: 16px; align-items: center; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .clip.locked { opacity: .55; }
+  .clip .cid { font-size: 20px; font-weight: 700; }
+  .clip .what { font-weight: 600; }
+  .clip .why { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin: 6px 0 4px; }
+  .bar div { height: 100%; background: var(--logged); }
+  .clip .nums { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .done-tag { color: var(--ok); font-weight: 650; }
+  .hint { margin-top: 22px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 760px) { .clip { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
+<section id="home">
+  <h1>Stay clicker</h1>
+  <p class="lead">Every clip of the stay ground truth (config/gt_clips_v1.json). Work top to bottom: the val clips first (the tracker is tuned on them), then the test clips. Test answers stay locked until the one-time test; the blind pass opens after V1 is marked done, best on another day.</p>
+  <div class="clip-list" id="clipList"></div>
+  <p class="hint">Each clip has its own file; every bee is saved the moment you finish it, so you can stop and switch any time. Stop the tool with Ctrl+C in the terminal.</p>
+</section>
 <main>
   <header>
-    <h1>Stay clicker</h1>
+    <a href="/" title="all clips">← All clips</a>
+    <h1 id="title">Stay clicker</h1>
+    <span class="badge" id="role"></span>
     <span class="sub" id="sub"></span>
-    <span class="save" id="save"></span>
+    <span class="right"><span class="save" id="save"></span><button id="bDone">Mark clip done</button></span>
   </header>
   <div class="stage"><canvas id="view"></canvas></div>
   <div class="controls">
@@ -141,7 +175,9 @@ let H = 1, W = 1080, Y0 = 0;
 const frames = new Map();     // g -> Image
 
 // ---------------------------------------------------------------- server
+const CLIP = new URLSearchParams(location.search).get("clip");
 async function api(path, body) {
+  if (path.startsWith("/api/") && path !== "/api/clips") path += "?clip=" + encodeURIComponent(CLIP);
   const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || r.statusText);
@@ -153,7 +189,7 @@ async function reload() { S = await api("/api/state"); }
 function frameImg(i) {
   let im = frames.get(i);
   if (!im) {
-    im = new Image(); im.decoding = "async"; im.src = "/frame/" + i;
+    im = new Image(); im.decoding = "async"; im.src = `/frame/${encodeURIComponent(CLIP)}/${i}`;
     im.onload = () => { if (i === g) draw(); };
     frames.set(i, im);
     if (frames.size > 900) frames.delete(frames.keys().next().value);
@@ -419,9 +455,10 @@ function loop(now) {
 
 // ---------------------------------------------------------------- clicking time (gaps over 60 s are breaks)
 let lastInput = performance.now(), pendingSec = 0, totalSec = 0;
-function touch() { const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; $("tWork").textContent = Math.floor(totalSec / 60); }
-setInterval(() => { if (pendingSec > 0) { api("/api/time", { seconds: pendingSec }).catch(() => {}); pendingSec = 0; } }, 30000);
-window.addEventListener("beforeunload", () => { if (pendingSec > 0) navigator.sendBeacon("/api/time", JSON.stringify({ seconds: pendingSec })); });
+function touch() { if (!S) return; const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; $("tWork").textContent = Math.floor(totalSec / 60); }
+function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g }).catch(() => {}); pendingSec = 0; }
+setInterval(beat, 20000);
+window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g })); });
 
 // ---------------------------------------------------------------- input
 view.addEventListener("click", (e) => { touch(); onClick(e); });
@@ -433,6 +470,7 @@ $("slider").oninput = (e) => { touch(); playing = false; seek(S.first + parseInt
 $("bMarks").onclick = () => { showDots = !showDots; $("bMarks").textContent = showDots ? "Dots on" : "Dots off"; draw(); };
 cover.addEventListener("click", (e) => { const r = cover.getBoundingClientRect(); playing = false; seek(S.first + (e.clientX - r.left) / r.width * (S.last - S.first)); });
 window.addEventListener("keydown", (e) => {
+  if (!S) return;
   if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
   touch();
   const k = e.key;
@@ -457,14 +495,52 @@ window.addEventListener("keydown", (e) => {
 });
 
 // ---------------------------------------------------------------- start
+// ---------------------------------------------------------------- start page
+const LIGHT = { even: "even light", sunny: "sunny", "2125": "other setup (2125)" };
+async function home() {
+  document.body.classList.add("home");
+  const { clips } = await api("/api/clips");
+  const list = $("clipList");
+  for (const c of clips) {
+    const seq = (s) => String(s).padStart(3, "0");
+    const span = c.window_seqs ? `seq ${seq(c.window_seqs[0])} of ${seq(c.seqs[0])}–${seq(c.seqs[c.seqs.length - 1])}` : `seq ${seq(c.seqs[0])}–${seq(c.seqs[c.seqs.length - 1])}`;
+    const el = document.createElement("div"); el.className = "clip" + (c.available ? "" : " locked");
+    el.innerHTML = `<div class="cid">${c.id}</div>
+      <div><div class="what"><span class="badge ${c.role}">${c.role}</span> rec ${c.rec} · ${span} · ${c.seconds} s · ${LIGHT[c.light] || c.light}${c.pass === 2 ? " · blind pass" : ""}</div>
+        <div class="why">${c.available ? c.why : c.locked_why}</div></div>
+      <div><div class="nums">${c.n_stays} ${c.n_stays === 1 ? "bee" : "bees"} · ${c.active_min} min clicked</div>
+        <div class="bar"><div style="width:${Math.round(c.progress * 100)}%"></div></div>
+        <div class="nums">reached ${Math.round(c.progress * 100)} % of the clip${c.done ? ' · <span class="done-tag">done ✓</span>' : ""}</div></div>
+      <div></div>`;
+    const b = document.createElement("button"); b.className = c.done ? "" : "primary"; b.disabled = !c.available;
+    b.textContent = !c.available ? "Locked" : c.done ? "Open again" : c.n_stays ? "Continue" : "Start";
+    b.onclick = () => (location.href = `/?clip=${encodeURIComponent(c.id)}`);
+    el.lastElementChild.appendChild(b); list.appendChild(el);
+  }
+}
+
+// ---------------------------------------------------------------- start
 (async () => {
-  await reload();
+  if (!CLIP) return home();
+  try { await reload(); } catch (err) { S = null; await home(); toast(err.message, true); return; }
   Y0 = S.crop[0]; H = S.crop[1] - S.crop[0]; W = S.width;
   view.width = W; view.height = H;
   mag.height = Math.round(mag.width * 3 / 5);
   $("slider").max = S.last - S.first;
-  $("sub").textContent = `rec ${S.rec} · seq ${S.seqs.map((s) => String(s).padStart(3, "0")).join("–")} · pass ${S.pass} · ${((S.last - S.first + 1) / S.fps).toFixed(1)} s`;
-  $("file").textContent = "Saved to " + S.csv + " after every change.";
+  document.title = `${S.id} · Stay clicker`;
+  $("title").textContent = S.id;
+  $("role").textContent = S.role === "test" ? "test" : "val"; $("role").className = "badge " + S.role;
+  const seq = (s) => String(s).padStart(3, "0");
+  $("sub").textContent = `rec ${S.rec} · seq ${seq(S.seqs[0])}–${seq(S.seqs[S.seqs.length - 1])}` +
+    (S.pass === 2 ? ` · blind pass, seq ${seq(S.seqs[Math.floor(S.first / 1800)])} only` : "") + ` · ${((S.last - S.first + 1) / S.fps).toFixed(1)} s · ${LIGHT[S.light] || S.light}`;
+  $("file").textContent = "Saved to " + S.csv + " after every bee." + (S.role === "test" ? " Test answers: nobody reads them before the one-time test." : "");
+  const doneBtn = () => { $("bDone").textContent = S.done ? "Done ✓ (undo)" : "Mark clip done"; $("bDone").className = S.done ? "" : "primary"; };
+  doneBtn();
+  $("bDone").onclick = async () => {
+    if (!S.done && !confirm(`Mark ${S.id} as done? Only when every bee on the board has been logged.`)) return;
+    try { const r = await api("/api/done", { done: !S.done }); S.done = r.done; doneBtn(); toast(S.done ? `${S.id} marked done` : `${S.id} reopened`); }
+    catch (err) { toast(err.message, true); }
+  };
   g = S.first; prefetch(g, 60); renderTask(); draw();
   requestAnimationFrame(loop);
 })();

@@ -25,13 +25,13 @@ Ground truth = a **stay log** per GT clip, clicked by hand with `scripts/30_stay
 - **(d) Kaplan–Meier** predicted vs. true (stays with known start), difference in median and restricted mean dwell time up to ~30 s.
 
 ## Ground truth and n
-- Test GT clips (decision 21): 2123 seq 070–071 and 2125 seq 007–008, 60 s each. Rough estimate: 150–350 and 75–175 stays, **20–60 lingering stays in total** → recall CI about ±0.11–0.17 (S.41: enough pooled, too wide per subgroup). Chosen because many cells were occupied ≥ 30 s (judgment sample, S.180–184): lingering is over-represented there; state this on the slide.
-- **Val GT clip 2123 seq 064–065** (decision 47): the only allowed place to set re-linking gap/distance, choose the D5 variant (decision 14 as written would decide on a test clip) and debug Level 3; its lingering count tells whether the test clips need extending (within test blocks: 2123 068–071, 2125 007–010).
+- Stay GT clips (decision 69, `config/gt_clips_v1.json`): test **T1** 2123 seq 068–071 (120 s, even), **T2** 2123 031–033 (90 s, sunny), **T3** 2125 007–010 (120 s); val **V1** 2123 063–065 (90 s, even), **V2** 026–028 (90 s, sunny). The first plan (decision 21: 2123 070–071 and 2125 007–008, 60 s each, ~20–60 lingering stays in total → recall CI ±0.11–0.17) was too small and had no sunny clip. T1 and T3 contain the judgment-chosen clips of decision 21 (many cells occupied ≥ 30 s, S.180–184: lingering over-represented; state this on the slide); T2 was picked without looking (middle of the sunny test block).
+- **Val GT clips V1 (2123 seq 063–065) and V2 (026–028)** (decisions 47, 69): the only allowed place to set re-linking gap/distance, the crowd rule's k and d, choose the D5 variant (decision 14 as written would decide on a test clip) and debug Level 3. Test answers are clicked from 17.11. but read only at the one-time test.
 - τ fitted once on predicted stays from 2123 sequences outside the test blocks, frozen before the test GT is opened, applied unchanged to 2125 (decision 48).
 
 ## Human ceiling (annotator variability, S.206–212, MUST)
 - **Frames (done 11.11.: F1 0.968, mask IoU median 0.91; M1 on the same frames 0.925):** 2 val frames re-labelled blind (`data/labelling/selfcheck/`, picked 10.11. at random, one per light phase, seed 20261110), scored against the first labels with the Level-1 pipeline: P/R/F1 at IoU 0.5, matched-IoU distribution, count difference. Run: `python scripts/22_eval_masks.py --pred data/labelling/selfcheck --name human_ceiling_selfcheck --out reports/models/human_ceiling/eval`. Hand labels have no confidence scores, so no AP. Where the second labelling says `bee_crowd` or `unsure`, first-labelling bees lying mostly (≥ 50 %) inside are ignored and counted, the same way the first labelling's crowd/unsure regions are (decision 50).
-- **Stays:** 30 s of the val GT clip annotated twice, scored with the Level-3 metrics.
+- **Stays:** seq 064 (30 s) inside V1 clicked twice (V1-blind, pass 2, another day), scored with the Level-3 metrics.
 
 ## Order of work
 1. Level-1 scorer (ignore regions, bootstrap, subgroups) · 2. blind re-label of the 2 val frames · 3. baseline + detector, Level 1 · 4. stay clicker + Level-3 scorer · 5. val GT clip · 6. blind re-annotation of 30 s · 7. test GT clips (extended if needed) · 8. optional ID keyframes for HOTA.

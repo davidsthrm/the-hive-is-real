@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "date": "2026-11-17",
+ "decision": 69,
+ "status": "approved by David (17.11.2026); never edit, a change becomes gt_clips_v2.json",
+ "protocol": "docs/stay_protocol_v1.md (frozen from 17.11.2026)",
+ "split": "splits/split_v1.json: every clip lies inside one block of its role; checked by scripts/30_stay_clicker.py",
+ "outputs": "val -> data/ground_truth/, test -> data/ground_truth/test/ (read by no script or agent before the freeze, only by the one-time test scoring)",
+ "clips": [
+  {"id": "V1", "role": "val", "rec": 2123, "seqs": [63, 64, 65], "light": "even", "order": 1,
+   "why": "whole even val block; replaces the planned val clip 064-065 (decision 47) before any stay was clicked"},
+  {"id": "V2", "role": "val", "rec": 2123, "seqs": [26, 27, 28], "light": "sunny", "order": 2,
+   "why": "whole sunny val block, so re-linking, crowd rule and D5 are checked in both light phases"},
+  {"id": "T1", "role": "test", "rec": 2123, "seqs": [68, 69, 70, 71], "light": "even", "order": 3,
+   "why": "planned test clip 070-071 (decision 21) extended inside the even test block 067-071"},
+  {"id": "T3", "role": "test", "rec": 2125, "seqs": [7, 8, 9, 10], "light": "2125", "order": 4,
+   "why": "planned test clip 007-008 (decision 21) extended to 007-010 (evaluation plan); the unseen setup"},
+  {"id": "T2", "role": "test", "rec": 2123, "seqs": [31, 32, 33], "light": "sunny", "order": 5,
+   "why": "sunny test subgroup (none before): the middle three sequences of the sunny test block 030-034, chosen without looking at the video"},
+  {"id": "V1-blind", "role": "val", "rec": 2123, "seqs": [63, 64, 65], "pass": 2, "window_seqs": [64], "light": "even", "order": 6,
+   "after": "V1", "why": "blind second click of seq 064 inside V1 (random draw, seed 20261116): human ceiling for stays (S.206-212); opens after V1 is marked done, on another day"}
+ ]
+}

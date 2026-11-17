@@ -1,6 +1,6 @@
 # Stay clicking protocol v1 (16.11.2026)
 
-How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is clicked with `scripts/30_stay_clicker.py`. Frozen before the test (STATUS freeze list): the test clips are clicked with exactly this version; a change after the freeze = v2 + entry in [decisions.md](decisions.md). Decisions 47, 64, 67, 68.
+How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is clicked with `scripts/30_stay_clicker.py`. **Frozen from 17.11.2026** (decision 69): val and test clips are clicked with exactly this version; any change = v2 + entry in [decisions.md](decisions.md). Decisions 47, 64, 67, 68, 69.
 
 ## What counts as a stay
 - **One stay** = one bee from the first to the last frame in which it is on the board: the centre of its visible body lies inside the ROI v1 polygon (dashed blue line; [annotation policy v1.2](annotation_policy_v1.2.md)). Click the bee's body centre.
@@ -29,24 +29,29 @@ How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is cl
 - Bees that stay inside a crowd for the whole clip: not logged (cannot be scored).
 - Flags: `wasp` (W) for wasps and other insects (logged, so their predicted stays can be excluded); `unsure` (U) when you are not sure the start and end belong to the same bee.
 
-## Clips
-| Clip | Command | Output (`data/ground_truth/`, never leaves the Mac) |
-|---|---|---|
-| val 2123 seq 064–065, 60 s | `.venv/bin/python scripts/30_stay_clicker.py` | `stays_rec2123_seq064-065.csv` |
-| val blind re-click, 30 s (human ceiling), on another day | `.venv/bin/python scripts/30_stay_clicker.py --pass 2 --end-s 30` | `stays_rec2123_seq064-065_pass2.csv` |
-| test 2123 seq 070–071, 2125 seq 007–008 (after the freeze only) | `... --rec 2123 --seqs 70 71 --test-clip` | `stays_rec2123_seq070-071.csv`, … |
+## Clips (`config/gt_clips_v1.json`, decision 69)
+| Clip | Role | Sequences | Length | Light | Effort (est.) |
+|---|---|---|---|---|---|
+| V1 | val | 2123 seq 063–065 | 90 s | even | ~2.5–3 h |
+| V2 | val | 2123 seq 026–028 | 90 s | sunny | ~2.5–3 h |
+| T1 | test | 2123 seq 068–071 | 120 s | even | ~3–4 h |
+| T3 | test | 2125 seq 007–010 | 120 s | other setup | ~2–3 h |
+| T2 | test | 2123 seq 031–033 | 90 s | sunny | ~2.5–3 h |
+| V1-blind | val, pass 2 | seq 064 inside V1 | 30 s | even | ~1 h |
 
-The blind window is seq 064 (seconds 0–30), drawn at random with seed 20261116 (`random.Random(20261116).choice([64, 65])`). Pass 2 loads only its own file.
+Order = the start page's order: val first (the tracker is tuned on V1 and V2 from 18.11.), then test. V1-blind opens only after V1 is marked done, and should be clicked on another day than V1, so you do not remember your first clicks. Its window (seq 064) was drawn at random with seed 20261116 (`random.Random(20261116).choice([64, 65])`); it shows none of your V1 clicks.
+
+Files: val → `data/ground_truth/stays_<clip>.csv`, test → `data/ground_truth/test/stays_<clip>.csv` (+ `.meta.json` each). **Test answers are read by no script and no agent before the freeze**, only by the one-time test scoring (decision 69). Every clip has its own file, so nothing can overwrite another clip; a second clicker on the same file is refused.
 
 ## How to click: one bee at a time
-The command opens the tool in your browser (a local page; frames come from the Python server, nothing leaves the Mac). Stop with Ctrl+C in the terminal. Every bee is saved the moment you finish it, and the next start continues where you left off. The sidebar always says what to do next.
+Start: `.venv/bin/python scripts/30_stay_clicker.py`. It opens the start page in your browser (a local page; frames come from the Python server, nothing leaves the Mac): every clip with its progress; click **Start** / **Continue**. **← All clips** goes back, **Mark clip done** when every bee on the board of that clip has a dot. Stop with Ctrl+C in the terminal. Every bee is saved the moment you finish it, and the next start continues where you left off. The sidebar always says what to do next.
 
 **A · bees already on the board at frame 0** (the tool starts there)
 1. Click a bee that has **no dot**. Its start is set to "already there" automatically.
 2. A spotlight and a ring mark it. Press **Space** to play (or step with **→**, **]** = 1 s). Whenever the bee walks out of the ring, **click it**: that keeps its dot on it later.
 3. When it leaves the board: pause, step back with **←** to the **last frame it is still on the board**, press **E**, click it, choose how it left (1–6).
    If it is still there at the end: **Still on the board at clip end**, then click it.
-4. The tool jumps back to frame 0, and the bee now has a numbered dot. Take the next bee without a dot. Done with A when every bee on the board has a dot (skip bees buried in a crowd for the whole clip).
+4. The tool jumps back to frame 0 (the first frame of the clip), and the bee now has a numbered dot. Take the next bee without a dot. Done with A when every bee on the board has a dot (skip bees buried in a crowd for the whole clip).
 
 **B · new arrivals**
 5. Play on. When a bee **without a dot** comes onto the board: pause, step back to its **first** frame on the board, click it, choose how it came (1–5), then follow it as in steps 2–3. The tool returns to that frame afterwards.

@@ -1,34 +1,35 @@
-"""Phase 4: click the stay ground truth of one GT clip, one bee at a time (local web app in your browser).
+"""Phase 4: click the stay ground truth of the GT clips, one bee at a time (local web app in your browser).
 
-Run:  .venv/bin/python scripts/30_stay_clicker.py                                   val clip 2123 seq 064-065 (default)
-      .venv/bin/python scripts/30_stay_clicker.py --pass 2 --end-s 30                blind second pass, first 30 s
-      .venv/bin/python scripts/30_stay_clicker.py --rec 2123 --seqs 70 71 --test-clip   test clip (only after the freeze)
-      .venv/bin/python scripts/30_stay_clicker.py --self-test                         frame exactness + API checks, no browser
-      Opens the page in the browser on the first free port from 8765 (other local programs, e.g. an MCP proxy, are
-      skipped; the terminal prints the URL); stop with Ctrl+C (everything is saved already). One clicker per CSV:
-      a second start on the same clip and pass is refused (lock file next to the CSV, removed on stop).
+Run:  .venv/bin/python scripts/30_stay_clicker.py                 start page: every clip of config/gt_clips_v1.json + progress
+      .venv/bin/python scripts/30_stay_clicker.py --clip V1       open one clip directly
+      .venv/bin/python scripts/30_stay_clicker.py --self-test     frame exactness + API checks in a temp folder, no browser
+      Opens the page on the first free port from 8765 (other local programs are skipped; the terminal prints the URL).
+      Stop with Ctrl+C: every bee is saved the moment it is finished. One clicker at a time (a second start is refused,
+      and a lock file next to each open CSV guards it).
 How to click: docs/stay_protocol_v1.md (the sidebar also says what to do next).
-Input:  data/raw/videos/rec<REC>_seq<IDX>.mp4 (consecutive sequences of ONE recording, played as one timeline),
-        config/roi.json (ROI v1, drawn for orientation), scripts/30_stay_clicker.html (the page).
-Output: data/ground_truth/stays_<clip>[_pass<N>].csv   one row per stay: start/end frame, point, type, censoring, flags,
-                                                        waypoints (the clicks while following the bee)
-        data/ground_truth/stays_<clip>[_pass<N>].meta.json   clip, window, protocol, versions, clicking time per session.
+Input:  config/gt_clips_v1.json (which clips, decision 69), splits/split_v1.json (checked: val clips lie in val blocks,
+        test clips in test blocks or rec 2125), data/raw/videos/rec<REC>_seq<IDX>.mp4 (consecutive sequences of ONE
+        recording = one timeline), config/roi.json (ROI v1, drawn for orientation), scripts/30_stay_clicker.html (the page).
+Output: val clips:  data/ground_truth/stays_<id>_rec<REC>_seq<A>-<B>[_pass2].csv (+ .meta.json)
+        test clips: data/ground_truth/test/stays_<id>_rec<REC>_seq<A>-<B>.csv (+ .meta.json); no script or agent reads
+        this folder before the freeze, only the one-time test scoring (decision 69).
+        CSV: one row per stay (start/end frame and point, type, censoring, flags, waypoints); meta: clip, window,
+        protocol, versions, clicking time per session, furthest frame reached, done flag.
         Track ground truth never leaves the Mac (git-ignored data/; the server listens on 127.0.0.1 only).
 
 Why this way:
 - A local server decodes every frame with the pinned OpenCV (decision 53) and sends it to the page by frame index, so the
   frame numbers in the CSV are the frames the tracker sees. A page that played the MP4 itself (e.g. GitHub Pages) would
   use the browser's decoder, and HTML5 video cannot step to an exact frame. --self-test checks the frames against a
-  sequential decode.
+  sequential decode, across sequence boundaries.
 - Frames only, no model output (lecture S.46: the GT must not inherit the tracker's errors).
-- One bee at a time: you click a bee, the page spotlights it while you follow it, you mark where it leaves the board, and
-  the page returns to the frame you came from. Clicks while following become waypoints, so every logged bee carries a
-  numbered dot that moves with it: any bee without a dot still has to be logged.
-- Points are full-resolution pixels of the portrait frame (the coordinates of roi.json and of the tracks).
-- Duration = (end_frame - start_frame + 1) / fps: start and end are the first and last frame on the board.
-- The server, not the page, checks every stay and derives censoring and duration, so the CSV follows protocol v1 even
-  if the page has a bug: clip_start only at the first frame of the window, clip_end only at the last.
-- Pass 2 loads only its own file, so the second annotation is blind to the first (human ceiling, S.206-212).
+- One bee at a time (decision 68): click a bee, follow it in a spotlight (clicks become waypoints), mark its last frame
+  on the board, back to the next bee; every logged bee carries a numbered dot, so bees without a dot are still to do.
+- Clips come only from the versioned registry, so the GT clips cannot drift from the plan; the split check makes a val
+  clip in a test block impossible.
+- The server, not the page, checks every stay against protocol v1 and derives censoring and duration:
+  clip_start only at the first frame of the window, clip_end only at the last. Duration = (end - start + 1) / fps.
+- The blind second pass (V1-blind) loads only its own file and opens only after V1 is marked done (S.206-212).
 """
 import argparse
 import csv
@@ -38,16 +39,17 @@ import os
 import subprocess
 import sys
 import threading
-import time
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 VIDEOS = ROOT / "data/raw/videos"
 OUT_DIR = ROOT / "data/ground_truth"
+REGISTRY = ROOT / "config/gt_clips_v1.json"
 PAGE = Path(__file__).with_suffix(".html")
 PROTOCOL = "docs/stay_protocol_v1.md"
 SEQ_FRAMES = 1800
@@ -64,46 +66,73 @@ COLUMNS = ["stay_id", "start_frame", "start_seq", "start_seq_frame", "start_t_s"
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--rec", type=int, default=2123, help="recording (default 2123)")
-    ap.add_argument("--seqs", type=int, nargs="+", default=[64, 65], help="consecutive sequence indices (default 64 65)")
-    ap.add_argument("--pass", dest="pass_no", type=int, default=1, help="annotation pass; 2 = blind re-click (default 1)")
-    ap.add_argument("--start-s", type=float, help="window start in seconds of the clip (default: clip start)")
-    ap.add_argument("--end-s", type=float, help="window end in seconds of the clip (default: clip end)")
-    ap.add_argument("--test-clip", action="store_true", help="required for test sequences (only after the freeze)")
-    ap.add_argument("--crop", type=int, nargs=2, default=None, metavar=("Y0", "Y1"),
-                    help="rows of the portrait frame to show (default: ROI +- 180 px)")
-    ap.add_argument("--port", type=int, default=8765, help="local port (default 8765)")
+    ap.add_argument("--clip", help="open this clip id directly (default: the start page)")
+    ap.add_argument("--port", type=int, default=8765, help="first port to try (default 8765)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
+    ap.add_argument("--registry", type=Path, default=REGISTRY, help="clip registry (default config/gt_clips_v1.json)")
     ap.add_argument("--out", type=Path, default=OUT_DIR, help="output folder (default data/ground_truth)")
-    ap.add_argument("--self-test", action="store_true", help="check frame access and the API, no browser")
+    ap.add_argument("--self-test", action="store_true", help="check frame access and the API in a temp folder")
     return ap.parse_args(argv)
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+# ---------------------------------------------------------------- registry
+def load_registry(path, split_path=ROOT / "splits/split_v1.json"):
+    """Clips of the registry, each checked against the frozen split. Exits on any violation."""
+    reg = json.loads(Path(path).read_text())
+    blocks = json.loads(split_path.read_text())["blocks_rec2123"]
+
+    def runs(seqs):  # contiguous runs of a block list
+        out, cur = [], [seqs[0]]
+        for s in seqs[1:]:
+            cur = cur + [s] if s == cur[-1] + 1 else (out.append(cur) or [s])
+        return out + [cur]
+
+    clips = OrderedDict()
+    for c in sorted(reg["clips"], key=lambda c: c["order"]):
+        seqs = c["seqs"]
+        if seqs != list(range(seqs[0], seqs[0] + len(seqs))):
+            sys.exit(f"{c['id']}: sequences must be consecutive (one recording, never concatenated across): {seqs}")
+        if c["rec"] == 2125:
+            ok = c["role"] == "test"
+        else:
+            ok = any(set(seqs) <= set(r) for r in runs(blocks[c["role"]]))
+        if not ok:
+            sys.exit(f"{c['id']}: {c['role']} clip rec {c['rec']} seq {seqs} is not inside one {c['role']} block of split_v1")
+        c = dict(c, **{"pass": c.get("pass", 1)})
+        ws = c.get("window_seqs", seqs)
+        c["window"] = [(ws[0] - seqs[0]) * SEQ_FRAMES, (ws[-1] - seqs[0] + 1) * SEQ_FRAMES - 1]
+        c["name"] = f"{c['id']}_rec{c['rec']}_seq{seqs[0]:03d}-{seqs[-1]:03d}" + ("_pass2" if c["pass"] == 2 else "")
+        clips[c["id"]] = c
+    return reg, clips
 
 
 # ---------------------------------------------------------------- frames
 class Clip:
     """Consecutive sequences of one recording as one frame-exact timeline; returns the cropped board strip (BGR)."""
 
-    def __init__(self, rec, seqs, crop, cache_frames=600):
+    def __init__(self, rec, seqs, crop, cache_frames=150, jpg_frames=1500):
         import cv2
         self.cv2 = cv2
-        if list(seqs) != list(range(seqs[0], seqs[0] + len(seqs))):
-            sys.exit(f"sequences must be consecutive and ascending (one recording, never concatenated across): {seqs}")
         self.rec, self.seqs, self.crop = rec, list(seqs), crop
         self.paths = [VIDEOS / f"rec{rec}_seq{s:03d}.mp4" for s in self.seqs]
         self.caps, self.pos = [], []
         for p in self.paths:
             if not p.exists():
-                sys.exit(f"missing video {p.relative_to(ROOT)} (scripts/02_download_sequences.py)")
+                raise FileNotFoundError(f"missing video {p.relative_to(ROOT)} (scripts/02_download_sequences.py)")
             cap = cv2.VideoCapture(str(p))
             n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             if n != SEQ_FRAMES:
-                sys.exit(f"{p.name}: {n} frames, expected {SEQ_FRAMES}")
+                raise ValueError(f"{p.name}: {n} frames, expected {SEQ_FRAMES}")
             self.caps.append(cap)
             self.pos.append(0)
         self.fps = self.caps[0].get(cv2.CAP_PROP_FPS)
         self.n = SEQ_FRAMES * len(self.seqs)
         self.cache, self.jpg = OrderedDict(), OrderedDict()
-        self.cache_frames = cache_frames
+        self.cache_frames, self.jpg_frames = cache_frames, jpg_frames
         self.lock = threading.Lock()
 
     def locate(self, g):
@@ -136,15 +165,21 @@ class Clip:
 
     def jpeg(self, g):
         g = int(g)
-        if g in self.jpg:
-            return self.jpg[g]
+        with self.lock:
+            if g in self.jpg:
+                return self.jpg[g]
         ok, buf = self.cv2.imencode(".jpg", self.get(g), [self.cv2.IMWRITE_JPEG_QUALITY, 92])
         data = buf.tobytes()
         with self.lock:
             self.jpg[g] = data
-            if len(self.jpg) > 2 * self.cache_frames:
+            if len(self.jpg) > self.jpg_frames:
                 self.jpg.popitem(last=False)
         return data
+
+    def drop_cache(self):
+        with self.lock:
+            self.cache.clear()
+            self.jpg.clear()
 
 
 # ---------------------------------------------------------------- stay log
@@ -166,15 +201,17 @@ class StayLog:
                 for r in csv.DictReader(f):
                     s = self._from_row(r)
                     self.stays[s["stay_id"]] = s
-        if meta_path.exists():
-            old = json.loads(meta_path.read_text())
+        old = read_meta(meta_path)
+        if old:
             for k in ("rec", "seqs", "pass", "window_frames"):
                 if old.get(k) != meta.get(k):
-                    sys.exit(f"{meta_path.name}: {k} = {old.get(k)} differs from this call ({meta.get(k)}); "
-                             "use the same arguments as before or another --pass")
-            self.meta["sessions"] = old.get("sessions", [])
-        else:
-            self.meta["sessions"] = []
+                    raise SystemExit(f"{meta_path.name}: {k} = {old.get(k)} differs from the registry ({meta.get(k)})")
+            for k in ("sessions", "done", "furthest_frame"):
+                if k in old:
+                    self.meta[k] = old[k]
+        self.meta.setdefault("sessions", [])
+        self.meta.setdefault("done", False)
+        self.meta.setdefault("furthest_frame", self.first)
         self.meta["sessions"].append({"start_utc": now(), "active_s": 0, "n_stays_after": len(self.stays)})
 
     @staticmethod
@@ -241,9 +278,17 @@ class StayLog:
                 raise StayError(f"stay {sid} does not exist")
             self.save()
 
-    def add_time(self, seconds):
+    def heartbeat(self, seconds=0, frame=None):
         with self.lock:
-            self.meta["sessions"][-1]["active_s"] += max(0, min(float(seconds), 120.0))
+            self.meta["sessions"][-1]["active_s"] += max(0.0, min(float(seconds), 120.0))
+            if frame is not None and self.first <= int(frame) <= self.last:
+                self.meta["furthest_frame"] = max(int(self.meta["furthest_frame"]), int(frame))
+            self.save_meta()
+
+    def set_done(self, done):
+        with self.lock:
+            self.meta["done"] = bool(done)
+            self.meta["done_utc"] = now() if done else None
             self.save_meta()
 
     def save(self):
@@ -262,20 +307,116 @@ class StayLog:
         self.meta["n_stays"] = len(self.stays)
         self.meta["updated_utc"] = now()
         self.meta["sessions"][-1]["n_stays_after"] = len(self.stays)
-        self.meta["sessions"][-1]["active_s"] = round(self.meta["sessions"][-1]["active_s"])
+        self.meta["sessions"][-1]["active_s"] = round(self.meta["sessions"][-1]["active_s"], 1)
+        self.meta_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.meta_path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(self.meta, indent=1))
         os.replace(tmp, self.meta_path)
 
 
-def now():
-    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+def read_meta(path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+# ---------------------------------------------------------------- all clips
+class Store:
+    """The registry's clips; a clip's video and stay log are opened on first use, one CSV lock per open clip."""
+
+    def __init__(self, clips, out):
+        self.clips, self.out = clips, Path(out)
+        self.logs, self.locks = {}, []
+        self.lock = threading.Lock()
+        self.active = None
+        rois = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
+        self.roi = {int(k): v["polygon"] for k, v in rois.items()}
+
+    def paths(self, c):
+        folder = self.out / ("test" if c["role"] == "test" else "")
+        return folder / f"stays_{c['name']}.csv", folder / f"stays_{c['name']}.meta.json"
+
+    def available(self, c):
+        """(ok, why): the blind pass opens only after its first pass is marked done."""
+        if "after" in c:
+            meta = read_meta(self.paths(self.clips[c["after"]])[1]) or {}
+            if not meta.get("done"):
+                return False, f"opens after {c['after']} is marked done (and best on another day)"
+        return True, ""
+
+    def summary(self):
+        out = []
+        for cid, c in self.clips.items():
+            csv_path, meta_path = self.paths(c)
+            meta = read_meta(meta_path) or {}
+            ok, why = self.available(c)
+            n = (c["window"][1] - c["window"][0] + 1)
+            out.append({"id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"], "light": c["light"],
+                        "pass": c["pass"], "why": c["why"], "seconds": round(n / 59.94, 1),
+                        "window_seqs": c.get("window_seqs"), "available": ok, "locked_why": why,
+                        "n_stays": meta.get("n_stays", 0), "done": meta.get("done", False),
+                        "active_min": round(sum(s.get("active_s", 0) for s in meta.get("sessions", [])) / 60),
+                        "progress": round((meta.get("furthest_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1), 3),
+                        "file": str(csv_path.relative_to(self.out.parent)) if csv_path.is_relative_to(self.out.parent) else str(csv_path)})
+        return out
+
+    def get(self, cid):
+        import cv2
+        with self.lock:
+            if cid not in self.clips:
+                raise StayError(f"unknown clip {cid!r}")
+            c = self.clips[cid]
+            ok, why = self.available(c)
+            if not ok:
+                raise PermissionError(f"{cid} {why}")
+            if cid not in self.logs:
+                roi = self.roi[c["rec"]]
+                ys = [p[1] for p in roi]
+                crop = [max(min(ys) - 180, 0), min(max(ys) + 180, 1920)]
+                clip = Clip(c["rec"], c["seqs"], crop)
+                meta = {"clip": c["name"], "clip_id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"],
+                        "light": c["light"], "pass": c["pass"], "window_frames": c["window"], "fps": clip.fps,
+                        "frames_per_seq": SEQ_FRAMES, "registry": "config/gt_clips_v1.json", "protocol": PROTOCOL,
+                        "roi": "config/roi.json v1", "tool": "scripts/30_stay_clicker.py", "git_commit": git_commit(),
+                        "opencv": cv2.__version__, "coordinates": "full-resolution pixels of the portrait frame (as roi.json)",
+                        "duration": "(end_frame - start_frame + 1) / fps; frames are clip frames (0 = first frame of the first seq)",
+                        "waypoints": "frame:x:y clicks while following the bee (orientation only, not a full track)",
+                        "model_output_shown": False}
+                csv_path, meta_path = self.paths(c)
+                log = StayLog(csv_path, meta_path, meta, clip, roi, c["window"])
+                self.locks.append(take_lock(csv_path))
+                log.save_meta()
+                self.logs[cid] = log
+            if self.active != cid:  # keep memory small: only the clip in use keeps decoded frames
+                for other, lg in self.logs.items():
+                    if other != cid:
+                        lg.clip.drop_cache()
+                self.active = cid
+            return self.logs[cid]
+
+    def close(self):
+        for lg in self.logs.values():
+            lg.save_meta()
+        for p in self.locks:
+            p.unlink(missing_ok=True)
+
+
+def take_lock(csv_path):
+    """One clicker per CSV: two servers writing the same file would lose stays."""
+    path = csv_path.with_suffix(".lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        try:
+            pid = int(path.read_text().strip())
+            if pid != os.getpid():
+                os.kill(pid, 0)
+                raise SystemExit(f"{csv_path.name} is open in another stay clicker (process {pid}); stop that one first")
+        except (ValueError, ProcessLookupError):
+            pass  # stale lock from a crashed run
+    path.write_text(str(os.getpid()))
+    return path
 
 
 # ---------------------------------------------------------------- server
-def make_handler(log):
-    clip = log.clip
-
+def make_handler(store):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):  # quiet terminal
             pass
@@ -290,39 +431,59 @@ def make_handler(log):
             self.end_headers()
             self.wfile.write(body)
 
+        def route(self):
+            u = urlparse(self.path)
+            return u.path, parse_qs(u.query).get("clip", [None])[0]
+
         def do_GET(self):
-            path = self.path.split("?")[0]
-            if path == "/":
-                return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
-            if path == "/api/state":
-                return self.send(200, {
-                    "clip": log.meta["clip"], "pass": log.meta["pass"], "fps": clip.fps, "first": log.first,
-                    "last": log.last, "crop": clip.crop, "width": 1080, "roi": log.roi.tolist(),
-                    "seqs": clip.seqs, "rec": clip.rec, "start_types": list(START_TYPES), "end_types": list(END_TYPES),
-                    "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]), "csv": str(log.csv_path.relative_to(ROOT))
-                    if log.csv_path.is_relative_to(ROOT) else str(log.csv_path)})
-            if path.startswith("/frame/"):
-                try:
-                    g = int(path.rsplit("/", 1)[1])
-                except ValueError:
-                    return self.send(400, {"error": "bad frame"})
-                if not log.first <= g <= log.last:
-                    return self.send(404, {"error": "frame outside the window"})
-                return self.send(200, clip.jpeg(g), "image/jpeg", cache=True)
-            self.send(404, {"error": "not found"})
+            path, cid = self.route()
+            try:
+                if path == "/":
+                    return self.send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+                if path == "/api/clips":
+                    return self.send(200, {"tool": "stay_clicker", "clips": store.summary()})
+                if path == "/api/state":
+                    log = store.get(cid)
+                    c = store.clips[cid]
+                    return self.send(200, {
+                        "id": cid, "clip": log.meta["clip"], "role": c["role"], "light": c["light"], "pass": c["pass"],
+                        "fps": log.clip.fps, "first": log.first, "last": log.last, "crop": log.clip.crop, "width": 1080,
+                        "roi": log.roi.tolist(), "seqs": log.clip.seqs, "rec": log.clip.rec, "done": log.meta["done"],
+                        "start_types": list(START_TYPES), "end_types": list(END_TYPES),
+                        "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]),
+                        "csv": str(log.csv_path.relative_to(ROOT)) if log.csv_path.is_relative_to(ROOT) else str(log.csv_path)})
+                if path.startswith("/frame/"):
+                    _, _, fid, g = path.split("/")
+                    log = store.get(fid)
+                    g = int(g)
+                    if not log.first <= g <= log.last:
+                        return self.send(404, {"error": "frame outside the window"})
+                    return self.send(200, log.clip.jpeg(g), "image/jpeg", cache=True)
+                self.send(404, {"error": "not found"})
+            except PermissionError as e:
+                self.send(403, {"error": str(e)})
+            except (StayError, ValueError, FileNotFoundError) as e:
+                self.send(400, {"error": str(e)})
 
         def do_POST(self):
+            path, cid = self.route()
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
-                if self.path == "/api/stay":
+                log = store.get(cid)
+                if path == "/api/stay":
                     return self.send(200, log.put(body))
-                if self.path == "/api/delete":
+                if path == "/api/delete":
                     log.delete(body["stay_id"])
                     return self.send(200, {"ok": True})
-                if self.path == "/api/time":
-                    log.add_time(body.get("seconds", 0))
+                if path == "/api/time":
+                    log.heartbeat(body.get("seconds", 0), body.get("frame"))
                     return self.send(200, {"ok": True})
+                if path == "/api/done":
+                    log.set_done(body.get("done", True))
+                    return self.send(200, {"ok": True, "done": log.meta["done"]})
                 self.send(404, {"error": "not found"})
+            except PermissionError as e:
+                self.send(403, {"error": str(e)})
             except (StayError, KeyError, ValueError) as e:
                 self.send(400, {"error": str(e)})
 
@@ -338,90 +499,40 @@ def git_commit():
         return "unknown"
 
 
-def build(a):
-    import cv2
-    roi = json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(a.rec)]["polygon"]
-    split = json.loads((ROOT / "splits/split_v1.json").read_text())
-    if (a.rec == 2125 or any(s in split["blocks_rec2123"]["test"] for s in a.seqs)) and not a.test_clip:
-        sys.exit("these are test sequences: click them only after the freeze (STATUS), then add --test-clip")
-    ys = [p[1] for p in roi]
-    crop = a.crop or [max(min(ys) - 180, 0), min(max(ys) + 180, 1920)]
-    clip = Clip(a.rec, a.seqs, crop)
-    first = 0 if a.start_s is None else int(round(a.start_s * clip.fps))
-    last = clip.n - 1 if a.end_s is None else int(round(a.end_s * clip.fps)) - 1
-    if not 0 <= first < last < clip.n:
-        sys.exit(f"window {first}-{last} outside the clip (0-{clip.n - 1})")
-    name = f"rec{a.rec}_seq{a.seqs[0]:03d}" + (f"-{a.seqs[-1]:03d}" if len(a.seqs) > 1 else "")
-    suffix = "" if a.pass_no == 1 else f"_pass{a.pass_no}"
-    if a.pass_no == 1 and (a.start_s is not None or a.end_s is not None):
-        suffix = f"_f{first}-{last}"
-    meta = {"clip": name, "rec": a.rec, "seqs": a.seqs, "pass": a.pass_no, "window_frames": [first, last],
-            "fps": clip.fps, "frames_per_seq": SEQ_FRAMES, "protocol": PROTOCOL, "roi": "config/roi.json v1",
-            "tool": "scripts/30_stay_clicker.py", "git_commit": git_commit(), "opencv": cv2.__version__,
-            "coordinates": "full-resolution pixels of the portrait frame (as roi.json)",
-            "duration": "(end_frame - start_frame + 1) / fps; frames are clip frames (0 = first frame of the first seq)",
-            "waypoints": "frame:x:y clicks while following the bee (orientation only, not a full track)",
-            "model_output_shown": False}
-    return StayLog(a.out / f"stays_{name}{suffix}.csv", a.out / f"stays_{name}{suffix}.meta.json", meta, clip, roi,
-                   (first, last))
-
-
-def bind(log, port, tries=20):
+def bind(store, port, tries=20):
     """First free port from `port` on; another program on the port (e.g. a local MCP proxy) is simply skipped."""
     import errno
     import urllib.request
     for p in range(port, port + tries):
         try:
-            return ThreadingHTTPServer(("127.0.0.1", p), make_handler(log))
+            return ThreadingHTTPServer(("127.0.0.1", p), make_handler(store))
         except OSError as e:
             if e.errno != errno.EADDRINUSE:
                 raise
-            try:  # is it an older stay clicker? then say so instead of starting a second one
-                with urllib.request.urlopen(f"http://127.0.0.1:{p}/api/state", timeout=1) as r:
-                    other = json.loads(r.read())
-                if other.get("clip") == log.meta["clip"] and other.get("pass") == log.meta["pass"]:
-                    sys.exit(f"this clip already runs on http://127.0.0.1:{p}/ ({other['clip']} pass {other['pass']}): "
-                             "use that tab, or stop it with Ctrl+C in its terminal")
+            try:  # an older stay clicker? then point to it instead of starting a second one
+                with urllib.request.urlopen(f"http://127.0.0.1:{p}/api/clips", timeout=1) as r:
+                    if json.loads(r.read()).get("tool") == "stay_clicker":
+                        sys.exit(f"the stay clicker already runs on http://127.0.0.1:{p}/ : use that tab, "
+                                 "or stop it with Ctrl+C in its terminal")
             except (OSError, ValueError):
                 pass
             print(f"port {p} is used by another program, trying {p + 1}")
     sys.exit(f"no free port in {port}-{port + tries - 1}; pass --port")
 
 
-def lock(log):
-    """One clicker per CSV: two servers writing the same file would lose stays."""
-    path = log.csv_path.with_suffix(".lock")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        try:
-            pid = int(path.read_text().strip())
-            os.kill(pid, 0)
-            sys.exit(f"{log.csv_path.name} is open in another stay clicker (process {pid}); stop that one first")
-        except (ValueError, ProcessLookupError):
-            pass  # stale lock from a crashed run
-        except PermissionError:
-            sys.exit(f"{log.csv_path.name} is locked by process {path.read_text().strip()}")
-    path.write_text(str(os.getpid()))
-    return path
-
-
-def serve(log, port, open_browser=True):
-    srv = bind(log, port)  # may exit before anything is locked
-    try:
-        lock_path = lock(log)
-    except SystemExit:
-        srv.server_close()
-        raise
-    port = srv.server_address[1]
-    url = f"http://127.0.0.1:{port}/"
-    print(f"{log.meta['clip']} pass {log.meta['pass']}: frames {log.first}-{log.last} "
-          f"({(log.last - log.first + 1) / log.clip.fps:.1f} s), {len(log.stays)} stays loaded from {log.csv_path.name}")
-    print(f"open {url}   (Ctrl+C here to stop; every change is saved immediately)")
+def serve(store, port, clip=None, open_browser=True):
     import signal
+    srv = bind(store, port)
+    url = f"http://127.0.0.1:{srv.server_address[1]}/" + (f"?clip={clip}" if clip else "")
 
-    def on_term(*_):  # a plain `kill` stops as cleanly as Ctrl+C (lock removed, meta saved)
+    def on_term(*_):  # a plain `kill` stops as cleanly as Ctrl+C (locks removed, meta saved)
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, on_term)
+    for c in store.summary():
+        tag = "TEST" if c["role"] == "test" else "val "
+        print(f"  {c['id']:9s} {tag} rec {c['rec']} seq {c['seqs'][0]:03d}-{c['seqs'][-1]:03d} {c['seconds']:5.1f} s "
+              f"{c['light']:6s} {c['n_stays']:4d} stays{'  done' if c['done'] else ''}")
+    print(f"open {url}   (Ctrl+C here to stop; every bee is saved the moment it is finished)")
     if open_browser:
         import webbrowser
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
@@ -431,9 +542,8 @@ def serve(log, port, open_browser=True):
         pass
     finally:
         srv.server_close()
-        log.save_meta()
-        lock_path.unlink(missing_ok=True)
-        print(f"\n{len(log.stays)} stays in {log.csv_path}")
+        store.close()
+        print("\nstopped; stays per clip:", {c["id"]: c["n_stays"] for c in store.summary()})
 
 
 # ---------------------------------------------------------------- self-test
@@ -446,12 +556,22 @@ def self_test(a):
     import urllib.request
     tmp = Path(tempfile.mkdtemp(prefix="stayclick_"))
     try:
-        a.out, a.pass_no, a.start_s, a.end_s = tmp, 1, None, None
-        log = build(a)
-        clip = log.clip
-        # 1) frame exactness: random access (seek, forward decode, cache) == sequential decode
+        reg, clips = load_registry(a.registry)
+        assert [c["id"] for c in clips.values()][:2] == ["V1", "V2"] and clips["V1-blind"]["window"] == [1800, 3599]
+        # registry guard: a val clip in a test block, or across a gap, is refused
+        bad = dict(reg, clips=[dict(reg["clips"][0], seqs=[70, 71])])
+        (tmp / "bad.json").write_text(json.dumps(bad))
+        try:
+            load_registry(tmp / "bad.json")
+            raise AssertionError("val clip in a test block accepted")
+        except SystemExit as e:
+            assert "not inside one val block" in str(e)
+        print(f"ok  registry: {len(clips)} clips inside their split blocks; val clip in a test block refused")
+        store = Store(clips, tmp / "ground_truth")
+        # 1) frame exactness on V1: random access (seek, forward decode, cache) == sequential decode
+        clip = store.get("V1").clip
         rng = random.Random(0)
-        want = sorted({0, 1, 899, 1799, 1800, 1801, clip.n - 1} | {rng.randrange(clip.n) for _ in range(20)})
+        want = sorted({0, 1799, 1800, 3599, 3600, clip.n - 1} | {rng.randrange(clip.n) for _ in range(20)})
         order = want[:]
         rng.shuffle(order)
         got = {g: clip.get(g).copy() for g in order}
@@ -464,9 +584,9 @@ def self_test(a):
                 if g0 + local in got:
                     assert np.array_equal(got[g0 + local], fr[clip.crop[0]:clip.crop[1]]), f"frame {g0 + local} differs"
             g0 += SEQ_FRAMES
-        print(f"ok  frame access exact on {len(want)} frames (incl. seq boundary 1799/1800), fps {clip.fps:.3f}")
+        print(f"ok  frame access exact on {len(want)} frames of V1 (both sequence boundaries), fps {clip.fps:.3f}")
         # 2) API through a real server on a free port
-        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(log))
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{srv.server_address[1]}"
 
@@ -476,62 +596,76 @@ def self_test(a):
             try:
                 with urllib.request.urlopen(req) as r:
                     raw = r.read()
-                    return r.status, (raw if r.headers["Content-Type"].startswith("image") else
-                                      raw.decode() if "html" in r.headers["Content-Type"] else json.loads(raw))
+                    ct = r.headers["Content-Type"]
+                    return r.status, raw if ct.startswith("image") else raw.decode() if "html" in ct else json.loads(raw)
             except urllib.error.HTTPError as e:
                 return e.code, json.loads(e.read())
 
         code, html = call("/")
-        assert code == 200 and "<canvas" in html
-        code, st = call("/api/state")
-        assert code == 200 and st["last"] == clip.n - 1 and st["stays"] == []
-        code, jpg = call("/frame/1800")
+        assert code == 200 and "<canvas" in html and "clip-list" in html
+        code, lst = call("/api/clips")
+        assert lst["tool"] == "stay_clicker" and [c["id"] for c in lst["clips"]] == list(clips)
+        code, st = call("/api/state?clip=V1")
+        assert code == 200 and st["last"] == clip.n - 1 and st["stays"] == [] and st["role"] == "val"
+        code, jpg = call("/frame/V1/3600")
         dec = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
-        assert dec.shape == clip.get(1800).shape and np.abs(dec.astype(int) - clip.get(1800)).mean() < 3
-        assert call(f"/frame/{clip.n}")[0] == 404
+        assert dec.shape == clip.get(3600).shape and np.abs(dec.astype(int) - clip.get(3600)).mean() < 3
+        assert call(f"/frame/V1/{clip.n}")[0] == 404 and call("/api/state?clip=X9")[0] == 400
         P = lambda f, x, y, t: {"frame": f, "x": x, "y": y, "type": t}
-        code, s1 = call("/api/stay", {"start": P(0, 500, 900, "clip_start"), "end": P(119, 520, 905, "into_crowd"),
-                                      "waypoints": [[60, 510, 902], [500, 1, 1]], "flags": ["unsure", "bogus"]})
+        code, s1 = call("/api/stay?clip=V1", {"start": P(0, 500, 900, "clip_start"), "end": P(119, 520, 905, "into_crowd"),
+                                              "waypoints": [[60, 510, 902], [500, 1, 1]], "flags": ["unsure", "bogus"]})
         assert code == 200 and s1["stay_id"] == 1 and s1["end_censored"] == "yes" and s1["start_censored"] == "clip_start"
         assert s1["duration_s"] == f"{120 / clip.fps:.3f}" and s1["waypoints"] == [[60, 510, 902]] and s1["flags"] == ["unsure"]
-        code, s2 = call("/api/stay", {"start": P(1795, 300, 950, "landed"), "end": P(1810, 310, 940, "flew_off"),
-                                      "flags": ["wasp"]})
-        assert (s2["start_seq"], s2["start_seq_frame"], s2["end_seq"], s2["end_seq_frame"]) == (a.seqs[0], 1795, a.seqs[1], 10)
-        assert s2["start_censored"] == "no" and s2["end_censored"] == "no"
-        code, s3 = call("/api/stay", {"start": P(3000, 700, 1000, "from_crowd"), "end": P(clip.n - 1, 700, 1000, "clip_end")})
-        assert s3["start_censored"] == "crowd" and s3["end_censored"] == "yes"
-        bad = [({"start": P(5, 1, 900, "clip_start"), "end": P(9, 1, 900, "flew_off")}, "clip_start"),
-               ({"start": P(0, 1, 900, "landed"), "end": P(9, 1, 900, "flew_off")}, "clip_start"),
-               ({"start": P(9, 1, 900, "landed"), "end": P(5, 1, 900, "flew_off")}, "before the start"),
-               ({"start": P(9, 1, 900, "landed"), "end": P(20, 1, 900, "clip_end")}, "clip_end"),
-               ({"start": P(9, 1, 900, "landed"), "end": P(20, 1, 900, "teleported")}, "unknown"),
-               ({"start": P(9, 1, 900, "landed")}, "needs frame")]
-        for body, msg in bad:
-            code, r = call("/api/stay", body)
+        code, s2 = call("/api/stay?clip=V1", {"start": P(3595, 300, 950, "landed"), "end": P(3610, 310, 940, "flew_off"),
+                                              "flags": ["wasp"]})
+        assert (s2["start_seq"], s2["start_seq_frame"], s2["end_seq"], s2["end_seq_frame"]) == (64, 1795, 65, 10)
+        for body, msg in [({"start": P(5, 1, 900, "clip_start"), "end": P(9, 1, 900, "flew_off")}, "clip_start"),
+                          ({"start": P(0, 1, 900, "landed"), "end": P(9, 1, 900, "flew_off")}, "clip_start"),
+                          ({"start": P(9, 1, 900, "landed"), "end": P(5, 1, 900, "flew_off")}, "before the start"),
+                          ({"start": P(9, 1, 900, "landed"), "end": P(20, 1, 900, "clip_end")}, "clip_end"),
+                          ({"start": P(9, 1, 900, "landed"), "end": P(20, 1, 900, "teleported")}, "unknown"),
+                          ({"start": P(9, 1, 900, "landed")}, "needs frame")]:
+            code, r = call("/api/stay?clip=V1", body)
             assert code == 400 and msg in r["error"], (body, r)
-        code, s2b = call("/api/stay", {"stay_id": 2, "start": P(1795, 300, 950, "landed"),
-                                       "end": P(1830, 330, 600, "entered_hive"), "flags": ["wasp", "unsure"]})
-        assert s2b["end_frame"] == 1830 and s2b["end_in_roi"] == 0 and s2b["start_in_roi"] == 1
-        assert call("/api/delete", {"stay_id": 3})[0] == 200 and call("/api/delete", {"stay_id": 3})[0] == 400
-        assert call("/api/time", {"seconds": 30})[0] == 200
+        code, s2b = call("/api/stay?clip=V1", {"stay_id": 2, "start": P(3595, 300, 950, "landed"),
+                                               "end": P(3630, 330, 600, "entered_hive"), "flags": ["wasp", "unsure"]})
+        assert s2b["end_frame"] == 3630 and s2b["end_in_roi"] == 0 and s2b["start_in_roi"] == 1
+        assert call("/api/delete?clip=V1", {"stay_id": 2})[0] == 200 and call("/api/delete?clip=V1", {"stay_id": 2})[0] == 400
+        assert call("/api/time?clip=V1", {"seconds": 30, "frame": 2700})[0] == 200
+        # blind pass: locked until V1 is done, then its own file, window = seq 064 only
+        code, r = call("/api/state?clip=V1-blind")
+        assert code == 403 and "after V1" in r["error"]
+        assert call("/api/done?clip=V1", {"done": True})[1]["done"] is True
+        code, sb = call("/api/state?clip=V1-blind")
+        assert code == 200 and (sb["first"], sb["last"], sb["stays"], sb["pass"]) == (1800, 3599, [], 2)
+        code, r = call("/api/stay?clip=V1-blind", {"start": P(0, 500, 900, "clip_start"), "end": P(50, 1, 900, "flew_off")})
+        assert code == 400 and "outside the window" in r["error"]
+        code, sb1 = call("/api/stay?clip=V1-blind", {"start": P(1800, 500, 900, "clip_start"), "end": P(1900, 1, 900, "flew_off")})
+        assert code == 200 and sb1["start_censored"] == "clip_start"
+        # test clip: own folder
+        code, t = call("/api/stay?clip=T3", {"start": P(10, 500, 900, "landed"), "end": P(30, 500, 900, "flew_off")})
+        assert code == 200 and (tmp / "ground_truth/test/stays_T3_rec2125_seq007-010.csv").exists()
+        assert not (tmp / "ground_truth/stays_T3_rec2125_seq007-010.csv").exists()
+        summ = {c["id"]: c for c in call("/api/clips")[1]["clips"]}
+        assert summ["V1"]["done"] and summ["V1"]["n_stays"] == 1 and summ["V1"]["progress"] == round(2700 / 5399, 3)
+        assert summ["V1-blind"]["n_stays"] == 1 and summ["T3"]["n_stays"] == 1
         srv.shutdown()
+        store.close()
+        assert not list((tmp / "ground_truth").rglob("*.lock"))
         # 3) round trip: reload from disk
-        log2 = build(a)
-        assert sorted(log2.stays) == [1, 2] and log2.stays[2]["flags"] == ["wasp", "unsure"]
-        assert log2.stays[1]["waypoints"] == [[60, 510, 902]]
-        rows = list(csv.DictReader(open(log2.csv_path)))
+        store2 = Store(clips, tmp / "ground_truth")
+        lg = store2.get("V1")
+        assert sorted(lg.stays) == [1] and lg.stays[1]["waypoints"] == [[60, 510, 902]] and lg.meta["done"]
+        rows = list(csv.DictReader(open(lg.csv_path)))
         assert list(rows[0].keys()) == COLUMNS and rows[0]["waypoints"] == "60:510:902"
-        meta = json.loads(log2.meta_path.read_text())
-        assert meta["model_output_shown"] is False and meta["n_stays"] == 2 and meta["sessions"][0]["active_s"] == 30
-        # 4) guards
-        for argv in (["--seqs", "70", "71"], ["--rec", "2125", "--seqs", "7", "8"]):
-            try:
-                build(parse_args(argv + ["--out", str(tmp)]))
-                raise AssertionError("test clip opened without --test-clip")
-            except SystemExit as e:
-                assert "test sequences" in str(e)
-        print("ok  API: page, state, frames (JPEG close to the decoded frame), stays checked by protocol v1 "
-              "(6 invalid stays refused), seq boundary, flags, waypoints, edit, delete, clicking time, reload, test-clip guard")
+        meta = json.loads(lg.meta_path.read_text())
+        assert meta["model_output_shown"] is False and meta["sessions"][0]["active_s"] == 30
+        assert sorted(p.name for p in (tmp / "ground_truth").glob("stays_*.csv")) == [
+            "stays_V1-blind_rec2123_seq063-065_pass2.csv", "stays_V1_rec2123_seq063-065.csv"]
+        store2.close()
+        print("ok  API: start page, clip list, frames, stays checked by protocol v1 (6 invalid refused), sequence "
+              "boundary, flags, waypoints, edit, delete, clicking time + progress, done flag, blind pass locked until V1 "
+              "is done and limited to seq 064 in its own file, test clips in test/, reload, locks released")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -540,7 +674,10 @@ def main():
     a = parse_args()
     if a.self_test:
         return self_test(a)
-    serve(build(a), a.port, not a.no_browser)
+    _, clips = load_registry(a.registry)
+    if a.clip and a.clip not in clips:
+        sys.exit(f"unknown clip {a.clip!r}; clips: {', '.join(clips)}")
+    serve(Store(clips, a.out), a.port, a.clip, not a.no_browser)
 
 
 if __name__ == "__main__":
