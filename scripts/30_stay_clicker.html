@@ -289,7 +289,7 @@ function draw() {
   }
   if (nb) {                                   // new bee: spotlight on where you saw it, so it is not lost while stepping back
     const a = nb.anchor;
-    if (mode === "find") {
+    if (mode === "find" && Math.abs(g - a.frame) <= 2 * S.fps) {   // near the click only: further back the bee may be elsewhere
       ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.45)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
       ctx.arc(a.x, a.y - Y0, 110, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
     }
@@ -304,7 +304,8 @@ function draw() {
     ctx.save(); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 2.5 / Z; ctx.setLineDash([6 / Z, 5 / Z]);
     ctx.beginPath(); ctx.arc(x, y - Y0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
     label(x + 30 / Z, y - Y0 - 22 / Z, "#" + f.stay_id, css("--accent"));
-    path([...pathOf(f).filter((p) => p[0] <= g), [g, x, y]], css("--path"), 0.4, 1.5);   // trail up to now
+    path([...pathOf(f).filter((p) => p[0] <= g), [g, x, y]], css("--path"), 0.65, 2);
+    if (tracking) label(x - 26 / Z, y - Y0 + 40 / Z, "● rec", "#ff6b6b");   // trail up to now
   }
   drawMag(); updateText();
 }
