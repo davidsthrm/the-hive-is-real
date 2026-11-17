@@ -495,7 +495,12 @@ window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/ap
 view.addEventListener("click", (e) => { touch(); onClick(e); });
 view.addEventListener("mousemove", (e) => { mouse = toImg(e); if (tracking) draw(); else drawMag(); });
 view.addEventListener("mousedown", (e) => { if (mode !== "follow" || e.button !== 0) return; mouse = toImg(e); tracking = true; lastTrackFrame = -1; trackTick(true); draw(); });
-const stopTracking = () => { if (!tracking) return; tracking = false; const s = stay(focus); if (s) queueSave(s); draw(); };
+const stopTracking = () => {   // letting go pauses the video: choose how the bee left (1-6), or press again / Space to go on
+  if (!tracking) return;
+  tracking = false; playing = false;
+  const s = stay(focus); if (s) queueSave(s);
+  draw(); renderTask();
+};
 window.addEventListener("mouseup", stopTracking);
 view.addEventListener("mouseleave", () => { stopTracking(); mouse = null; drawMag(); });
 $("bPlay").onclick = () => { touch(); togglePlay(); };
