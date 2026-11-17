@@ -1,7 +1,7 @@
 """Phase 3 step 2: check the hand labels and draw review sheets for everything that looks suspicious.
 
 Run:  python scripts/21_check_labels.py --rounds 2 --name label_check_round2      current labels (data/labelling_v1.2)
-      python scripts/21_check_labels.py --labels data/labelling --rounds 1      (the round-1 check of 10.11., report label_check.md)
+      python scripts/21_check_labels.py --labels data/archive/labelling_v1.1 --rounds 1   (the round-1 check of 10.11., report label_check.md)
 Input:  <--labels>/round<N>/*.json + .png (only read; default data/labelling_v1.2), splits/split_v1.json
 Output: reports/phase3/<name>/review_overlaps_<k>.png   one tile per flagged pair (local only, git-ignored)
         reports/phase3/<name>/review_small.png          bees shorter than 1/3 of a bee (policy rule 3)

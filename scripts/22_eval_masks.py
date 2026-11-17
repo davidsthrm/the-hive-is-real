@@ -173,7 +173,7 @@ def self_test() -> None:
     check("all masks shifted by 2 px", s["AP50"] > 0.98 and 0.4 < s["AP50:95"] < 0.95 and np.median(P["iou"]) < 1,
           f"AP50 {s['AP50']:.3f} (stays high), AP50:95 {s['AP50:95']:.3f} (drops), median IoU {np.median(P['iou']):.3f}")
 
-    src = ROOT / "data/labelling/round1"
+    src = ROOT / "data/labelling_v1.2/round1"   # current labels (source of truth)
     preds, frames_h, anns_h, moved = predictions_from_labels(src, images, anns, gt["info"]["opening_kernel"])
     P = pool(match(frames_h, anns_h, preds), 0.0); s = scores(P)
     check("label folder as predictions", len(frames_h) == len(images) and one(s["F1"]) and moved == 0 and not P["count_err"].any(),

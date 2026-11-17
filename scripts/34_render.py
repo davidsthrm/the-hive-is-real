@@ -7,8 +7,8 @@ Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), the detection 
         data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
 Output: reports/phase4/render/<span>__<tracks name>[_<start>-<end>s].mp4  (git-ignored: dataset pixels stay local)
 
-What is drawn: the labelling strip of every frame; ROI v1 (dashed blue); every tracked detection as its mask outline in
-a colour fixed per track id, the id, and the mask centroid (filled = on the board, ring = off the board); top left the
+What is drawn: the labelling strip of every frame; ROI v1 (dashed blue); every tracked detection as its mask outline (or box, --draw) in
+a colour fixed per track id (a colour change on the same bee = a new track id, i.e. an ID switch), the id, and the mask centroid (filled = on the board, ring = off the board); top left the
 clip time, sequence and frame. Nothing is computed here: re-rendering never re-runs the detector or the tracker.
 
 Why this way: the renderer is our interpretability tool (lecture S.48): ID switches, lost tracks next to crowds and
@@ -34,6 +34,7 @@ ap.add_argument("--tracks", type=Path, required=True, help="output folder of scr
 ap.add_argument("--start", type=float, default=0, help="start, seconds into the clip (default 0)")
 ap.add_argument("--end", type=float, help="end, seconds into the clip (default: clip end)")
 ap.add_argument("--scale", type=float, default=1.0, help="output scale (default 1.0 = 1080 x 400)")
+ap.add_argument("--draw", choices=["masks", "boxes", "both"], default="masks", help="what to draw per bee (default masks)")
 a = ap.parse_args()
 
 rel = lambda p: str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
@@ -44,7 +45,7 @@ f0 = int(round(a.start * fps))
 f1 = min(meta["frames"], int(round(a.end * fps)) if a.end else meta["frames"])
 if not 0 <= f0 < f1:
     sys.exit(f"Stopped: empty frame range {f0}-{f1}")
-part = "" if (f0 == 0 and f1 == meta["frames"]) else f"_{a.start:g}-{(f1 / fps):.0f}s"
+part = ("" if (f0 == 0 and f1 == meta["frames"]) else f"_{a.start:g}-{(f1 / fps):.0f}s") + ("" if a.draw == "masks" else f"_{a.draw}")
 OUT = ROOT / "reports/phase4/render" / f"{meta['span']}__{T.name}{part}.mp4"
 
 import cv2  # noqa: E402
@@ -98,9 +99,13 @@ for i, s in enumerate(seqs):
         g = i * SEQ_FRAMES + k
         for tid, det, cx, cy, on in by_frame.get(g, []):
             col = colour(tid)
-            m = M.decode({"size": [y1 - y0, 1080], "counts": cache[k][det][9]})
-            cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            cv2.drawContours(img, cs, -1, col, 1, cv2.LINE_AA)
+            if a.draw in ("masks", "both"):
+                m = M.decode({"size": [y1 - y0, 1080], "counts": cache[k][det][9]})
+                cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                cv2.drawContours(img, cs, -1, col, 1, cv2.LINE_AA)
+            if a.draw in ("boxes", "both"):
+                bx = cache[k][det]
+                cv2.rectangle(img, (int(bx[0]), int(bx[1] - y0)), (int(bx[2]), int(bx[3] - y0)), col, 1, cv2.LINE_AA)
             c = (int(cx), int(cy - y0))
             cv2.circle(img, c, 4, col, -1 if on else 1, cv2.LINE_AA)
             cv2.putText(img, str(tid), (c[0] + 5, c[1] - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 3, cv2.LINE_AA)

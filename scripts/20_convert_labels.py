@@ -8,7 +8,7 @@ Run:  python scripts/20_convert_labels.py --dry-run            check and report 
       python scripts/20_convert_labels.py --labels data/labelling --images data/images_v2 --name v1.1_round1_reviewed_img2
                                                                 (how the v1.1 conversions were made, decision 53)
 Input:  <--labels>/round<N>/<file>.json (source of truth, only read; default data/labelling_v1.2 = current label version,
-        data/labelling = v1.1 labels as drawn), splits/split_v1.json
+        data/archive/labelling_v1.1 = v1.1 labels as drawn, data/labelling_v1.2 = current), splits/split_v1.json
         images: <--images>/round<N>/<file>.png (default data/labelling, next to the labels; data/images_v2 = re-export)
 Output: data/converted/<name>/coco/{train,val,test}.json   masks as compressed RLE, flags kept
         data/converted/<name>/yolo/{images,labels}/{train,val}/ + data.yaml   (= the Kaggle upload, no test)

@@ -46,7 +46,7 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class
 ap.add_argument("--run", type=Path, required=True, help="run folder with weights/best.pt and run_info.json")
 ap.add_argument("--split", choices=["train", "val", "test"], default="val", help="labelled frames to predict (default val)")
 ap.add_argument("--images", type=Path, default=ROOT / "data/images_v2", help="root of round<N>/ images (default data/images_v2)")
-ap.add_argument("--gt", default="v1.1_round1_reviewed_img2", help="folder under data/converted/ that lists the frames")
+ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/ that lists the frames")
 ap.add_argument("--imgsz", type=int, help="inference size (default: the training imgsz from run_info.json)")
 ap.add_argument("--conf", type=float, default=0.001, help="lowest confidence kept (default 0.001)")
 ap.add_argument("--iou", type=float, default=0.7, help="NMS IoU threshold (default 0.7; Ultralytics' predict default is 0.5)")
@@ -58,6 +58,8 @@ ap.add_argument("--prelabel", type=int, metavar="N", help="write X-AnyLabeling p
 ap.add_argument("--sure", type=float, default=0.80, help="pre-labels: confidence for `bee` (default 0.80, decision 56)")
 ap.add_argument("--check", type=float, default=0.50, help="pre-labels: confidence for `bee_check`, lower is dropped (default 0.50)")
 ap.add_argument("--labels-out", type=Path, help="pre-labels: output folder (default data/labelling/round<N>)")
+ap.add_argument("--text", help="YOLOE zero-shot: set the model's only class by this text prompt (e.g. bee); --run then holds "
+                               "weights/best.pt = the downloaded yoloe weights")
 a = ap.parse_args()
 
 if a.split == "test" and not a.final_test:
@@ -99,7 +101,12 @@ if ultralytics.__version__ != ULTRALYTICS:
     sys.exit(f"Stopped: Ultralytics {ultralytics.__version__} installed, {ULTRALYTICS} expected (pinned in requirements.txt)")
 settings.update({"sync": False})          # no usage analytics
 imgsz = a.imgsz or run_info.get("train_args", {}).get("imgsz", 1088)
-model = YOLO(str(weights))
+if a.text:                                # open-vocabulary YOLOE: one class from a text prompt, no training
+    from ultralytics import YOLOE  # noqa: E402
+    model = YOLOE(str(weights))
+    model.set_classes([a.text], model.get_text_pe([a.text]))
+else:
+    model = YOLO(str(weights))
 w_sha = hashlib.sha256(weights.read_bytes()).hexdigest()
 args = dict(imgsz=imgsz, conf=a.conf, iou=a.iou, max_det=a.max_det, nms=None, retina_masks=True, agnostic_nms=False,
             device=a.device, batch=1, verbose=False, save=False)
@@ -115,6 +122,13 @@ def predict(im):
     if im["height"] is not None and (h, w) != (im["height"], im["width"]):
         sys.exit(f"Stopped: {png.name} is {(h, w)}, the split lists {(im['height'], im['width'])}")
     r = model.predict(str(png), **args)[0]
+    if r.masks is None and r.boxes is not None and len(r.boxes) and getattr(model, "task", "") == "detect":
+        # box-only model (box variant): each box becomes a filled rectangle, so mask IoU = box IoU; score it against
+        # the labels as boxes (scripts/22_eval_masks.py --gt v1.2_round12_img2_boxes)
+        masks = np.zeros((len(r.boxes), h, w), bool)
+        for k, (x0, y0, x1, y1) in enumerate(r.boxes.xyxy.cpu().numpy().round().astype(int)):
+            masks[k, max(y0, 0):min(y1, h), max(x0, 0):min(x1, w)] = True
+        return masks, r.boxes.conf.cpu().numpy(), r.boxes.cls.cpu().numpy().astype(int), (h, w)
     if r.masks is None:
         return np.zeros((0, h, w), bool), np.zeros(0), np.zeros(0, int), (h, w)
     masks = r.masks.data.cpu().numpy().astype(bool)

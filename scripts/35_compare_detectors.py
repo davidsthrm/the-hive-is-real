@@ -125,3 +125,69 @@ fig.text(0.01, 0.01, "Dot = paired difference to v1 of the same seed, line = 95 
 fig.tight_layout(rect=(0, 0.08, 1, 0.95))
 fig.savefig(a.out / "comparison_val.png", dpi=200)
 print("wrote", (a.out / "comparison_val.png").relative_to(ROOT))
+
+# ---- second chart: every model tried so far (labels v1.2), three metrics, both seeds
+ALL = [  # (group, label, run prefix or file stem without seed, colour)
+    ("no learning", "baseline (tuned, bg subtraction)", "baseline_l12", NEUTRAL := "#6f6e69"),
+    ("learning curve (YOLO26s)", "YOLO26s, 10 frames", "y26s_l12_n10", "#86b6ef"),
+    ("learning curve (YOLO26s)", "YOLO26s, 20 frames", "y26s_l12_n20", "#2a78d6"),
+    ("learning curve (YOLO26s)", "YOLO26s, 40 frames = detector v1", "y26s_l12_n40", "#184f95"),
+    ("architecture (40 frames)", "YOLOv8s-seg", "y8s_grey_l12_n40", "#eb6834"),
+    ("architecture (40 frames)", "YOLO11s-seg", "y11s_grey_l12_n40", "#eb6834"),
+    ("model size (40 frames)", "YOLO26n-seg (3 M params)", "y26n_grey_l12_n40", "#1baf7a"),
+    ("model size (40 frames)", "YOLO26m-seg (27 M params)", "y26m_grey_l12_n40", "#1baf7a"),
+    ("crowd handling (40 frames)", "crowd class", "y26s_crowdclass_l12_n40", "#9b59b6"),
+    ("crowd handling (40 frames)", "crowds not marked", "y26s_nocrowd_l12_n40", "#9b59b6"),
+    ("augmentation (40 frames)", "no augmentation", "y26s_noaug_l12_n40", "#d03b3b"),
+    ("zero-shot (no training, text prompt 'bee')", "YOLOE-26s", "yoloe26s_text_bee", "#8a8984"),
+    ("zero-shot (no training, text prompt 'bee')", "SAM 3, 644 px", "sam3_text_bee", "#b8860b"),
+    ("zero-shot (no training, text prompt 'bee')", "SAM 3, 1008 px (native)", "sam3_text_bee_i1008", "#b8860b"),
+]
+SINGLE = {"baseline_l12", "yoloe26s_text_bee", "sam3_text_bee", "sam3_text_bee_i1008"}   # no seeds
+allfound = {p.stem: p for p in (ROOT / "reports/models").glob("**/eval/**/*_val.json") if not any(x.startswith("archive") for x in p.parts)}
+human = J(allfound["human_ceiling_selfcheck_l12_val"])["groups"][SUB]
+series = []
+for grp, label, pre, col in ALL:
+    stems = [f"{pre}_val"] if pre in SINGLE else [f"{pre}_s{s}_val" for s in (0, 1)]
+    series.append((grp, label, col, [J(allfound[s])["groups"][SUB] for s in stems]))
+METR = [("AP50", "Mask AP50 (headline)", (0.95, 0.995)), ("F1", "F1 at the best-F1 point", (0.92, 0.975)),
+        ("AP50:95", "Mask AP50:95 (outline sharpness)", (0.58, 0.70))]
+fig, axes = plt.subplots(1, 3, figsize=(15, 7.6), sharey=True)
+ys = []
+y = 0
+for grp, label, col, gs in series[::-1]:
+    ys.append(y); y += 1
+for ax, (k, title, (x0, x1)) in zip(axes, METR):
+    for yy, (grp, label, col, gs) in zip(ys, series[::-1]):
+        for s, g in enumerate(gs):
+            dy = 0 if len(gs) == 1 else (0.17 if s == 0 else -0.17)
+            v, (lo, hi) = g[k]["value"], g[k]["ci_frames"]
+            if v < x0:                                      # baseline lies far below the zoomed axis
+                ax.annotate(f"← {v:.3f}", (x0, yy), xytext=(4, 0), textcoords="offset points", va="center", fontsize=9, color=INK2)
+                continue
+            ax.plot([max(lo, x0), min(hi, x1)], [yy + dy] * 2, color=col, lw=2, solid_capstyle="round")
+            ax.plot(v, yy + dy, "o", ms=7, color=col, mfc=col if s == 0 else SURF, mew=2)
+    if k == "F1":
+        ax.axvline(human["F1"]["value"], color="#0ca30c", lw=1.2, ls="-.")
+        ax.text(human["F1"]["value"], len(series) - 0.4, f" human re-label {human['F1']['value']:.3f}", fontsize=8.5, color=INK2, va="bottom")
+    v1v = v1[0][k]["value"]
+    ax.axvline(v1v, color="#184f95", lw=0.8, ls=":")
+    ax.set_xlim(x0, x1); ax.set_title(title, loc="left", fontsize=11); ax.grid(axis="y", visible=False)
+axes[0].set_yticks(ys, [f"{lab}" for _, lab, _, _ in series[::-1]])
+prev = None                                                 # group separators + group names
+for yy, (grp, *_rest) in zip(ys[::-1], series):
+    if grp != prev:
+        axes[0].text(-0.62, yy + 0.42, grp, transform=axes[0].get_yaxis_transform(), fontsize=8.5, color=MUTED, ha="left", va="bottom", style="italic")
+        if prev is not None:
+            for ax in axes:
+                ax.axhline(yy + 0.5, color=GRID, lw=1)
+    prev = grp
+fig.suptitle("Every detector tried so far on val (2123, 12 frames, 740 bees): all trained models sit within ~0.01 AP50; SAM 3 without training comes close",
+             x=0.01, y=0.99, ha="left", fontsize=12)
+fig.text(0.01, 0.01, "Dot = score, line = 95 % bootstrap interval over frames; filled = seed 0, hollow = seed 1 (baseline and zero-shot: no seed). "
+         "Axes are zoomed and do not start at 0; the non-learning baseline lies left of them (value at the arrow).\n"
+         "Dotted line = detector v1 (seed 0). Human re-label: 2 val frames labelled twice (F1 only). Labels v1.2. "
+         "Differences smaller than the seed spread are not claims (S.44).", ha="left", va="bottom", fontsize=8, color=MUTED)
+fig.tight_layout(rect=(0.04, 0.07, 1, 0.95))
+fig.savefig(a.out / "all_models_val.png", dpi=200)
+print("wrote", (a.out / "all_models_val.png").relative_to(ROOT))

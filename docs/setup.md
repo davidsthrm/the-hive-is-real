@@ -46,7 +46,7 @@ Only train + val go to Kaggle, as one **private** dataset (decision 34). The not
 | 2 (16.11.) | learning curve, detector v1 = `y26s_l12_n40_s0` (decisions 61, 63) | `tuersteher-trainval-v12` | `tuersteher-trainval-v12.zip` (`053bbbfc7188`, rebuilt) · `v1.2_round12_img2` | `train_yolo26seg.ipynb` @ `0f3a1e9` | `data/models/session2/` |
 | 3 (from 16.11.) | comparison side track (decision 64) | `tuersteher-trainval-v12`, new version | + `v1.2_round12_img2_crowdclass.zip` (`b6c9a8adb9e5`), `v1.2_round12_img2_nocrowd.zip` (`3664f38f9a19`) | `compare_detectors.ipynb` | `data/models/session3/` |
 
-Session 1's zip command (from `data/converted/`) is `zip -r -X ../kaggle_upload/tuersteher-trainval-img2.zip v1.1_round1_reviewed_img2/yolo v1.1_round1_reviewed_img2_crowdclass/yolo -x '*.cache' '*.DS_Store'`; to rerun session 1, check out the notebook at `091e3d8` (`git show 091e3d8:notebooks/train_yolo26seg.ipynb > /tmp/train_session1.ipynb`). The steps below are session 2's; session 3 follows after step 5.
+Session 1's zip command (from `data/converted/`, since 17.11. `data/archive/converted/`, decision 72) is `zip -r -X ../kaggle_upload/tuersteher-trainval-img2.zip v1.1_round1_reviewed_img2/yolo v1.1_round1_reviewed_img2_crowdclass/yolo -x '*.cache' '*.DS_Store'`; to rerun session 1, check out the notebook at `091e3d8` (`git show 091e3d8:notebooks/train_yolo26seg.ipynb > /tmp/train_session1.ipynb`). The steps below are session 2's; session 3 follows after step 5.
 1. **Pack on the Mac** (about 45 MB, no test data inside):
    ```bash
    cd ~/Dev/DHBWcode/thehiveisreal/data/converted

@@ -12,3 +12,6 @@ datasets
 pycocotools
 # Pinned: defaults change between releases; same version on Kaggle and on the Mac (decision 54)
 ultralytics==8.4.208
+# SAM 3 text prompts and YOLOE in Ultralytics (scripts/37_sam.py, 24_predict.py --text; decision 71); installed 17.11.2026
+timm
+clip @ git+https://github.com/ultralytics/CLIP.git

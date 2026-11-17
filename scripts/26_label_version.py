@@ -1,8 +1,8 @@
 """Phase 3: build a new label version as a copy of the hand labels with a reviewed fix list applied.
 
-Run:  python scripts/26_label_version.py                       label version v1.2 from data/labelling (decision 60)
+Run:  python scripts/26_label_version.py                       label version v1.2 from data/archive/labelling_v1.1 (decision 60)
       python scripts/26_label_version.py --dry-run             check the fix list, write nothing
-Input:  data/labelling/round<N>/*.json + *.png (the labels as drawn; only read), config/label_fixes_<version>.csv
+Input:  data/archive/labelling_v1.1/round<N>/*.json (moved there 17.11., decision 72) + *.png (the labels as drawn; only read), config/label_fixes_<version>.csv
 Output: data/labelling_<version>/round<N>/   every JSON + PNG copied; shapes in the fix list removed; nothing else changed
         reports/phase3/labels_<version>.md   what was removed and the check that nothing else differs (no masks, safe for Git)
         An existing output folder is never overwritten.
@@ -25,7 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--version", default="v1.2", help="label version to build (default v1.2)")
-ap.add_argument("--source", type=Path, default=ROOT / "data/labelling", help="label root to copy from (default data/labelling)")
+ap.add_argument("--source", type=Path, default=ROOT / "data/archive/labelling_v1.1", help="label root to copy from (default data/archive/labelling_v1.1, the v1.1 labels as drawn)")
 ap.add_argument("--rounds", nargs="+", type=int, default=[1, 2], help="rounds to copy (default 1 2)")
 ap.add_argument("--dry-run", action="store_true", help="check the fix list and print, write nothing")
 a = ap.parse_args()

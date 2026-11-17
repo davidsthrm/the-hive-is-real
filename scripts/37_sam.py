@@ -37,6 +37,7 @@ ap.add_argument("--prompt", default="bee", help="text prompt for --mode text (de
 ap.add_argument("--conf", type=float, default=0.05, help="--mode text: lowest score kept (default 0.05)")
 ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/")
 ap.add_argument("--device", default="cpu")
+ap.add_argument("--imgsz", type=int, help="--mode text: SAM 3 input size (Ultralytics default 644; SAM 3 native 1008)")
 ap.add_argument("--limit", type=int, help="only the first N frames (quick check)")
 a = ap.parse_args()
 
@@ -114,12 +115,12 @@ if a.mode == "boxes":
 # ---- text mode: SAM 3 zero-shot detector
 if not is_sam3:
     sys.exit("Stopped: --mode text needs SAM 3")
-OUT = ROOT / "data/predictions" / f"sam3_text_{a.prompt.replace(' ', '_')}_val.json"
+OUT = ROOT / "data/predictions" / (f"sam3_text_{a.prompt.replace(' ', '_')}" + (f"_i{a.imgsz}" if a.imgsz else "") + "_val.json")
 if OUT.exists() and not a.limit:
     sys.exit(f"Stopped: {OUT.relative_to(ROOT)} exists and is never overwritten")
 from ultralytics.models.sam import SAM3SemanticPredictor  # noqa: E402
 pred = SAM3SemanticPredictor(overrides=dict(model=model_path, conf=a.conf, task="segment", mode="predict",
-                                            device=a.device, verbose=False, save=False))
+                                            device=a.device, verbose=False, save=False, **({"imgsz": a.imgsz} if a.imgsz else {})))
 preds, secs = [], []
 for im in images:
     img = cv2.imread(str(img_path(im)))
@@ -138,7 +139,7 @@ for im in images:
 if a.limit:
     sys.exit(f"--limit: nothing written ({len(preds)} detections on {len(images)} frames)")
 OUT.write_text(json.dumps({"info": {"model": f"sam3_text_{a.prompt}", "script": "scripts/37_sam.py", "weights": a.model,
-                                    "prompt": a.prompt, "conf": a.conf, "device": a.device, "images": "data/images_v2",
+                                    "prompt": a.prompt, "conf": a.conf, "imgsz": a.imgsz or 644, "device": a.device, "images": "data/images_v2",
                                     "seconds_per_frame_p50": float(np.median(secs)),
                                     "run_info": {"model": "sam3.pt", "variant": "sam3_zero_shot", "n_train": 0}},
                            "predictions": preds}))

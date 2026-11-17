@@ -46,7 +46,7 @@ P = {"yellow": 2.5, "thr": 16, "hole": 150, "area_min": 200, "area_bee": 600, "s
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--split", choices=["train", "val", "test"], default="val", help="labelled frames to predict (default val)")
 ap.add_argument("--variant", choices=["tuned", "naive"], default="tuned", help="tuned (default) or naive")
-ap.add_argument("--gt", default="v1.1_round1_reviewed_img2", help="folder under data/converted/ that lists the frames")
+ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/ that lists the frames")
 ap.add_argument("--name", help="output name (default baseline or baseline_naive)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test run at the end of Phase 4")
 a = ap.parse_args()
