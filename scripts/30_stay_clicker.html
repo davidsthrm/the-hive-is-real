@@ -159,12 +159,15 @@ const END_KEYS = ["flew_off", "entered_hive", "walked_off_front", "image_border"
 
 let S = null;                 // clip state from the server (stays include open ones)
 let g = 0, playing = false, speed = 1, showDots = true;
-let mode = "mark";            // mark | arrival | backfill | follow
+let mode = "mark";            // mark | find (new bee: find its first frame) | arrival (choose how it came) | follow
 let focus = null;             // stay_id being followed
 let queueMode = false;        // true: after a bee, go on with the next marked bee; false: back to marking
 let returnFrame = 0;          // where marking continues after following
-let arrival = null;           // {frame, x, y} of a new bee waiting for its start type
+let nb = null;               // new bee: {anchor: {frame, x, y} where you first clicked it, start: {frame, x, y} or null}
 let selected = null;          // stay_id shown in the sidebar (mark mode)
+let drag = null;              // marking: dragging a dot onto its bee adds a correction point for this frame
+let ignoreClick = false;
+let showNums = false;         // N: numbers on all followed bees (otherwise only on hover / selection)
 let showPaths = false;        // T: recorded paths of all bees on the board
 let scannedTo = 0;            // searched for new bees up to this frame: only playing or stepping while marking counts
 let mouse = null;
@@ -265,13 +268,24 @@ function draw() {
   }
   if (showDots && mode !== "follow") for (const s of S.stays) {   // while following one bee, the others are hidden
     if (!onBoard(s, g) || (f && s.stay_id === f.stay_id)) continue;
-    const [x, y] = posAt(pathOf(s), g);
+    const [x, y] = drag && drag.moved && drag.id === s.stay_id && mouse ? [mouse[0], mouse[1] + Y0] : posAt(pathOf(s), g);
     const sel = s.stay_id === selected;
-    if (s.status === "done") dot(x, y - Y0, sel ? css("--accent") : css("--logged"), s.stay_id, s.flags.includes("wasp"));
+    if (s.status === "done") {
+      const hover = mouse && Math.hypot(mouse[0] - x, mouse[1] + Y0 - y) < 12;
+      doneDot(x, y - Y0, sel ? css("--accent") : css("--logged"), showNums || sel || hover ? s.stay_id : null, s.flags.includes("wasp"));
+    }
     else openDot(x, y - Y0, sel, s.stay_id);
   }
-  if (arrival && mode === "arrival") ring(arrival.x, arrival.y - Y0, css("--accent"));
-  if (arrival && mode === "backfill") { ctx.save(); ctx.setLineDash([4, 4]); ring(arrival.x, arrival.y - Y0, css("--muted")); ctx.restore(); }
+  if (nb) {                                   // new bee: spotlight on where you saw it, so it is not lost while stepping back
+    const a = nb.anchor;
+    if (mode === "find") {
+      ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.45)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
+      ctx.arc(a.x, a.y - Y0, 110, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
+    }
+    ctx.save(); ctx.setLineDash([4, 4]); ring(a.x, a.y - Y0, "#c9d1db"); ctx.restore();
+    label(a.x + 20, a.y - Y0 - 16, g === a.frame ? "new" : `new · seen at ${((a.frame - S.first) / S.fps).toFixed(1)} s`, "#c9d1db");
+    if (nb.start) ring(nb.start.x, nb.start.y - Y0, css("--accent"));
+  }
   if (f) {
     const [x, y] = tracking && mouse ? [mouse[0], mouse[1] + Y0] : posAt(pathOf(f), g);
     ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.55)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
@@ -287,6 +301,12 @@ function dot(x, y, col, n, wasp) {
   ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.fillStyle = col;
   ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   label(x + 7, y - 7, n + (wasp ? " W" : ""), col); ctx.restore();
+}
+function doneDot(x, y, col, n, wasp) {   // a followed bee: small dot, number only on hover / selection / N
+  ctx.save(); ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (n !== null) label(x + 6, y - 6, n + (wasp ? " W" : ""), col);
+  else if (wasp) label(x + 6, y - 6, "W", col);
 }
 function openDot(x, y, sel, n) {
   ctx.save(); ctx.lineWidth = sel ? 3 : 2; ctx.strokeStyle = css("--accent");
@@ -338,16 +358,18 @@ function renderTask() {
   const box = (cls) => { const d = document.createElement("div"); d.className = cls; t.appendChild(d); return d; };
   const nOpen = openStays().length;
 
-  if (mode === "arrival") {
-    add(`<h2>How did it come?</h2><p>This should be its first frame on the board.</p>`);
-    const b = box("btns"); START_KEYS.forEach((k, i) => b.append(btn(START_LABEL[k], String(i + 1), () => setArrival(k))));
-    b.append(btn("Was already there at frame 0", "6", () => setArrival("at_start")));
-    box("btns").append(btn("Cancel", "Esc", () => { arrival = null; mode = "mark"; renderTask(); draw(); }));
+  if (mode === "find") {
+    add(`<h2>New bee: find its first frame</h2><p>Step back with <kbd>←</kbd> (<kbd>Shift</kbd> 10 frames, <kbd>[</kbd> 1 s) until it is not on the board yet. Then click it in its <b>first frame</b> on the board. At frame 0 it counts as already there.</p>`);
+    const b = box("btns");
+    b.append(btn("This is its first frame (where I clicked)", "Enter", () => pickStart(nb.anchor.frame, nb.anchor.x, nb.anchor.y), "primary"),
+      btn("It was there from frame 0", "0", () => seek(S.first)));
+    box("btns").append(btn("Cancel", "Esc", cancelNew));
     return;
   }
-  if (mode === "backfill") {
-    add(`<h2>Click the same bee in frame 0</h2><p>The grey ring shows where you saw it later.</p>`);
-    box("btns").append(btn("Cancel", "Esc", () => { const f = arrival.frame; arrival = null; mode = "mark"; seek(f); }));
+  if (mode === "arrival") {
+    add(`<h2>How did it come?</h2>`);
+    const b = box("btns"); START_KEYS.forEach((k, i) => b.append(btn(START_LABEL[k], String(i + 1), () => setArrival(k))));
+    box("btns").append(btn("Back", "Esc", () => { nb.start = null; mode = "find"; renderTask(); draw(); }));
     return;
   }
   if (mode === "follow") {
@@ -390,7 +412,7 @@ function renderTask() {
     box("btns").append(btn("Check from the start ▶", "", () => { seek(S.first); togglePlay(); }, "primary"));
     return;
   } else {
-    add(`<h2>3. Play on, click new bees</h2><p>A bee without a dot: step back to its first frame on the board and click it. Follow the marked ones every ~10 s, so their dots move along.</p>`);
+    add(`<h2>3. Play on, click new bees</h2><p>A bee without a dot: <b>click it right where you see it</b>, then find its first frame. Follow the marked ones every ~10 s, so their dots move along. A dot next to its bee: <b>drag it onto the bee</b>.</p>`);
   }
   if (nOpen) box("btns").append(btn(`2. Follow ${nOpen} bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
   else if (S.stays.length) box("btns").append(btn(playing ? "Pause" : "Play on ▶", "Space", togglePlay, "primary"));
@@ -412,8 +434,8 @@ function togglePlay() { playing = !playing; if (playing && g >= S.last) g = S.fi
 
 async function onClick(e) {
   const [x, iy] = toImg(e), y = iy + Y0;
-  if (mode === "arrival") { arrival = { frame: g, x, y }; draw(); return; }
-  if (mode === "backfill") { backfill(x, y); return; }
+  if (mode === "find") { pickStart(g, x, y); return; }
+  if (mode === "arrival") { nb.start = { frame: g, x, y }; draw(); return; }
   if (mode === "follow") {
     const s = stay(focus);
     if (g <= s.start_frame) { toast("Go forward first: clicks before the bee's start are ignored."); return; }
@@ -427,26 +449,23 @@ async function onClick(e) {
     const r = await save({ stay_id: undefined, flags: [], waypoints: [], start_frame: g, start_x: x, start_y: y, start_type: "clip_start", status: "open" });
     if (r) toast(`Bee #${r.stay_id} marked`);
     renderTask(); draw();
-  } else { arrival = { frame: g, x, y }; mode = "arrival"; renderTask(); draw(); }
+  } else { nb = { anchor: { frame: g, x: Math.round(x), y: Math.round(y) }, start: null }; mode = "find"; renderTask(); draw(); }
+}
+async function pickStart(f, x, y) {      // the bee's first frame on the board
+  if (f > nb.anchor.frame) { toast("Go back: its first frame is before or at the frame where you clicked it.", true); return; }
+  nb.start = { frame: f, x: Math.round(x), y: Math.round(y) };
+  if (f === S.first) return setArrival("clip_start");   // already there at frame 0: no question needed
+  mode = "arrival"; seek(f);
 }
 async function setArrival(k) {
-  const a = arrival;
-  if (k === "at_start") {         // overlooked at frame 0: click the same bee there, keep this click as a waypoint
-    mode = "backfill"; playing = false; seek(S.first); return;
-  }
-  const r = await save({ stay_id: undefined, flags: [], waypoints: [], start_frame: a.frame, start_x: a.x, start_y: a.y, start_type: k, status: "open" });
-  arrival = null; mode = "mark";
-  if (r) toast(`Bee #${r.stay_id} marked`);
-  renderTask(); draw();
+  const a = nb.anchor, st = nb.start;
+  const wps = a.frame > st.frame ? [[a.frame, a.x, a.y]] : [];      // your first click stays as a point of its path
+  const r = await save({ stay_id: undefined, flags: [], waypoints: wps, start_frame: st.frame, start_x: st.x, start_y: st.y, start_type: k, status: "open" });
+  nb = null; mode = "mark";
+  if (r) toast(`Bee #${r.stay_id} marked · ${START_LABEL[k].toLowerCase()} at ${((st.frame - S.first) / S.fps).toFixed(1)} s`);
+  seek(a.frame);                           // back to where you were searching
 }
-async function backfill(x, y) {
-  const a = arrival;
-  const r = await save({ stay_id: undefined, flags: [], waypoints: [[a.frame, Math.round(a.x), Math.round(a.y)]], start_frame: S.first,
-    start_x: x, start_y: y, start_type: "clip_start", status: "open" });
-  arrival = null; mode = "mark";
-  if (r) toast(`Bee #${r.stay_id} marked from frame 0`);
-  seek(a.frame);
-}
+function cancelNew() { const f = nb.anchor.frame; nb = null; mode = "mark"; seek(f); }
 function startQueue() { const q = openStays(); if (!q.length) return; startFollow(q[0].stay_id, true); }
 function startFollow(id, queue) {
   if (mode !== "follow") returnFrame = g;   // from marking or from a new arrival: come back here
@@ -536,8 +555,31 @@ setInterval(beat, 20000);
 window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g, scanned: scannedTo })); });
 
 // ---------------------------------------------------------------- input
-view.addEventListener("click", (e) => { touch(); onClick(e); });
-view.addEventListener("mousemove", (e) => { mouse = toImg(e); if (tracking) draw(); else drawMag(); });
+view.addEventListener("click", (e) => { touch(); if (ignoreClick) return; onClick(e); });
+view.addEventListener("mousemove", (e) => {
+  mouse = toImg(e);
+  if (drag) { if (Math.hypot(mouse[0] - drag.x0, mouse[1] - drag.y0) > 3) drag.moved = true; draw(); return; }
+  if (tracking || (mode === "mark" && !playing)) draw(); else drawMag();
+});
+view.addEventListener("mousedown", (e) => {
+  if (mode !== "mark" || e.button !== 0 || e.altKey || !showDots) return;
+  const [x, iy] = toImg(e), near = nearest(x, iy + Y0);
+  if (near) drag = { id: near.stay_id, x0: x, y0: iy, moved: false };
+});
+window.addEventListener("mouseup", async () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved || !mouse) { draw(); return; }
+  ignoreClick = true; setTimeout(() => (ignoreClick = false), 0);
+  const s = stay(d.id), x = Math.round(mouse[0]), y = Math.round(mouse[1] + Y0);
+  if (!onBoard(s, g)) { toast(`Bee #${s.stay_id} is not on the board in this frame`, true); draw(); return; }
+  if (g === s.start_frame) { s.start_x = x; s.start_y = y; }
+  else if (s.status === "done" && g === s.end_frame) { s.end_x = x; s.end_y = y; }
+  else { s.waypoints = s.waypoints.filter((w) => w[0] !== g); s.waypoints.push([g, x, y]); }
+  const r = await save(s, s.status === "done" ? { frame: s.end_frame, x: s.end_x, y: s.end_y, type: s.end_type } : undefined);
+  if (r) toast(`Bee #${s.stay_id} corrected at ${((g - S.first) / S.fps).toFixed(2)} s`);
+  selected = null; renderTask(); draw();
+});
 view.addEventListener("mousedown", (e) => { if (mode !== "follow" || e.button !== 0) return; mouse = toImg(e); tracking = true; lastTrackFrame = -1; trackTick(true); draw(); });
 const stopTracking = () => {   // letting go pauses the video: choose how the bee left (1-6), or press again / Space to go on
   if (!tracking) return;
@@ -555,15 +597,18 @@ window.addEventListener("keydown", (e) => {
   if (!S || e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
   touch();
   const k = e.key;
-  if (k === " ") { e.preventDefault(); togglePlay(); return; }
+  if (k === " ") { e.preventDefault(); if (mode !== "find" && mode !== "arrival") togglePlay(); return; }
+  if (k === "Enter" && mode === "find") { e.preventDefault(); pickStart(nb.anchor.frame, nb.anchor.x, nb.anchor.y); return; }
+  if (k === "0" && mode === "find") { seek(S.first); return; }
   if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; const prev = g; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); scanStep(prev); updateText(); return; }
   if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
   if (k === "f" || k === "F") { jump(5); return; }
   if (k === "h" || k === "H") { toggleDots(); return; }
+  if (k === "n" || k === "N") { showNums = !showNums; toast(showNums ? "Numbers shown (N)" : "Numbers only on hover"); draw(); return; }
   if (k === "t" || k === "T") { showPaths = !showPaths; toast(showPaths ? "Paths of all bees shown (T)" : "Paths hidden"); draw(); return; }
   if (/^[1-6]$/.test(k)) {
     const i = parseInt(k, 10) - 1;
-    if (mode === "arrival") setArrival(i < START_KEYS.length ? START_KEYS[i] : "at_start");
+    if (mode === "arrival") { if (i < START_KEYS.length) setArrival(START_KEYS[i]); }
     else if (mode === "follow") endAs(g === S.last ? "clip_end" : END_KEYS[i]);
     return;
   }
@@ -571,8 +616,8 @@ window.addEventListener("keydown", (e) => {
   if (k === "w" || k === "W") { toggleFlag("wasp"); return; }
   if (k === "u" || k === "U") { toggleFlag("unsure"); return; }
   if (k === "Escape") {
-    if (mode === "backfill") { const f = arrival.frame; arrival = null; mode = "mark"; return seek(f); }
-    if (mode === "arrival") { arrival = null; mode = "mark"; }
+    if (mode === "find") return cancelNew();
+    if (mode === "arrival") { nb.start = null; mode = "find"; }
     else if (mode === "follow") return backToMark();
     else selected = null;
     renderTask(); draw();
