@@ -217,7 +217,7 @@ function posAt(pts, f) {
 const lastKnown = (s) => { const p = pathOf(s); return p[p.length - 1][0]; };
 const onBoard = (s, f) => s.start_frame <= f && (s.status === "open" || f <= s.end_frame);
 const toImg = (e) => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
-function nearest(x, y, maxD = 16) {
+function nearest(x, y, maxD = 9) {   // only a click on the ring itself selects a mark
   let best = null, bd = maxD;
   for (const s of S.stays) if (onBoard(s, g)) { const [sx, sy] = posAt(pathOf(s), g); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = s; } }
   return best;
@@ -377,7 +377,7 @@ async function onClick(e) {
     draw(); queueSave(s); return;   // (after a drag this only refreshes the point of the current frame)
   }
   // mark mode
-  if (!e.altKey && showDots) { const near = nearest(x, y); if (near) { selected = near.stay_id; renderTask(); draw(); return; } }
+  if (!e.altKey && showDots) { const near = nearest(x, y); if (near) { selected = near.stay_id; toast(`Bee #${near.stay_id} selected · Alt+click sets a new mark right here`); renderTask(); draw(); return; } }
   selected = null; playing = false;
   if (g === S.first) {
     const r = await save({ stay_id: undefined, flags: [], waypoints: [], start_frame: g, start_x: x, start_y: y, start_type: "clip_start", status: "open" });
