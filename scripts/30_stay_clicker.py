@@ -326,6 +326,42 @@ class StayLog:
                 self.meta["furthest_frame"] = max(int(self.meta["furthest_frame"]), int(frame))
             self.save_meta()
 
+    def checks(self, near_px=8):
+        """Quality checks before "done": blocking = marked bees not followed to their end; warnings = possible double
+        marks (two bees clicked within near_px in the same frame), points outside the ROI, unsure flags left,
+        clip not played to its end. Warnings are shown and confirmed, never fixed silently."""
+        stays = list(self.stays.values())
+        blocking, warnings = [], []
+        n_open = [s["stay_id"] for s in stays if s["status"] == "open"]
+        if n_open:
+            blocking.append(f"{len(n_open)} marked bee(s) not followed to their end: #" + ", #".join(map(str, n_open[:12])))
+        pts = {}
+        for s in stays:
+            clicks = [(s["start_frame"], s["start_x"], s["start_y"])] + [tuple(w) for w in s["waypoints"]]
+            if s["status"] == "done":
+                clicks.append((s["end_frame"], s["end_x"], s["end_y"]))
+            for f, x, y in clicks:
+                pts.setdefault(f, []).append((s["stay_id"], x, y))
+        dup = set()
+        for f, lst in pts.items():
+            for i in range(len(lst)):
+                for j in range(i + 1, len(lst)):
+                    a, b = lst[i], lst[j]
+                    if a[0] != b[0] and (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 <= near_px ** 2:
+                        dup.add(tuple(sorted((a[0], b[0]))))
+        if dup:
+            warnings.append(f"{len(dup)} possible double mark(s) (two bees clicked within {near_px} px in the same frame): "
+                            + ", ".join(f"#{a}/#{b}" for a, b in sorted(dup)[:12]))
+        out = [s["stay_id"] for s in stays if s["start_in_roi"] == 0 or s.get("end_in_roi") == 0]
+        if out:
+            warnings.append(f"{len(out)} bee(s) with a start or end point outside the blue line: #" + ", #".join(map(str, out[:12])))
+        uns = [s["stay_id"] for s in stays if "unsure" in s["flags"]]
+        if uns:
+            warnings.append(f"{len(uns)} bee(s) flagged unsure (scored separately): #" + ", #".join(map(str, uns[:12])))
+        if int(self.meta.get("furthest_frame", self.first)) < self.last:
+            warnings.append("the clip was not played to its last frame (check pass)")
+        return {"blocking": blocking, "warnings": warnings, "n_stays": len(stays), "n_open": len(n_open)}
+
     def set_done(self, done):
         n_open = sum(s["status"] == "open" for s in self.stays.values())
         if done and n_open:
@@ -499,6 +535,8 @@ def make_handler(store):
                         "start_types": list(START_TYPES), "end_types": list(END_TYPES),
                         "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]),
                         "csv": str(log.csv_path.relative_to(ROOT)) if log.csv_path.is_relative_to(ROOT) else str(log.csv_path)})
+                if path == "/api/check":
+                    return self.send(200, store.get(cid).checks())
                 if path == "/api/preload":
                     clip = store.get(cid).clip
                     return self.send(200, {"done": clip.preloaded, "total": clip.preload_total})
@@ -687,6 +725,13 @@ def self_test(a):
         assert code == 200 and o["status"] == "open" and o["end_frame"] is None and o["waypoints"] == [[300, 710, 951]]
         code, r = call("/api/done?clip=V1", {"done": True})
         assert code == 400 and "not followed" in r["error"]
+        code, ck = call("/api/check?clip=V1")
+        assert ck["blocking"] and ck["n_open"] == 1, ck
+        code, d = call("/api/stay?clip=V1", {"start": P(300, 712, 953, "landed"), "end": P(320, 712, 953, "flew_off"), "flags": ["unsure"]})
+        code, ck = call("/api/check?clip=V1")
+        assert any("double mark" in w and f"#{o['stay_id']}/#{d['stay_id']}" in w for w in ck["warnings"]), ck
+        assert any("unsure" in w for w in ck["warnings"]) and any("last frame" in w for w in ck["warnings"]), ck
+        assert call("/api/delete?clip=V1", {"stay_id": d["stay_id"]})[0] == 200
         code, o2 = call("/api/stay?clip=V1", {"stay_id": o["stay_id"], "start": P(0, 700, 950, "clip_start"),
                                               "waypoints": [[300, 710, 951]], "end": P(600, 720, 952, "entered_hive")})
         assert o2["status"] == "done" and o2["stay_id"] == o["stay_id"] and o2["duration_s"] == f"{601 / clip.fps:.3f}"
@@ -732,7 +777,8 @@ def self_test(a):
             "stays_V1-blind_rec2123_seq063-065_pass2.csv", "stays_V1_rec2123_seq063-065.csv"]
         store2.close()
         print("ok  API: start page, clip list, frames, stays checked by protocol v1 (6 invalid refused), sequence "
-              "boundary, flags, waypoints, edit, delete, open stays (done refused while open), background preload, "
+              "boundary, flags, waypoints, edit, delete, open stays (done refused while open), quality checks (double marks, "
+              "unsure, not played to the end), background preload, "
               "clicking time + progress, done flag, blind pass locked until V1 "
               "is done and limited to seq 064 in its own file, test clips in test/, reload, locks released")
     finally:

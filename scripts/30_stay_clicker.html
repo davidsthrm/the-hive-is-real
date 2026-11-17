@@ -576,7 +576,14 @@ async function home() {
   const doneBtn = () => { $("bDone").textContent = S.done ? "Done ✓ (undo)" : "Mark clip done"; $("bDone").className = S.done ? "" : "primary"; };
   doneBtn();
   $("bDone").onclick = async () => {
-    if (!S.done && !confirm(`Mark ${S.id} as done? Only when every bee on the board has been followed to its end, over the whole clip.`)) return;
+    if (!S.done) {
+      let ck;
+      try { ck = await api("/api/check"); } catch (err) { toast(err.message, true); return; }
+      if (ck.blocking.length) { toast("Not done yet: " + ck.blocking.join(" · "), true); return; }
+      const msg = ck.warnings.length ? "Please check first:\n\n• " + ck.warnings.join("\n• ") + "\n\nMark done anyway?"
+                                     : `Mark ${S.id} as done? ${ck.n_stays} bees, no warnings.`;
+      if (!confirm(msg)) return;
+    }
     try { const r = await api("/api/done", { done: !S.done }); S.done = r.done; doneBtn(); toast(S.done ? `${S.id} marked done` : `${S.id} reopened`); }
     catch (err) { toast(err.message, true); }
   };

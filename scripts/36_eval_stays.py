@@ -13,7 +13,8 @@ What is measured (docs/evaluation_plan.md Level 3; positive class = lingering, l
   point. Among gated pairs with temporal IoU >= --min-tiou (0.1), Hungarian matching maximises the total tIoU.
   Reported: matched share, share with tIoU >= 0.5, fragmentation = predicted stays overlapping (gate + tIoU > 0) one GT stay.
 - (a) Dwell time: predicted - true duration on matched GT stays that are fully observed (start and end not censored):
-  median, p10/p90 of the absolute and relative error (percentiles, S.40-41).
+  median, p10/p90 of the absolute and relative error (percentiles, S.40-41); MAE and bias (mean signed error) as
+  supplementary numbers. Only GT rows with status done count; open marks (end not clicked yet) are skipped and counted.
 - (b) Lingering at tau (provisional until Phase 5): GT lingering = duration > tau; a censored GT stay shorter than tau is
   undecidable, excluded and counted. Predicted lingering = predicted duration > tau. TP = matched pair both lingering;
   FN = GT lingering without a lingering match; FP = predicted lingering without a lingering GT match. P, R, F1, plus AP
@@ -56,9 +57,12 @@ a = ap.parse_args()
 
 # ---------------------------------------------------------------- reading
 def read_gt(path):
+    """Followed stays only: rows with status `open` (marked, end not clicked yet; stay protocol v1) are not scored."""
     out = []
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
+            if r.get("status", "done") == "open":
+                continue
             wps = [tuple(int(v) for v in w.split(":")) for w in r["waypoints"].split(";") if w]
             pts = [(int(r["start_frame"]), float(r["start_x"]), float(r["start_y"]))] + wps + \
                   [(int(r["end_frame"]), float(r["end_x"]), float(r["end_y"]))]
@@ -208,6 +212,9 @@ def score(gt, pred, tau, taus, gate, min_tiou, boot, seed):
                dwell_n=len(E), dwell_err_median=q(E[:, 0], 50), dwell_abs_err_median=q(np.abs(E[:, 0]), 50),
                dwell_abs_err_p90=q(np.abs(E[:, 0]), 90), dwell_rel_err_median=q(E[:, 1], 50),
                dwell_rel_err_p10=q(E[:, 1], 10), dwell_rel_err_p90=q(E[:, 1], 90),
+               dwell_mae=float(np.mean(np.abs(E[:, 0]))) if len(E) else float("nan"),       # supplementary: means move
+               dwell_bias=float(np.mean(E[:, 0])) if len(E) else float("nan"),              # with outliers (S.40-41)
+               gt_start_censored=sum(g["sc"] for g in gt), gt_end_censored=sum(g["ec"] for g in gt),
                tau=tau, **L, AP=AP, prevalence=prev, f1_over_tau={str(t): lingering(U, t)["F1"] for t in taus})
     rng = np.random.default_rng(seed)
     B = {k: [] for k in ("F1", "P", "R", "share_true", "share_pred", "dwell_abs_err_median")}
@@ -245,6 +252,8 @@ if a.self_test:
               "TP 2": r["tp"] == 2, "FN 0": r["fn"] == 0, "FP 1": r["fp"] == 1, "undecidable 1": r["undecidable"] == 1,
               "share_true 2/5": abs(r["share_true"] - 0.4) < 1e-9, "share_pred 3/6": abs(r["share_pred"] - 0.5) < 1e-9,
               "dwell n 3 (GT1-3)": r["dwell_n"] == 3, "GT4 has no overlap": r["gt_without_overlap"] == 1,
+              "dwell errors -1, 0, -11 s -> MAE 4, bias -4": abs(r["dwell_mae"] - 4) < 0.05 and abs(r["dwell_bias"] + 4) < 0.05,
+              "GT end-censored 1": r["gt_end_censored"] == 1,
               "gate rejects a far prediction": not gated(gt[0], P(9, 0, f(19), x=300), 40)}
     for k, ok in checks.items():
         print(("ok   " if ok else "FAIL ") + k)
@@ -268,6 +277,7 @@ if not gmeta.get("done"):
           "scores cover the part clicked so far only.")
 lo, hi = gmeta["window_frames"]
 gt_all = read_gt(gt_path)
+n_open = sum(1 for row in csv.DictReader(open(gt_path, newline="")) if row.get("status") == "open")
 gt = [g for g in gt_all if not g["wasp"]]
 pred = [p for p in read_pred(a.pred if a.pred.is_absolute() else ROOT / a.pred, a.d5) if p["e"] >= lo and p["s"] <= hi]
 if not gmeta.get("done"):                                 # only the part of the clip that was clicked
@@ -278,14 +288,17 @@ wasp_pred = {pairs[i][0] for i, g in enumerate(gt_all) if g["wasp"] and i in pai
 pred = [p for j, p in enumerate(pred) if j not in wasp_pred]
 r = score(gt, pred, a.tau, a.taus, a.gate, a.min_tiou, a.boot, a.seed)
 r.update(clip=a.clip, gt=str(gt_path.relative_to(ROOT)), pred=str(a.pred), wasps_removed=len(gt_all) - len(gt),
-         unsure=sum(g["unsure"] for g in gt), d5=a.d5, gate=a.gate, min_tiou=a.min_tiou, gt_done=bool(gmeta.get("done")))
+         unsure=sum(g["unsure"] for g in gt), gt_open_not_scored=n_open, d5=a.d5, gate=a.gate, min_tiou=a.min_tiou, gt_done=bool(gmeta.get("done")))
 ci = lambda k: f"[{r['ci95'][k][0]:.2f}, {r['ci95'][k][1]:.2f}]"
-print(f"{a.clip}: GT stays {r['n_gt']} (wasps removed {r['wasps_removed']}, unsure {r['unsure']}), predicted {r['n_pred']}")
+print(f"{a.clip}: GT stays {r['n_gt']} (wasps removed {r['wasps_removed']}, unsure {r['unsure']}, start-censored "
+      f"{r['gt_start_censored']}, end-censored {r['gt_end_censored']}; marked but not followed yet, not scored: {n_open}), "
+      f"predicted {r['n_pred']}")
 print(f"  matched {r['matched']} ({r['matched_tiou50']} with tIoU >= 0.5); GT stays without any overlapping prediction {r['gt_without_overlap']}; "
       f"fragmentation median {r['fragmentation_median']:.0f}, p90 {r['fragmentation_p90']:.0f}")
 print(f"  dwell error on {r['dwell_n']} fully observed stays: median {r['dwell_err_median']:+.2f} s, |err| median "
       f"{r['dwell_abs_err_median']:.2f} s {ci('dwell_abs_err_median')}, p90 {r['dwell_abs_err_p90']:.2f} s; relative median "
-      f"{r['dwell_rel_err_median']:+.0%} (p10 {r['dwell_rel_err_p10']:+.0%}, p90 {r['dwell_rel_err_p90']:+.0%})")
+      f"{r['dwell_rel_err_median']:+.0%} (p10 {r['dwell_rel_err_p10']:+.0%}, p90 {r['dwell_rel_err_p90']:+.0%}); "
+      f"MAE {r['dwell_mae']:.2f} s, bias (mean signed) {r['dwell_bias']:+.2f} s")
 print(f"  lingering at tau {a.tau:g} s (provisional): P {r['P']:.2f} {ci('P')}, R {r['R']:.2f} {ci('R')}, F1 {r['F1']:.2f} {ci('F1')}; "
       f"AP {r['AP']:.2f} (chance {r['prevalence']:.2f}); TP {r['tp']} FP {r['fp']} FN {r['fn']}, undecidable {r['undecidable']}")
 print(f"  share lingering: true {r['share_true']:.2f} {ci('share_true')} ({r['ling_true']}/{r['stays_true']}), predicted "
