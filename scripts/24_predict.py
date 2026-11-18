@@ -3,6 +3,9 @@
 Run:  python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0               val frames (default)
       python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0 --split train
       then:  python scripts/22_eval_masks.py --pred data/predictions/y26s_grey_n10_s0_val.json --compare data/predictions/baseline_val.json --log
+Box models (decision 71): python scripts/24_predict.py --run data/models/session4/y26s_box_l12_n40_s0   (detect model -> box rectangles)
+      fair reference:     python scripts/24_predict.py --run data/models/session2/y26s_l12_n40_s0 --as-boxes   (v1's own boxes)
+      both scored with:   python scripts/22_eval_masks.py --pred ... --gt v1.2_round12_img2_boxes
 Pre-labels (decision 56), train frames of one labelling round only:
       python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0 --prelabel 2
       python scripts/24_predict.py --run ... --prelabel 2 --labels-out <scratch folder>      dry run elsewhere
@@ -60,6 +63,8 @@ ap.add_argument("--check", type=float, default=0.50, help="pre-labels: confidenc
 ap.add_argument("--labels-out", type=Path, help="pre-labels: output folder (default data/labelling/round<N>)")
 ap.add_argument("--text", help="YOLOE zero-shot: set the model's only class by this text prompt (e.g. bee); --run then holds "
                                "weights/best.pt = the downloaded yoloe weights")
+ap.add_argument("--as-boxes", action="store_true", help="seg model scored as a box model: each detection becomes the filled "
+                "rectangle of the model's own box (output name gets _asbox); score with --gt v1.2_round12_img2_boxes")
 a = ap.parse_args()
 
 if a.split == "test" and not a.final_test:
@@ -69,7 +74,7 @@ weights, info_file = run / "weights/best.pt", run / "run_info.json"
 if not weights.exists():
     sys.exit(f"Stopped: {weights} not found")
 run_info = json.loads(info_file.read_text()) if info_file.exists() else {}
-name = a.name or run.name
+name = a.name or (run.name + ("_asbox" if a.as_boxes else ""))
 rel = lambda p: str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
 
 if a.prelabel is None:
@@ -122,9 +127,10 @@ def predict(im):
     if im["height"] is not None and (h, w) != (im["height"], im["width"]):
         sys.exit(f"Stopped: {png.name} is {(h, w)}, the split lists {(im['height'], im['width'])}")
     r = model.predict(str(png), **args)[0]
-    if r.masks is None and r.boxes is not None and len(r.boxes) and getattr(model, "task", "") == "detect":
-        # box-only model (box variant): each box becomes a filled rectangle, so mask IoU = box IoU; score it against
-        # the labels as boxes (scripts/22_eval_masks.py --gt v1.2_round12_img2_boxes)
+    if r.boxes is not None and len(r.boxes) and (a.as_boxes or (r.masks is None and getattr(model, "task", "") == "detect")):
+        # box-only model (box variant), or a seg model with --as-boxes (the fair reference for box models): each box
+        # becomes a filled rectangle, so mask IoU = box IoU; score it against the labels as boxes
+        # (scripts/22_eval_masks.py --gt v1.2_round12_img2_boxes)
         masks = np.zeros((len(r.boxes), h, w), bool)
         for k, (x0, y0, x1, y1) in enumerate(r.boxes.xyxy.cpu().numpy().round().astype(int)):
             masks[k, max(y0, 0):min(y1, h), max(x0, 0):min(x1, w)] = True

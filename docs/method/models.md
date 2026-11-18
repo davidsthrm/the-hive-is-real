@@ -25,7 +25,7 @@ All training ran on Kaggle (private notebook, Tesla T4, train + val data only, d
 | 1 | 10.–11.11. | `train_yolo26seg.ipynb` | 4: YOLO26s grey / crowd class × 2 seeds, 10 frames, labels v1.1 | 63 min | model **M1** for the round-2 pre-labels; grey vs. crowd class (decision 56) |
 | 2 | 16.11. | `train_yolo26seg.ipynb` | 6: YOLO26s, 10 / 20 / 40 frames × 2 seeds, labels v1.2 | 142 min | **learning curve** (does more labelling help?) → detector v1 |
 | 3 | 16.–17.11. | `compare_detectors.ipynb` groups A, B | 14: 7 variants × 2 seeds, 40 frames | 339 min | **comparison side track** (decision 64): architecture, size, crowd handling, augmentation |
-| 4 | from 17.11. | `external_pretrain.ipynb` groups C, D, one model per run (`ONLY`) | so far 3: C 26s (pretrain + 2 fine-tunes) | 73 min (C 26s: 30 + 21 + 21); rest est. C ≈ 3.7 h, D ≈ 6 h | **external data** (decisions 70–71); run step by step within the Kaggle quota (30 h / week) |
+| 4 | from 17.11. | `external_pretrain.ipynb` groups C, D, one model per run (`ONLY`) | 8: C 26s (pretrain + 2 fine-tunes), D 26s (pretrain + 2 fine-tunes + 2 box baselines) | 119 min (C 26s 73, D 26s 46); the rest (est. C ≈ 3.7 h, D ≈ 4.5 h) not run so far | **external data** (decisions 70–71); run step by step within the Kaggle quota (30 h / week) |
 
 Training time = the sum of `train_minutes` in the runs' `run_info.json` (session wall time is a bit longer: install, data copy).
 
@@ -44,10 +44,15 @@ Training time = the sum of `train_minutes` in the runs' `run_info.json` (session
 | YOLO26s no augmentation | fine-tuned | mosaic, flips, HSV, scale, translate off | 40 | 11.4 | 0.978 | 0.960 | 0.622 | does the small-data recipe help? | **worse outlines** (AP50:95 −0.02, both seeds): augmentation stays |
 | YOLO26s + v6 pretrain | fine-tuned | stage 1: 3 epochs on Sledevič v6 (SAM 2.1-b masks), then the v1 recipe | 40 (+ 6,644 external) | 11.4 | 0.982 | 0.961 | 0.648 | does public bee data help? (decision 70) | no difference beyond seed spread; costs 2.4× the training time (51 vs. 21 min) |
 | YOLO26s v6 only (stage 1) | trained on other data | 3 epochs on Sledevič v6, none of our labels | 0 (+ 6,644 external) | 11.4 | 0.911 | 0.878 | 0.564 | how far does public data alone get? | misses 16 % of our bees; below 10 own frames and below SAM 3 zero-shot |
+| YOLO26s box model (detect) | fine-tuned | box-only, our n40 as boxes; scored against the labels as boxes (box IoU) | 40 | 9.9 | 0.973 ¹ | 0.950 ¹ | 0.634 ¹ | can boxes replace masks? (decision 71) | finds bees as well as v1's own boxes (0.976 / 0.969 ¹), draws tighter boxes (+0.03) |
+| YOLO26s box + v6 pretrain | fine-tuned | stage 1 on the original v6 boxes, then the box model | 40 (+ 6,644 external) | 9.9 | 0.979 ¹ | 0.954 ¹ | 0.653 ¹ | external data without any model-made labels | no difference in finding bees; boxes +0.02 tighter, inside the seed spread |
+| YOLO26s box, v6 only (stage 1) | trained on other data | 3 epochs on the v6 boxes, none of our labels | 0 (+ 6,644 external) | 9.9 | 0.956 ¹ | 0.911 ¹ | 0.581 ¹ | public data alone, as boxes | below 10 own frames |
 | YOLOE-26s | zero-shot | text prompt "bee", no training | 0 | 15.3 | 0.225 | 0.404 | 0.139 | can an open-vocabulary YOLO skip labelling? | no: below the baseline |
 | SAM 3, 644 px | zero-shot | text prompt "bee", Ultralytics' default size | 0 | ~848 | 0.937 | 0.932 | 0.620 | can a foundation model skip labelling? | close, below v1 |
 | SAM 3, 1008 px (native) | zero-shot | text prompt "bee", native size | 0 | ~848 | 0.958 | 0.938 | **0.688** | same, at its native resolution | finds fewer bees than v1 (AP50 −0.025), **sharper outlines** (+0.040), 20× slower (1.6 s/frame) |
 | human re-label | reference | 2 val frames labelled twice, blind | – | – | – | 0.968 | – | annotator variability (S.206–212) | v1 is within ~0.01 F1 of it |
+
+¹ Box models: scored against our labels as boxes (`v1.2_round12_img2_boxes`, box IoU), so compare them only with v1's own boxes scored the same way (`24_predict.py --as-boxes`): AP50 0.976 / 0.969, F1 0.951 / 0.955, AP50:95 0.594 / 0.609 (seeds 0 / 1). Box IoU and mask IoU are different measures; the numbers are not comparable to the mask rows.
 
 Rule for every comparison: paired difference to v1 of the same seed on the same resampled frames; a difference counts only if its interval excludes 0 in both seeds and it is larger than v1's own seed spread (S.44). Per-run reports: `reports/models/<model>/eval/`; charts: `reports/phase4/comparison/`: `scoreboard_f1_val.png` and `labels_vs_ap50_val.png` (easy read, for the slides), `all_models_table_val.png` (every metric), `all_models_val.png` (intervals), `comparison_val.png` (paired differences to v1).
 
@@ -59,6 +64,7 @@ Rule for every comparison: paired difference to v1 of the same seed on the same 
 - **Group D (boxes):** the original v6 boxes, box-only detect models, each with its own baseline on our n40 as boxes. Valid for the pipeline because box centre and mask centroid differ by ≤ 5.6 px on all 3,877 hand-labelled bees and never change the on-board decision. No model-made labels at all.
 - **Models, in priority order** (T4 hours C / D, rescaled 18.11. with the measured C 26s run): YOLO26s **1.2 (measured)** / ~1.5 · YOLO26n ~0.9 / ~1.0 · YOLO26m ~1.5 / ~1.9 · YOLO11s ~0.7 / ~0.9 · YOLOv8s ~0.6 / ~0.7. Run order: C 26s → D 26s → C 26n → C 26m → D 26n → …; stop at the quota or the freeze (19.11.).
 - **Result C 26s (18.11.):** AP50 0.982 / 0.982, F1 0.960 / 0.963, AP50:95 0.653 / 0.643 (seeds 0 / 1); paired to v1: AP50 −0.002 [−0.006, +0.008] / +0.005 [−0.002, +0.015], AP50:95 +0.005 / +0.006, every interval includes 0 → no claim. Stage 1 alone (no labels of ours): AP50 0.911, F1 0.878. Reports `reports/models/yolo26/eval/external/`.
+- **Result D 26s (18.11.):** see the box rows in section 4 and `reports/models/yolo26/eval/boxes/`. Finding bees: no difference between v1's boxes, the box model and the box model with v6 (all AP50 intervals include 0). Only box tightness differs, which the pipeline does not use (centroid within 5.6 px of the mask centroid).
 - **Why these:** 26s = the product model; 26n / 26m = does model size matter once there is more data (small models often gain most; m was no better on 40 frames); 11s / 8s = does external data change the architecture ranking (YOLOv8 is what Sledevič used).
 
 ## 6. Considered, not run (and why)
