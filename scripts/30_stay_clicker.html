@@ -166,7 +166,7 @@ let returnFrame = 0;          // where marking continues after following
 let Z = 1, OX = 0, OY = 0;    // zoom (1-4) and top-left of the visible part, in strip pixels
 function colView() {
   const ys = S.roi.map((p) => p[1] - Y0), midY = (Math.min(...ys) + Math.max(...ys)) / 2;
-  Z = 2; OX = (col + 0.5) * colW - W / (2 * Z); OY = midY - H / (2 * Z); clampView();
+  Z = 2; OX = (COLX[col] + COLX[col + 1]) / 2 - W / (2 * Z); OY = midY - H / (2 * Z); clampView();
 }
 function clampView() { Z = Math.max(1, Math.min(4, Z)); OX = Math.max(0, Math.min(W - W / Z, OX)); OY = Math.max(0, Math.min(H - H / Z, OY)); }
 function zoomAt(px, py, f) { const z0 = Z; Z = Math.max(1, Math.min(4, Z * f)); OX = px - (px - OX) * z0 / Z; OY = py - (py - OY) * z0 / Z; clampView(); }
@@ -177,7 +177,7 @@ let ignoreClick = false;
 let showNums = false;         // N: numbers on all followed bees (otherwise only on hover / selection)
 let showPaths = false;        // T: recorded paths of all bees on the board
 let colMode = false, col = 0;   // column mode: search the board column by column (4 strips)
-const NCOL = 4, colW = 1080 / NCOL;
+let COLX = [0, 270, 405, 540, 675, 810, 1080], NCOL = 6;   // from the server (decision 80)
 let scannedCols = null;       // searched up to this frame, per column
 let scannedTo = 0;            // searched for new bees up to this frame: only playing or stepping while marking counts
 let mouse = null;
@@ -295,7 +295,7 @@ function draw() {
     else openDot(x, y - Y0, sel, s.stay_id);
   }
   if (colMode && mode === "mark") {
-    const x0 = col * colW - 12, x1 = (col + 1) * colW + 12;
+    const x0 = COLX[col] - 12, x1 = COLX[col + 1] + 12;
     ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.6)"; ctx.fillRect(0, 0, Math.max(0, x0), H); ctx.fillRect(x1, 0, W - x1, H);
     ctx.strokeStyle = css("--path"); ctx.lineWidth = 1.5 / Z; ctx.setLineDash([6 / Z, 6 / Z]);
     ctx.strokeRect(Math.max(0, x0), 0, Math.min(W, x1) - Math.max(0, x0), H); ctx.restore();
@@ -444,7 +444,7 @@ function renderTask() {
       else box("btns").append(btn(`Column ${col + 1} done → column ${nxt + 1} ▶`, "", () => goCol(nxt), "primary"));
     } else box("btns").append(btn(playing ? "Pause" : "Play ▶", "Space", togglePlay, "primary"));
     const r = box("row");
-    for (let c = 0; c < NCOL; c++) r.append(btn(`${c + 1}${colDone(c) ? " ✓" : ` · ${secs(scannedCols[c])} s`}`, "", () => goCol(c), c === col ? "on" : ""));
+    for (let c = 0; c < NCOL; c++) { const b = btn(`${c + 1}${colDone(c) ? " ✓" : ""}`, "", () => goCol(c), c === col ? "on" : ""); b.title = `${secs(scannedCols[c])} of ${total} s searched`; r.append(b); }
     box("btns").append(btn("Exit column mode", "", () => { colMode = false; Z = 1; OX = 0; OY = 0; renderTask(); draw(); }));
     return;
   }
@@ -755,6 +755,7 @@ async function home() {
     catch (err) { toast(err.message, true); }
   };
   scannedTo = S.scanned_frame ?? S.first;
+  if (S.col_x) { COLX = S.col_x; NCOL = COLX.length - 1; }
   scannedCols = S.scanned_cols || Array(NCOL).fill(S.first);
   g = S.first; prefetch(g, 60); renderTask(); draw(); pollPreload(); refreshLog();
   requestAnimationFrame(loop);

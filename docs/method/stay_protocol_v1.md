@@ -34,7 +34,7 @@ How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is cl
 ## Clips (`config/gt_clips_v2.json`, decision 78; v1 = decision 69, kept for lineage)
 | Clip | Role | Sequences | Scored | Light |
 |---|---|---|---|---|
-| V1 | val | 2123 seq 063–065 | 0–30 s (bees may be followed further; the scorer cuts at 30 s) | even |
+| V1 | val | 2123 seq 063–065 | 0–30 s: the tool ends there; *still there at the end* = still there at 30 s (decision 79) | even |
 | T1 | test | 2123 seq 070–071 | 60 s | even |
 | T3 | test | 2125 seq 007–008 | 60 s | other setup |
 | V1b | val, pass 2 (blind) | V1 seconds 0–10 | 10 s | even |
@@ -55,7 +55,7 @@ Start: `.venv/bin/python scripts/30_stay_clicker.py`. The start page lists every
 
 **Dot next to its bee:** a dot moves in a straight line between your clicks, so it can drift (curved walks, +5 s jumps, "still there at the end" without a click). In marking, **drag the dot onto the bee**: that adds a correction point for this frame (logged as an update).
 
-**Column mode (decision 78, recommended for step 3):** *Search column by column* splits the board into 4 columns; the current one is zoomed 2×, the rest dimmed. Play and watch only that column; a bee without a dot → click it (find its first frame as usual), the view returns to the column afterwards. Each column keeps its own search progress; *Column n done → next* moves on. The clip is searched when all 4 columns reach the end of the scored window.
+**Column mode (decision 78, recommended for step 3):** *Search column by column* splits the board into 6 columns (decision 80: the outer two 270 px wide, the crowded middle in four 135-px columns); the current one is zoomed 2×, the rest dimmed. Play and watch only that column; a bee without a dot → click it (find its first frame as usual), the view returns to the column afterwards. Each column keeps its own search progress; *Column n done → next* moves on. The clip is searched when all 6 columns reach the end of the scored window.
 
 **A bee that comes back out of a crowd:** if you click an unmarked bee within 3 s and ~60 px of where a bee ended *into a crowd* (or *lost*), the tool asks *"Is this #n again?"*. OK = the same bee (its end is removed, you follow it on as one stay); Cancel = a new bee (*came out of a crowd*). Only say OK if you are sure (protocol v1).
 

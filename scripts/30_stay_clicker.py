@@ -55,6 +55,15 @@ REGISTRY = ROOT / "config/gt_clips_v2.json"   # v1 (decision 69) superseded by v
 PAGE = Path(__file__).with_suffix(".html")
 PROTOCOL = "docs/stay_protocol_v1.md"
 SEQ_FRAMES = 1800
+COL_X = [0, 270, 405, 540, 675, 810, 1080]   # search columns (decision 80): outer 270 px, the crowded middle in 135-px halves
+
+
+def cols_of(meta, first):
+    """Search progress per column; a 4-column record (first layout) is mapped onto the 6 columns."""
+    old = meta.get("scanned_cols")
+    if old and len(old) == 4:
+        old = [old[0], old[1], old[1], old[2], old[2], old[3]]
+    return old if old and len(old) == len(COL_X) - 1 else [first] * (len(COL_X) - 1)
 
 START_TYPES = {"landed": "no", "from_hive": "no", "climbed_on_front": "no", "image_border": "image_border",
                "from_crowd": "crowd", "clip_start": "clip_start"}          # type -> start_censored
@@ -234,6 +243,8 @@ class StayLog:
         self.csv_path, self.meta_path, self.meta = csv_path, meta_path, meta
         self.clip, self.roi = clip, np.array(roi, dtype=np.float32)
         self.first, self.last = window
+        # the tool ends at the scored window (decision 79): "still there at the end" = still there at eval_end
+        self.eval_end = int(meta.get("eval_end_frame", self.last))
         self.stays = {}
         self.lock = threading.Lock()
         if csv_path.exists():
@@ -300,8 +311,10 @@ class StayLog:
         en = self._point("end", payload.get("end") or {}, END_TYPES)
         if en["end_frame"] < st["start_frame"]:
             raise StayError("end frame is before the start frame")
-        if (en["end_type"] == "clip_end") != (en["end_frame"] == self.last):
-            raise StayError("clip_end is the type of, and only of, a stay ending at the last frame of the window")
+        if en["end_type"] == "clip_end" and en["end_frame"] not in (self.eval_end, self.last):
+            raise StayError("clip_end is only for a bee still there at the end of the scored window")
+        if en["end_frame"] == self.last and en["end_type"] != "clip_end":
+            raise StayError("a stay ending at the last frame of the clip is clip_end")
         wps = sorted({int(w[0]): [int(w[0]), int(round(w[1])), int(round(w[2]))] for w in payload.get("waypoints") or []
                       if st["start_frame"] < int(w[0]) < en["end_frame"]}.values())
         return {**st, **en, "start_censored": START_TYPES[st["start_type"]], "end_censored": END_TYPES[en["end_type"]],
@@ -360,7 +373,7 @@ class StayLog:
     def scanned(self):
         """Searched for new bees up to here: whole-width playing, or the slowest of the 4 columns (column mode)."""
         cols = self.meta.get("scanned_cols")
-        return max(int(self.meta.get("scanned_frame", self.first)), min(cols) if cols else self.first)
+        return max(int(self.meta.get("scanned_frame", self.first)), min(cols_of(self.meta, self.first)) if cols else self.first)
 
     def heartbeat(self, seconds=0, frame=None, scanned=None, scanned_cols=None):
         with self.lock:
@@ -369,8 +382,8 @@ class StayLog:
                 self.meta["furthest_frame"] = max(int(self.meta["furthest_frame"]), int(frame))
             if scanned is not None and self.first <= int(scanned) <= self.last:
                 self.meta["scanned_frame"] = max(int(self.meta["scanned_frame"]), int(scanned))
-            if scanned_cols and len(scanned_cols) == 4:
-                old = self.meta.get("scanned_cols") or [self.first] * 4
+            if scanned_cols and len(scanned_cols) == len(COL_X) - 1:
+                old = cols_of(self.meta, self.first)
                 self.meta["scanned_cols"] = [max(int(o), min(max(int(n), self.first), self.last)) for o, n in zip(old, scanned_cols)]
             self.save_meta()
 
@@ -482,7 +495,7 @@ class Store:
             ok, why = self.available(c)
             n = (c["eval_end"] - c["window"][0] + 1)          # the scored part
             cols = meta.get("scanned_cols")
-            sc = max(meta.get("scanned_frame", c["window"][0]), min(cols) if cols else c["window"][0])
+            sc = max(meta.get("scanned_frame", c["window"][0]), min(cols_of(meta, c["window"][0])) if cols else c["window"][0])
             out.append({"id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"], "light": c["light"],
                         "pass": c["pass"], "why": c["why"], "seconds": round(n / 59.94, 1),
                         "window_seqs": c.get("window_seqs"), "available": ok, "locked_why": why,
@@ -587,9 +600,10 @@ def make_handler(store):
                     c = store.clips[cid]
                     return self.send(200, {
                         "id": cid, "clip": log.meta["clip"], "role": c["role"], "light": c["light"], "pass": c["pass"],
-                        "fps": log.clip.fps, "first": log.first, "last": log.last, "crop": log.clip.crop, "width": 1080,
+                        "fps": log.clip.fps, "first": log.first, "last": log.eval_end, "window_last": log.last, "crop": log.clip.crop, "width": 1080,
                         "roi": log.roi.tolist(), "seqs": log.clip.seqs, "rec": log.clip.rec, "done": log.meta["done"],
-                        "scanned_frame": log.meta["scanned_frame"], "scanned_cols": log.meta.get("scanned_cols"),
+                        "scanned_frame": log.meta["scanned_frame"], "col_x": COL_X,
+                        "scanned_cols": cols_of(log.meta, log.first) if log.meta.get("scanned_cols") else None,
                         "eval_end": c["eval_end"],
                         "active_s": round(sum(x.get("active_s", 0) for x in log.meta["sessions"])),
                         "start_types": list(START_TYPES), "end_types": list(END_TYPES),
@@ -756,12 +770,16 @@ def self_test(a):
         code, lst = call("/api/clips")
         assert lst["tool"] == "stay_clicker" and [c["id"] for c in lst["clips"]] == list(clips)
         code, st = call("/api/state?clip=V1")
-        assert code == 200 and st["last"] == clip.n - 1 and st["stays"] == [] and st["role"] == "val"
+        assert code == 200 and st["last"] == 1797 and st["window_last"] == clip.n - 1 and st["stays"] == [] and st["role"] == "val"
         code, jpg = call("/frame/V1/3600")
         dec = cv2.imdecode(np.frombuffer(jpg, np.uint8), cv2.IMREAD_COLOR)
         assert dec.shape == clip.get(3600).shape and np.abs(dec.astype(int) - clip.get(3600)).mean() < 3
         assert call(f"/frame/V1/{clip.n}")[0] == 404 and call("/api/state?clip=X9")[0] == 400
         P = lambda f, x, y, t: {"frame": f, "x": x, "y": y, "type": t}
+        code, s4 = call("/api/stay?clip=V1", {"start": P(1700, 600, 950, "landed"), "end": P(1797, 600, 950, "clip_end")})
+        assert code == 200 and s4["end_censored"] == "yes"     # still there at the end of the scored 30 s (decision 79)
+        assert call("/api/stay?clip=V1", {"start": P(1700, 600, 950, "landed"), "end": P(1750, 600, 950, "clip_end")})[0] == 400
+        assert call("/api/delete?clip=V1", {"stay_id": s4["stay_id"]})[0] == 200
         code, s1 = call("/api/stay?clip=V1", {"start": P(0, 500, 900, "clip_start"), "end": P(119, 520, 905, "into_crowd"),
                                               "waypoints": [[60, 510, 902], [500, 1, 1]], "flags": ["unsure", "bogus"]})
         assert code == 200 and s1["stay_id"] == 1 and s1["end_censored"] == "yes" and s1["start_censored"] == "clip_start"
@@ -796,7 +814,7 @@ def self_test(a):
         assert call("/api/delete?clip=V1", {"stay_id": d["stay_id"]})[0] == 200
         code, lg = call("/api/log?clip=V1")
         acts = [e["action"] for e in lg]
-        assert acts == ["mark", "mark", "fix_end", "delete", "mark", "mark", "delete"], acts
+        assert acts == ["mark", "delete", "mark", "mark", "fix_end", "delete", "mark", "mark", "delete"], acts
         code, o2 = call("/api/stay?clip=V1", {"stay_id": o["stay_id"], "start": P(0, 700, 950, "clip_start"),
                                               "waypoints": [[300, 710, 951]], "end": P(600, 720, 952, "entered_hive")})
         assert o2["status"] == "done" and o2["stay_id"] == o["stay_id"] and o2["duration_s"] == f"{601 / clip.fps:.3f}"
