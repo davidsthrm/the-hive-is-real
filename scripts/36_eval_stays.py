@@ -39,7 +39,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FPS = 59.94
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--clip", help="clip id from config/gt_clips_v1.json (V1, V2, V1-blind)")
+ap.add_argument("--clip", help="clip id from the clip registry (v2: V1, T1, T3, V1b)")
+ap.add_argument("--registry", type=Path, default=ROOT / "config/gt_clips_v2.json", help="clip registry (default config/gt_clips_v2.json)")
+ap.add_argument("--zone-px", type=float, default=40, help="width of the slit, front-edge and side bands for the zone diagnosis (default 40)")
 ap.add_argument("--pred", type=Path, help="predicted stays CSV (scripts/33_stays.py), or a second GT CSV (human ceiling)")
 ap.add_argument("--tau", type=float, default=10.0, help="lingering threshold in s (provisional, default 10; fitted in Phase 5)")
 ap.add_argument("--taus", type=float, nargs="*", default=[2, 5, 10, 20, 30], help="tau range for the F1 sensitivity")
@@ -127,6 +129,75 @@ def match(gt, pred, gate, min_tiou):
         r, c = linear_sum_assignment(-T)
         pairs = {i: (j, T[i, j]) for i, j in zip(r, c) if T[i, j] > 0}
     return pairs, frag
+
+
+def cut(stays, hi, is_gt):
+    """Scored window (decision 78): stays starting after `hi` are dropped (no new bees were searched there); stays still
+    running at `hi` end there and count as right-censored. A prediction's position at `hi` is interpolated between its
+    start and end point; a GT stay keeps its clicked path (positions are looked up inside [s, e])."""
+    out = []
+    for x in stays:
+        if x["s"] > hi:
+            continue
+        if x["e"] > hi:
+            x = dict(x)
+            if not is_gt:
+                u = (hi - x["s"]) / max(x["e"] - x["s"], 1)
+                x["pe"] = (x["ps"][0] + u * (x["pe"][0] - x["ps"][0]), x["ps"][1] + u * (x["pe"][1] - x["ps"][1]))
+            x["e"], x["ec"], x["end_type"] = hi, True, "window_end"
+        out.append(x)
+    return out
+
+
+def coverage(gt, pred, pairs):
+    """Tracking on the stay interval (MT/PT/ML after Li et al. 2009 / MOT16; used with sparse GT by Rodriguez et al. 2021):
+    share of the GT interval covered by its matched prediction; start/end error in s where the GT end is observed."""
+    cov, es, ee = [], [], []
+    for i, g in enumerate(gt):
+        if i not in pairs:
+            cov.append(0.0); continue
+        p = pred[pairs[i][0]]
+        cov.append(max(0, min(g["e"], p["e"]) - max(g["s"], p["s"]) + 1) / (g["e"] - g["s"] + 1))
+        if not g["sc"]:
+            es.append((p["s"] - g["s"]) / FPS)
+        if not g["ec"]:
+            ee.append((p["e"] - g["e"]) / FPS)
+    cov, es, ee = np.array(cov), np.array(es), np.array(ee)
+    q = lambda x, k: float(np.percentile(np.abs(x), k)) if len(x) else float("nan")
+    return dict(mostly_tracked=float((cov >= 0.8).mean()) if len(cov) else float("nan"),
+                mostly_lost=float((cov < 0.2).mean()) if len(cov) else float("nan"),
+                start_err_n=len(es), start_abs_err_median=q(es, 50), start_abs_err_p90=q(es, 90),
+                end_err_n=len(ee), end_abs_err_median=q(ee, 50), end_abs_err_p90=q(ee, 90))
+
+
+def zone(x, y, roi, px):
+    """Where on the board a GT stay ended: slit band (top edge), front edge (bottom edge), image side, open board."""
+    top, bottom = min(p[1] for p in roi), max(p[1] for p in roi)
+    if y - top < px:
+        return "slit band"
+    if bottom - y < px:
+        return "front edge"
+    if x < px or x > 1080 - px:
+        return "image side"
+    return "open board"
+
+
+def zones(gt, pred, pairs, roi, px):
+    """Diagnosis (decision 78): for GT stays by end zone, how many the tracker found and how well (no tuning target)."""
+    out = {}
+    for i, g in enumerate(gt):
+        if g["end_type"] == "window_end":
+            continue
+        z = zone(*g["path"][-1][1:], roi, px)
+        d = out.setdefault(z, dict(n=0, matched=0, matched_tiou50=0, err=[]))
+        d["n"] += 1
+        if i in pairs:
+            d["matched"] += 1
+            d["matched_tiou50"] += pairs[i][1] >= 0.5
+            if not (g["sc"] or g["ec"]):
+                d["err"].append(abs(dur(pred[pairs[i][0]]) - dur(g)))
+    return {z: dict(n=d["n"], matched=d["matched"], matched_tiou50=d["matched_tiou50"], dwell_n=len(d["err"]),
+                    dwell_abs_err_median=float(np.median(d["err"])) if d["err"] else float("nan")) for z, d in out.items()}
 
 
 # ---------------------------------------------------------------- metrics
@@ -254,7 +325,14 @@ if a.self_test:
               "dwell n 3 (GT1-3)": r["dwell_n"] == 3, "GT4 has no overlap": r["gt_without_overlap"] == 1,
               "dwell errors -1, 0, -11 s -> MAE 4, bias -4": abs(r["dwell_mae"] - 4) < 0.05 and abs(r["dwell_bias"] + 4) < 0.05,
               "GT end-censored 1": r["gt_end_censored"] == 1,
-              "gate rejects a far prediction": not gated(gt[0], P(9, 0, f(19), x=300), 40)}
+              "gate rejects a far prediction": not gated(gt[0], P(9, 0, f(19), x=300), 40),
+              "window cut: start after -> dropped, running -> censored at the cut": [
+                  (x["e"], x["ec"]) for x in cut([G(1, 0, f(20)), G(2, f(5), f(6)), G(3, f(12), f(14))], f(10), True)]
+                  == [(f(10), True), (f(6), False)],
+              "coverage: GT1 95 %, GT2 100 %, GT3 63 %, GT4 unmatched, GT5 100 % -> mostly tracked 3 of 5":
+                  abs(coverage(gt, pred, match(gt, pred, 40, 0.1)[0])["mostly_tracked"] - 3 / 5) < 1e-9,
+              "window cut moves the predicted end point along the line": cut([dict(P(1, 0, 100), ps=(0, 0), pe=(100, 0))], 50,
+                                                                              False)[0]["pe"] == (50.0, 0.0)}
     for k, ok in checks.items():
         print(("ok   " if ok else "FAIL ") + k)
     sys.exit(0 if all(checks.values()) else 1)
@@ -262,7 +340,7 @@ if a.self_test:
 # ---------------------------------------------------------------- run
 if not (a.clip and a.pred):
     sys.exit("Stopped: give --clip and --pred (or --self-test)")
-clips = {c["id"]: c for c in json.loads((ROOT / "config/gt_clips_v1.json").read_text())["clips"]}
+clips = {c["id"]: c for c in json.loads(a.registry.read_text())["clips"]}
 c = clips[a.clip]
 if c["role"] == "test" and not a.final_test:
     sys.exit("Stopped: test stay answers are read only at the one-time test (decision 69)")
@@ -276,10 +354,14 @@ if not gmeta.get("done"):
     print(f"Note: {c['id']} is not marked done yet ({gmeta.get('n_stays')} stays, furthest frame {gmeta.get('furthest_frame')}); "
           "scores cover the part clicked so far only.")
 lo, hi = gmeta["window_frames"]
-gt_all = read_gt(gt_path)
+if "window_s" in c:                                       # scored part from the registry (decision 78), not from the
+    lo, hi = int(round(c["window_s"][0] * FPS)), int(round(c["window_s"][1] * FPS)) - 1   # clicker's meta file
+if "eval_until_s" in c:
+    hi = min(hi, lo + int(round(c["eval_until_s"] * FPS)) - 1)
+gt_all = cut(read_gt(gt_path), hi, True)
 n_open = sum(1 for row in csv.DictReader(open(gt_path, newline="")) if row.get("status") == "open")
 gt = [g for g in gt_all if not g["wasp"]]
-pred = [p for p in read_pred(a.pred if a.pred.is_absolute() else ROOT / a.pred, a.d5) if p["e"] >= lo and p["s"] <= hi]
+pred = cut([p for p in read_pred(a.pred if a.pred.is_absolute() else ROOT / a.pred, a.d5) if p["e"] >= lo and p["s"] <= hi], hi, False)
 if not gmeta.get("done"):                                 # only the part of the clip that was clicked
     ff = gmeta.get("furthest_frame", hi)
     pred = [p for p in pred if p["s"] <= ff]
@@ -287,6 +369,11 @@ pairs, _ = match(gt_all, pred, a.gate, a.min_tiou)        # predictions matched 
 wasp_pred = {pairs[i][0] for i, g in enumerate(gt_all) if g["wasp"] and i in pairs}
 pred = [p for j, p in enumerate(pred) if j not in wasp_pred]
 r = score(gt, pred, a.tau, a.taus, a.gate, a.min_tiou, a.boot, a.seed)
+roi = json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(c["rec"])]["polygon"]
+pairs_r = match(gt, pred, a.gate, a.min_tiou)[0]
+r["zones"] = zones(gt, pred, pairs_r, roi, a.zone_px)
+r.update(coverage(gt, pred, pairs_r))
+r["scored_frames"] = [lo, hi]
 r.update(clip=a.clip, gt=str(gt_path.relative_to(ROOT)), pred=str(a.pred), wasps_removed=len(gt_all) - len(gt),
          unsure=sum(g["unsure"] for g in gt), gt_open_not_scored=n_open, d5=a.d5, gate=a.gate, min_tiou=a.min_tiou, gt_done=bool(gmeta.get("done")))
 ci = lambda k: f"[{r['ci95'][k][0]:.2f}, {r['ci95'][k][1]:.2f}]"
@@ -303,6 +390,15 @@ print(f"  lingering at tau {a.tau:g} s (provisional): P {r['P']:.2f} {ci('P')}, 
       f"AP {r['AP']:.2f} (chance {r['prevalence']:.2f}); TP {r['tp']} FP {r['fp']} FN {r['fn']}, undecidable {r['undecidable']}")
 print(f"  share lingering: true {r['share_true']:.2f} {ci('share_true')} ({r['ling_true']}/{r['stays_true']}), predicted "
       f"{r['share_pred']:.2f} {ci('share_pred')} ({r['ling_pred']}/{r['stays_pred']}); difference {r['share_diff']:+.2f} {ci('share_diff')}")
+print(f"  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) {r['mostly_tracked']:.0%}, "
+      f"mostly lost (< 20 %) {r['mostly_lost']:.0%}; |start err| median {r['start_abs_err_median']:.2f} s (p90 "
+      f"{r['start_abs_err_p90']:.2f}, n {r['start_err_n']}), |end err| median {r['end_abs_err_median']:.2f} s (p90 "
+      f"{r['end_abs_err_p90']:.2f}, n {r['end_err_n']})")
+print(f"  scored frames {r['scored_frames'][0]}-{r['scored_frames'][1]} ({(r['scored_frames'][1] - r['scored_frames'][0] + 1) / FPS:.0f} s); "
+      f"where GT stays ended (zone diagnosis, +-{a.zone_px:g} px bands):")
+for z, d in sorted(r["zones"].items(), key=lambda kv: -kv[1]["n"]):
+    print(f"    {z:11s} n {d['n']:3d}, found {d['matched']:3d} ({d['matched'] / max(d['n'], 1):.0%}), tIoU>=0.5 {d['matched_tiou50']:3d}, "
+          f"|dwell err| median {d['dwell_abs_err_median']:.1f} s on {d['dwell_n']} fully observed")
 print("  F1 over tau: " + ", ".join(f"{t} s {v:.2f}" for t, v in r["f1_over_tau"].items()))
 if a.out:
     out = a.out if a.out.is_absolute() else ROOT / a.out

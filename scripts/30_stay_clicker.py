@@ -1,13 +1,13 @@
 """Phase 4: click the stay ground truth of the GT clips, one bee at a time (local web app in your browser).
 
-Run:  .venv/bin/python scripts/30_stay_clicker.py                 start page: every clip of config/gt_clips_v1.json + progress
+Run:  .venv/bin/python scripts/30_stay_clicker.py                 start page: every clip of config/gt_clips_v2.json + progress
       .venv/bin/python scripts/30_stay_clicker.py --clip V1       open one clip directly
       .venv/bin/python scripts/30_stay_clicker.py --self-test     frame exactness + API checks in a temp folder, no browser
       Opens the page on the first free port from 8765 (other local programs are skipped; the terminal prints the URL).
       Stop with Ctrl+C: every bee is saved the moment it is finished. One clicker at a time (a second start is refused,
       and a lock file next to each open CSV guards it).
 How to click: docs/stay_protocol_v1.md (the sidebar also says what to do next).
-Input:  config/gt_clips_v1.json (which clips, decision 69), splits/split_v1.json (checked: val clips lie in val blocks,
+Input:  config/gt_clips_v2.json (which clips, decisions 69, 78; v1 kept for lineage), splits/split_v1.json (checked: val clips lie in val blocks,
         test clips in test blocks or rec 2125), data/raw/videos/rec<REC>_seq<IDX>.mp4 (consecutive sequences of ONE
         recording = one timeline), config/roi.json (ROI v1, drawn for orientation), scripts/30_stay_clicker.html (the page).
 Output: val clips:  data/ground_truth/stays_<id>_rec<REC>_seq<A>-<B>[_pass2].csv (+ .meta.json, + .log.jsonl = append-only
@@ -30,7 +30,8 @@ Why this way:
   clip in a test block impossible.
 - The server, not the page, checks every stay against protocol v1 and derives censoring and duration:
   clip_start only at the first frame of the window, clip_end only at the last. Duration = (end - start + 1) / fps.
-- The blind second pass (V1-blind) loads only its own file and opens only after V1 is marked done (S.206-212).
+- The blind second pass (V1b, 10 s of V1) loads only its own file and opens only after V1 is marked done (S.206-212).
+- config/gt_clips_v2.json (decision 78): V1 scored on 0-30 s (eval_until_s), test clips 60 s; v1 stays for lineage.
 """
 import argparse
 import csv
@@ -50,7 +51,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 VIDEOS = ROOT / "data/raw/videos"
 OUT_DIR = ROOT / "data/ground_truth"
-REGISTRY = ROOT / "config/gt_clips_v1.json"
+REGISTRY = ROOT / "config/gt_clips_v2.json"   # v1 (decision 69) superseded by v2 (decision 78)
 PAGE = Path(__file__).with_suffix(".html")
 PROTOCOL = "docs/stay_protocol_v1.md"
 SEQ_FRAMES = 1800
@@ -70,7 +71,7 @@ def parse_args(argv=None):
     ap.add_argument("--clip", help="open this clip id directly (default: the start page)")
     ap.add_argument("--port", type=int, default=8765, help="first port to try (default 8765)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
-    ap.add_argument("--registry", type=Path, default=REGISTRY, help="clip registry (default config/gt_clips_v1.json)")
+    ap.add_argument("--registry", type=Path, default=REGISTRY, help="clip registry (default config/gt_clips_v2.json)")
     ap.add_argument("--out", type=Path, default=OUT_DIR, help="output folder (default data/ground_truth)")
     ap.add_argument("--self-test", action="store_true", help="check frame access and the API in a temp folder")
     return ap.parse_args(argv)
@@ -106,6 +107,11 @@ def load_registry(path, split_path=ROOT / "splits/split_v1.json"):
         c = dict(c, **{"pass": c.get("pass", 1)})
         ws = c.get("window_seqs", seqs)
         c["window"] = [(ws[0] - seqs[0]) * SEQ_FRAMES, (ws[-1] - seqs[0] + 1) * SEQ_FRAMES - 1]
+        if "window_s" in c:                    # a part of the clip in seconds (v2: the 10-s blind window)
+            c["window"] = [int(round(c["window_s"][0] * 59.94)), int(round(c["window_s"][1] * 59.94)) - 1]
+        # only the first eval_until_s seconds are scored (v2: V1 0-30 s); the window itself may be clicked further
+        c["eval_end"] = (min(c["window"][1], c["window"][0] + int(round(c["eval_until_s"] * 59.94)) - 1)
+                         if "eval_until_s" in c else c["window"][1])
         c["name"] = f"{c['id']}_rec{c['rec']}_seq{seqs[0]:03d}-{seqs[-1]:03d}" + ("_pass2" if c["pass"] == 2 else "")
         clips[c["id"]] = c
     return reg, clips
@@ -313,7 +319,8 @@ class StayLog:
                 raise StayError(f"stay {sid} does not exist")
             else:
                 old = self.stays[int(sid)]
-                action = ("end" if old["status"] == "open" and row["status"] == "done" else
+                action = ("resume" if old["status"] == "done" and row["status"] == "open" else
+                          "end" if old["status"] == "open" and row["status"] == "done" else
                           "fix_end" if row["status"] == "done" and (old["end_frame"], old["end_type"]) != (row["end_frame"], row["end_type"])
                           else "update")
             row["stay_id"] = int(sid)
@@ -350,13 +357,21 @@ class StayLog:
             return []
         return [json.loads(l) for l in self.log_path.read_text().splitlines()[-n:] if l.strip()]
 
-    def heartbeat(self, seconds=0, frame=None, scanned=None):
+    def scanned(self):
+        """Searched for new bees up to here: whole-width playing, or the slowest of the 4 columns (column mode)."""
+        cols = self.meta.get("scanned_cols")
+        return max(int(self.meta.get("scanned_frame", self.first)), min(cols) if cols else self.first)
+
+    def heartbeat(self, seconds=0, frame=None, scanned=None, scanned_cols=None):
         with self.lock:
             self.meta["sessions"][-1]["active_s"] += max(0.0, min(float(seconds), 120.0))
             if frame is not None and self.first <= int(frame) <= self.last:
                 self.meta["furthest_frame"] = max(int(self.meta["furthest_frame"]), int(frame))
             if scanned is not None and self.first <= int(scanned) <= self.last:
                 self.meta["scanned_frame"] = max(int(self.meta["scanned_frame"]), int(scanned))
+            if scanned_cols and len(scanned_cols) == 4:
+                old = self.meta.get("scanned_cols") or [self.first] * 4
+                self.meta["scanned_cols"] = [max(int(o), min(max(int(n), self.first), self.last)) for o, n in zip(old, scanned_cols)]
             self.save_meta()
 
     def checks(self, near_px=8):
@@ -391,9 +406,10 @@ class StayLog:
         uns = [s["stay_id"] for s in stays if "unsure" in s["flags"]]
         if uns:
             warnings.append(f"{len(uns)} bee(s) flagged unsure (scored separately): #" + ", #".join(map(str, uns[:12])))
-        if int(self.meta.get("scanned_frame", self.first)) < self.last - 1:
-            warnings.append(f"new bees were searched only up to {(int(self.meta.get('scanned_frame', self.first)) - self.first) / self.clip.fps:.0f} s "
-                            f"of {(self.last - self.first + 1) / self.clip.fps:.0f} s (play on while marking, then the check pass)")
+        end = int(self.meta.get("eval_end_frame", self.last))
+        if self.scanned() < end - 1:
+            warnings.append(f"new bees were searched only up to {(self.scanned() - self.first) / self.clip.fps:.0f} s "
+                            f"of {(end - self.first + 1) / self.clip.fps:.0f} s (play on while marking, then the check pass)")
         return {"blocking": blocking, "warnings": warnings, "n_stays": len(stays), "n_open": len(n_open)}
 
     def set_done(self, done):
@@ -464,15 +480,18 @@ class Store:
             csv_path, meta_path = self.paths(c)
             meta = read_meta(meta_path) or {}
             ok, why = self.available(c)
-            n = (c["window"][1] - c["window"][0] + 1)
+            n = (c["eval_end"] - c["window"][0] + 1)          # the scored part
+            cols = meta.get("scanned_cols")
+            sc = max(meta.get("scanned_frame", c["window"][0]), min(cols) if cols else c["window"][0])
             out.append({"id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"], "light": c["light"],
                         "pass": c["pass"], "why": c["why"], "seconds": round(n / 59.94, 1),
                         "window_seqs": c.get("window_seqs"), "available": ok, "locked_why": why,
                         "n_stays": meta.get("n_stays", 0), "n_open": meta.get("n_open", 0), "done": meta.get("done", False),
                         "active_min": round(sum(s.get("active_s", 0) for s in meta.get("sessions", [])) / 60),
-                        "progress": round((meta.get("furthest_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1), 3),
-                        "scanned": round((meta.get("scanned_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1), 3),
-                        "scanned_s": round((meta.get("scanned_frame", c["window"][0]) - c["window"][0]) / 59.94, 1),
+                        "progress": round(min(1.0, (meta.get("furthest_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1)), 3),
+                        "scanned": round(min(1.0, (sc - c["window"][0]) / max(n - 1, 1)), 3),
+                        "scanned_s": round(min(n, sc - c["window"][0]) / 59.94, 1),
+                        "eval_until_s": c.get("eval_until_s"),
                         "active_s": round(sum(s.get("active_s", 0) for s in meta.get("sessions", []))),
                         "file": str(csv_path.relative_to(self.out.parent)) if csv_path.is_relative_to(self.out.parent) else str(csv_path)})
         return out
@@ -492,8 +511,8 @@ class Store:
                 crop = [max(min(ys) - 180, 0), min(max(ys) + 180, 1920)]
                 clip = Clip(c["rec"], c["seqs"], crop)
                 meta = {"clip": c["name"], "clip_id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"],
-                        "light": c["light"], "pass": c["pass"], "window_frames": c["window"], "fps": clip.fps,
-                        "frames_per_seq": SEQ_FRAMES, "registry": "config/gt_clips_v1.json", "protocol": PROTOCOL,
+                        "light": c["light"], "pass": c["pass"], "window_frames": c["window"], "eval_end_frame": c["eval_end"], "fps": clip.fps,
+                        "frames_per_seq": SEQ_FRAMES, "registry": "config/gt_clips_v2.json", "protocol": PROTOCOL,
                         "roi": "config/roi.json v1", "tool": "scripts/30_stay_clicker.py", "git_commit": git_commit(),
                         "opencv": cv2.__version__, "coordinates": "full-resolution pixels of the portrait frame (as roi.json)",
                         "duration": "(end_frame - start_frame + 1) / fps; frames are clip frames (0 = first frame of the first seq)",
@@ -570,7 +589,8 @@ def make_handler(store):
                         "id": cid, "clip": log.meta["clip"], "role": c["role"], "light": c["light"], "pass": c["pass"],
                         "fps": log.clip.fps, "first": log.first, "last": log.last, "crop": log.clip.crop, "width": 1080,
                         "roi": log.roi.tolist(), "seqs": log.clip.seqs, "rec": log.clip.rec, "done": log.meta["done"],
-                        "scanned_frame": log.meta["scanned_frame"],
+                        "scanned_frame": log.meta["scanned_frame"], "scanned_cols": log.meta.get("scanned_cols"),
+                        "eval_end": c["eval_end"],
                         "active_s": round(sum(x.get("active_s", 0) for x in log.meta["sessions"])),
                         "start_types": list(START_TYPES), "end_types": list(END_TYPES),
                         "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]),
@@ -606,7 +626,7 @@ def make_handler(store):
                     log.delete(body["stay_id"])
                     return self.send(200, {"ok": True})
                 if path == "/api/time":
-                    log.heartbeat(body.get("seconds", 0), body.get("frame"), body.get("scanned"))
+                    log.heartbeat(body.get("seconds", 0), body.get("frame"), body.get("scanned"), body.get("scanned_cols"))
                     return self.send(200, {"ok": True})
                 if path == "/api/done":
                     log.set_done(body.get("done", True))
@@ -687,7 +707,7 @@ def self_test(a):
     tmp = Path(tempfile.mkdtemp(prefix="stayclick_"))
     try:
         reg, clips = load_registry(a.registry)
-        assert [c["id"] for c in clips.values()][:2] == ["V1", "V2"] and clips["V1-blind"]["window"] == [1800, 3599]
+        assert list(clips) == ["V1", "T1", "T3", "V1b"] and clips["V1b"]["window"] == [0, 598] and clips["V1"]["eval_end"] == 1797
         # registry guard: a val clip in a test block, or across a gap, is refused
         bad = dict(reg, clips=[dict(reg["clips"][0], seqs=[70, 71])])
         (tmp / "bad.json").write_text(json.dumps(bad))
@@ -792,23 +812,23 @@ def self_test(a):
             data = clip.jpg[k]
         assert np.abs(cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR).astype(int) - clip.get(k)).mean() < 3
         # blind pass: locked until V1 is done, then its own file, window = seq 064 only
-        code, r = call("/api/state?clip=V1-blind")
+        code, r = call("/api/state?clip=V1b")
         assert code == 403 and "after V1" in r["error"]
         assert call("/api/done?clip=V1", {"done": True})[1]["done"] is True
-        code, sb = call("/api/state?clip=V1-blind")
-        assert code == 200 and (sb["first"], sb["last"], sb["stays"], sb["pass"]) == (1800, 3599, [], 2)
-        code, r = call("/api/stay?clip=V1-blind", {"start": P(0, 500, 900, "clip_start"), "end": P(50, 1, 900, "flew_off")})
+        code, sb = call("/api/state?clip=V1b")
+        assert code == 200 and (sb["first"], sb["last"], sb["stays"], sb["pass"]) == (0, 598, [], 2)
+        code, r = call("/api/stay?clip=V1b", {"start": P(700, 500, 900, "landed"), "end": P(750, 1, 900, "flew_off")})
         assert code == 400 and "outside the window" in r["error"]
-        code, sb1 = call("/api/stay?clip=V1-blind", {"start": P(1800, 500, 900, "clip_start"), "end": P(1900, 1, 900, "flew_off")})
+        code, sb1 = call("/api/stay?clip=V1b", {"start": P(0, 500, 900, "clip_start"), "end": P(100, 1, 900, "flew_off")})
         assert code == 200 and sb1["start_censored"] == "clip_start"
         # test clip: own folder
         code, t = call("/api/stay?clip=T3", {"start": P(10, 500, 900, "landed"), "end": P(30, 500, 900, "flew_off")})
-        assert code == 200 and (tmp / "ground_truth/test/stays_T3_rec2125_seq007-010.csv").exists()
-        assert not (tmp / "ground_truth/stays_T3_rec2125_seq007-010.csv").exists()
+        assert code == 200 and (tmp / "ground_truth/test/stays_T3_rec2125_seq007-008.csv").exists()
+        assert not (tmp / "ground_truth/stays_T3_rec2125_seq007-008.csv").exists()
         summ = {c["id"]: c for c in call("/api/clips")[1]["clips"]}
-        assert summ["V1"]["done"] and summ["V1"]["n_stays"] == 1 and summ["V1"]["progress"] == round(2700 / 5399, 3)
+        assert summ["V1"]["done"] and summ["V1"]["n_stays"] == 1 and summ["V1"]["progress"] == 1.0
         assert summ["V1"]["scanned"] == 0 and summ["V1"]["active_s"] == 30   # jumps are not "searched"
-        assert summ["V1-blind"]["n_stays"] == 1 and summ["T3"]["n_stays"] == 1
+        assert summ["V1b"]["n_stays"] == 1 and summ["T3"]["n_stays"] == 1
         srv.shutdown()
         store.close()
         assert not list((tmp / "ground_truth").rglob("*.lock"))
@@ -821,7 +841,7 @@ def self_test(a):
         meta = json.loads(lg.meta_path.read_text())
         assert meta["model_output_shown"] is False and meta["sessions"][0]["active_s"] == 30
         assert sorted(p.name for p in (tmp / "ground_truth").glob("stays_*.csv")) == [
-            "stays_V1-blind_rec2123_seq063-065_pass2.csv", "stays_V1_rec2123_seq063-065.csv"]
+            "stays_V1_rec2123_seq063-065.csv", "stays_V1b_rec2123_seq063-065_pass2.csv"]
         store2.close()
         print("ok  API: start page, clip list, frames, stays checked by protocol v1 (6 invalid refused), sequence "
               "boundary, flags, waypoints, edit, delete, open stays (done refused while open), action log, quality checks (double marks, "

@@ -31,17 +31,15 @@ How the stay ground truth (Level 3, [evaluation plan](evaluation_plan.md)) is cl
 - Bees that stay inside a crowd for the whole clip: not logged (cannot be scored).
 - Flags: `wasp` (W) for wasps and other insects (logged, so their predicted stays can be excluded); `unsure` (U) when you are not sure the start and end belong to the same bee.
 
-## Clips (`config/gt_clips_v1.json`, decision 69)
-| Clip | Role | Sequences | Length | Light | Effort (est.) |
-|---|---|---|---|---|---|
-| V1 | val | 2123 seq 063–065 | 90 s | even | ~2.5–3 h |
-| V2 | val | 2123 seq 026–028 | 90 s | sunny | ~2.5–3 h |
-| T1 | test | 2123 seq 068–071 | 120 s | even | ~3–4 h |
-| T3 | test | 2125 seq 007–010 | 120 s | other setup | ~2–3 h |
-| T2 | test | 2123 seq 031–033 | 90 s | sunny | ~2.5–3 h |
-| V1-blind | val, pass 2 | seq 064 inside V1 | 30 s | even | ~1 h |
+## Clips (`config/gt_clips_v2.json`, decision 78; v1 = decision 69, kept for lineage)
+| Clip | Role | Sequences | Scored | Light |
+|---|---|---|---|---|
+| V1 | val | 2123 seq 063–065 | 0–30 s (bees may be followed further; the scorer cuts at 30 s) | even |
+| T1 | test | 2123 seq 070–071 | 60 s | even |
+| T3 | test | 2125 seq 007–008 | 60 s | other setup |
+| V1b | val, pass 2 (blind) | V1 seconds 0–10 | 10 s | even |
 
-Order = the start page's order: val first (the tracker is tuned on V1 and V2 from 18.11.), then test. V1-blind opens only after V1 is marked done, and should be clicked on another day than V1, so you do not remember your first clicks. Its window (seq 064) was drawn at random with seed 20261116 (`random.Random(20261116).choice([64, 65])`); it shows none of your V1 clicks.
+V1b opens only after V1 is marked done; click it on another day. Its window was drawn at random among the three 10-s windows of 0–30 s (seed 20261116). It shows none of your V1 clicks. V2 and T2 (sunny) were dropped for time (decision 78).
 
 Files: val → `data/ground_truth/stays_<clip>.csv`, test → `data/ground_truth/test/stays_<clip>.csv` (+ `.meta.json` each). **Test answers are read by no script and no agent before the freeze**, only by the one-time test scoring (decision 69). Every clip has its own file, so nothing can overwrite another clip; a second clicker on the same file is refused.
 
@@ -56,6 +54,10 @@ Start: `.venv/bin/python scripts/30_stay_clicker.py`. The start page lists every
 **Zoom:** two-finger scroll up/down on the trackpad (or pinch) zooms around the pointer, 1–4×; two-finger sideways pans, Shift + scroll pans up/down; **R** resets. While following, the zoomed view moves with the bee. Clicks are always saved in full-resolution pixels.
 
 **Dot next to its bee:** a dot moves in a straight line between your clicks, so it can drift (curved walks, +5 s jumps, "still there at the end" without a click). In marking, **drag the dot onto the bee**: that adds a correction point for this frame (logged as an update).
+
+**Column mode (decision 78, recommended for step 3):** *Search column by column* splits the board into 4 columns; the current one is zoomed 2×, the rest dimmed. Play and watch only that column; a bee without a dot → click it (find its first frame as usual), the view returns to the column afterwards. Each column keeps its own search progress; *Column n done → next* moves on. The clip is searched when all 4 columns reach the end of the scored window.
+
+**A bee that comes back out of a crowd:** if you click an unmarked bee within 3 s and ~60 px of where a bee ended *into a crowd* (or *lost*), the tool asks *"Is this #n again?"*. OK = the same bee (its end is removed, you follow it on as one stay); Cancel = a new bee (*came out of a crowd*). Only say OK if you are sure (protocol v1).
 
 **Fixing:** in marking, click a dot to open that bee: follow it now / fix its end, go to its start, flags, delete. **Alt**-click starts a new bee right next to a dot. **H** hides the dots.
 

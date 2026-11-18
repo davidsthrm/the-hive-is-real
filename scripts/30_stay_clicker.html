@@ -164,6 +164,10 @@ let focus = null;             // stay_id being followed
 let queueMode = false;        // true: after a bee, go on with the next marked bee; false: back to marking
 let returnFrame = 0;          // where marking continues after following
 let Z = 1, OX = 0, OY = 0;    // zoom (1-4) and top-left of the visible part, in strip pixels
+function colView() {
+  const ys = S.roi.map((p) => p[1] - Y0), midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  Z = 2; OX = (col + 0.5) * colW - W / (2 * Z); OY = midY - H / (2 * Z); clampView();
+}
 function clampView() { Z = Math.max(1, Math.min(4, Z)); OX = Math.max(0, Math.min(W - W / Z, OX)); OY = Math.max(0, Math.min(H - H / Z, OY)); }
 function zoomAt(px, py, f) { const z0 = Z; Z = Math.max(1, Math.min(4, Z * f)); OX = px - (px - OX) * z0 / Z; OY = py - (py - OY) * z0 / Z; clampView(); }
 let nb = null;               // new bee: {anchor: {frame, x, y} where you first clicked it, start: {frame, x, y} or null}
@@ -172,6 +176,9 @@ let drag = null;              // marking: dragging a dot onto its bee adds a cor
 let ignoreClick = false;
 let showNums = false;         // N: numbers on all followed bees (otherwise only on hover / selection)
 let showPaths = false;        // T: recorded paths of all bees on the board
+let colMode = false, col = 0;   // column mode: search the board column by column (4 strips)
+const NCOL = 4, colW = 1080 / NCOL;
+let scannedCols = null;       // searched up to this frame, per column
 let scannedTo = 0;            // searched for new bees up to this frame: only playing or stepping while marking counts
 let mouse = null;
 let tracking = false, lastTrackFrame = -1;   // follow with the mouse: hold the button on the bee while playing
@@ -201,7 +208,7 @@ async function save(s, end) {
   try { const r = await api("/api/stay", bodyOf(s, end)); await reload(); markSaved(); return r; }
   catch (err) { toast("Not saved: " + err.message, true); await reload(); return null; }
 }
-const ACT = { mark: "marked", end: "ended", fix_end: "end fixed", delete: "deleted", done: "clip marked done", reopen: "clip reopened" };
+const ACT = { resume: "continues (came back)", mark: "marked", end: "ended", fix_end: "end fixed", delete: "deleted", done: "clip marked done", reopen: "clip reopened" };
 async function refreshLog() {
   let lg; try { lg = await api("/api/log"); } catch { return; }
   const shown = lg.filter((e) => e.action !== "update").slice(-6).reverse();
@@ -287,6 +294,12 @@ function draw() {
     }
     else openDot(x, y - Y0, sel, s.stay_id);
   }
+  if (colMode && mode === "mark") {
+    const x0 = col * colW - 12, x1 = (col + 1) * colW + 12;
+    ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.6)"; ctx.fillRect(0, 0, Math.max(0, x0), H); ctx.fillRect(x1, 0, W - x1, H);
+    ctx.strokeStyle = css("--path"); ctx.lineWidth = 1.5 / Z; ctx.setLineDash([6 / Z, 6 / Z]);
+    ctx.strokeRect(Math.max(0, x0), 0, Math.min(W, x1) - Math.max(0, x0), H); ctx.restore();
+  }
   if (nb) {                                   // new bee: spotlight on where you saw it, so it is not lost while stepping back
     const a = nb.anchor;
     if (mode === "find" && Math.abs(g - a.frame) <= 2 * S.fps) {   // near the click only: further back the bee may be elsewhere
@@ -348,6 +361,8 @@ function drawMag() {
   mctx.strokeStyle = css("--accent"); mctx.lineWidth = 1.5; const cx = mag.width / 2, cy = mag.height / 2;
   mctx.beginPath(); mctx.moveTo(cx - 12, cy); mctx.lineTo(cx + 12, cy); mctx.moveTo(cx, cy - 12); mctx.lineTo(cx, cy + 12); mctx.stroke();
 }
+function searched() { return Math.max(scannedTo, Math.min(...scannedCols)); }
+const colDone = (c) => scannedCols[c] >= S.eval_end - 1;
 function updateText() {
   const seqI = Math.floor(g / 1800), local = g % 1800;
   $("time").innerHTML = `<b>${((g - S.first) / S.fps).toFixed(2)} s</b> · frame ${g - S.first} / ${S.last - S.first} · seq ${String(S.seqs[seqI]).padStart(3, "0")} f${local}`;
@@ -355,7 +370,7 @@ function updateText() {
   if (Z > 1.01) $("time").innerHTML += ` · <b>zoom ${Z.toFixed(1)}×</b> (R reset)`;
   const nO = openStays().length;
   const nD = S.stays.length - nO, mins = (S.active_s + totalSec) / 60, rate = mins > 1 ? nD / mins : 0;
-  const clipS = (S.last - S.first + 1) / S.fps, scanS = Math.min(clipS, (scannedTo - S.first) / S.fps);
+  const clipS = (S.eval_end - S.first + 1) / S.fps, scanS = Math.min(clipS, (searched() - S.first) / S.fps);
   $("count").innerHTML = `<b>${nD}</b> of ${S.stays.length} bees followed · ${nO} to go<br>searched for new bees: <b>${scanS.toFixed(0)}</b> of ${clipS.toFixed(0)} s<br>`
     + `${mins.toFixed(0)} min clicked` + (rate ? ` · ${rate.toFixed(1)} bees/min` + (nO ? ` · ~${Math.ceil(nO / rate)} min left for the open ones` : "") : "");
   $("bPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
@@ -419,9 +434,23 @@ function renderTask() {
     box("row").append(btn("Close", "Esc", () => { selected = null; renderTask(); draw(); }));
     return;
   }
+  if (colMode) {
+    const secs = (f) => ((Math.min(f, S.eval_end) - S.first) / S.fps).toFixed(0), total = ((S.eval_end - S.first + 1) / S.fps).toFixed(0);
+    add(`<h2>Column ${col + 1} of ${NCOL}</h2><p>Play (<kbd>Space</kbd>) and watch only this column. A bee without a dot: <b>click it</b>, find its first frame, then it is marked. Searched here: <b>${secs(scannedCols[col])} of ${total} s</b>.</p>`);
+    if (nOpen) box("btns").append(btn(`Follow ${nOpen} marked bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
+    else if (colDone(col)) {
+      const nxt = [...Array(NCOL).keys()].find((c) => !colDone(c));
+      if (nxt === undefined) add(`<p><b>All columns searched.</b> Exit column mode, then <b>Mark clip done</b>.</p>`);
+      else box("btns").append(btn(`Column ${col + 1} done → column ${nxt + 1} ▶`, "", () => goCol(nxt), "primary"));
+    } else box("btns").append(btn(playing ? "Pause" : "Play ▶", "Space", togglePlay, "primary"));
+    const r = box("row");
+    for (let c = 0; c < NCOL; c++) r.append(btn(`${c + 1}${colDone(c) ? " ✓" : ` · ${secs(scannedCols[c])} s`}`, "", () => goCol(c), c === col ? "on" : ""));
+    box("btns").append(btn("Exit column mode", "", () => { colMode = false; Z = 1; OX = 0; OY = 0; renderTask(); draw(); }));
+    return;
+  }
   if (g === S.first && !S.stays.length) {
     add(`<h2>1. Click the bees you see</h2><p>One click per bee inside the blue line. Skip bees you cannot tell apart in a crowd. Missed ones you add later.</p>`);
-  } else if (g === S.last && !nOpen) {
+  } else if (g >= S.eval_end && !nOpen) {
     add(`<h2>4. Check</h2><p>Play the clip again (1–2×). Every bee should have a dot; click any bee without one. Then <b>Mark clip done</b> (top right).</p>`);
     box("btns").append(btn("Check from the start ▶", "", () => { seek(S.first); togglePlay(); }, "primary"));
     return;
@@ -430,6 +459,11 @@ function renderTask() {
   }
   if (nOpen) box("btns").append(btn(`2. Follow ${nOpen} bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
   else if (S.stays.length) box("btns").append(btn(playing ? "Pause" : "Play on ▶", "Space", togglePlay, "primary"));
+  if (S.stays.length) box("btns").append(btn("Search column by column (recommended)", "", () => goCol([...Array(NCOL).keys()].find((c) => !colDone(c)) ?? 0)));
+}
+function goCol(c) {           // a column continues where it was searched last
+  colMode = true; col = c; selected = null; playing = false; colView();
+  seek(Math.min(scannedCols[c], S.eval_end));
 }
 
 // ---------------------------------------------------------------- actions
@@ -440,6 +474,7 @@ function toast(msg, err = false) {
 }
 function scanStep(prev) {       // a jump (slider, "still there at the end", back from a batch) never counts as searched
   if (mode !== "mark" || !S) return;
+  if (colMode) { if (g > prev && g - prev <= 61 && prev <= scannedCols[col] + 61) scannedCols[col] = Math.max(scannedCols[col], g); return; }
   if (g > prev && g - prev <= 61 && prev <= scannedTo + 61) scannedTo = Math.max(scannedTo, g);
 }
 function seek(f) { g = Math.max(S.first, Math.min(S.last, Math.round(f))); prefetch(g, 30); trackTick(true); draw(); renderTask(); }
@@ -463,7 +498,15 @@ async function onClick(e) {
     const r = await save({ stay_id: undefined, flags: [], waypoints: [], start_frame: g, start_x: x, start_y: y, start_type: "clip_start", status: "open" });
     if (r) toast(`Bee #${r.stay_id} marked`);
     renderTask(); draw();
-  } else { nb = { anchor: { frame: g, x: Math.round(x), y: Math.round(y) }, start: null }; mode = "find"; renderTask(); draw(); }
+  } else {
+    const back = S.stays.filter((s) => s.status === "done" && (s.end_type === "into_crowd" || s.end_type === "lost")
+        && g > s.end_frame && g - s.end_frame <= 3 * S.fps && Math.hypot(s.end_x - x, s.end_y - y) <= 60)
+      .sort((a, b) => Math.hypot(a.end_x - x, a.end_y - y) - Math.hypot(b.end_x - x, b.end_y - y))[0];
+    if (back && confirm(`Is this bee #${back.stay_id} again?\nIt went ${END_LABEL[back.end_type].toLowerCase()} ${((g - back.end_frame) / S.fps).toFixed(1)} s ago, ${Math.round(Math.hypot(back.end_x - x, back.end_y - y))} px from here.\n\nOK = same bee, continue it as one stay\nCancel = a new bee`)) {
+      return resume(back, x, y);
+    }
+    nb = { anchor: { frame: g, x: Math.round(x), y: Math.round(y) }, start: null }; mode = "find"; renderTask(); draw();
+  }
 }
 async function pickStart(f, x, y) {      // the bee's first frame on the board
   if (f > nb.anchor.frame) { toast("Go back: its first frame is before or at the frame where you clicked it.", true); return; }
@@ -477,9 +520,16 @@ async function setArrival(k) {
   const r = await save({ stay_id: undefined, flags: [], waypoints: wps, start_frame: st.frame, start_x: st.x, start_y: st.y, start_type: k, status: "open" });
   nb = null; mode = "mark";
   if (r) toast(`Bee #${r.stay_id} marked · ${START_LABEL[k].toLowerCase()} at ${((st.frame - S.first) / S.fps).toFixed(1)} s`);
+  if (colMode) colView();
   seek(a.frame);                           // back to where you were searching
 }
-function cancelNew() { const f = nb.anchor.frame; nb = null; mode = "mark"; seek(f); }
+async function resume(s, x, y) {   // the bee came back out of the crowd: its "into a crowd" end is removed, follow it on
+  const body = { stay_id: s.stay_id, flags: s.flags, start: { frame: s.start_frame, x: s.start_x, y: s.start_y, type: s.start_type },
+    waypoints: [...s.waypoints.filter((w) => w[0] < s.end_frame), [s.end_frame, s.end_x, s.end_y], [g, Math.round(x), Math.round(y)]] };
+  try { await api("/api/stay", body); await reload(); markSaved(); toast(`Bee #${s.stay_id} continues`); } catch (err) { toast(err.message, true); return; }
+  startFollow(s.stay_id, false);
+}
+function cancelNew() { const f = nb.anchor.frame; nb = null; mode = "mark"; if (colMode) colView(); seek(f); }
 function startQueue() { const q = openStays(); if (!q.length) return; startFollow(q[0].stay_id, true); }
 function startFollow(id, queue) {
   if (mode !== "follow") returnFrame = g;   // from marking or from a new arrival: come back here
@@ -524,7 +574,7 @@ function skip() {
   if (!q.length) { toast("No other open bee."); return; }
   startFollow((q.find((x) => x.stay_id > focus) || q[0]).stay_id, true);
 }
-function backToMark() { clearTimeout(saveTimer); const s = stay(focus); if (s && s.status === "open") save(s); focus = null; mode = "mark"; playing = false; seek(returnFrame); }
+function backToMark() { if (colMode) colView(); clearTimeout(saveTimer); const s = stay(focus); if (s && s.status === "open") save(s); focus = null; mode = "mark"; playing = false; seek(returnFrame); }
 async function toggleFlag(f) {
   const s = stay(mode === "follow" ? focus : selected); if (!s) return;
   s.flags = s.flags.includes(f) ? s.flags.filter((x) => x !== f) : [...s.flags, f];
@@ -564,9 +614,9 @@ async function pollPreload() {
 // ---------------------------------------------------------------- clicking time (gaps over 60 s are breaks)
 let lastInput = performance.now(), pendingSec = 0, totalSec = 0;
 function touch() { if (!S) return; const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; }
-function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g, scanned: scannedTo }).catch(() => {}); pendingSec = 0; }
+function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g, scanned: scannedTo, scanned_cols: scannedCols }).catch(() => {}); pendingSec = 0; }
 setInterval(beat, 20000);
-window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g, scanned: scannedTo })); });
+window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g, scanned: scannedTo, scanned_cols: scannedCols })); });
 
 // ---------------------------------------------------------------- input
 view.addEventListener("click", (e) => { touch(); if (ignoreClick) return; onClick(e); });
@@ -705,6 +755,7 @@ async function home() {
     catch (err) { toast(err.message, true); }
   };
   scannedTo = S.scanned_frame ?? S.first;
+  scannedCols = S.scanned_cols || Array(NCOL).fill(S.first);
   g = S.first; prefetch(g, 60); renderTask(); draw(); pollPreload(); refreshLog();
   requestAnimationFrame(loop);
 })();
