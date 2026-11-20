@@ -9,9 +9,9 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 | 1 | Scoping + lingering research (D1–D6) | ✅ 05.11. |
 | 2 | Data exploration, ROI v1, annotation policy, tool, split v1 | ✅ merged into `main` |
 | 3 | Labelling + detector v1 | ✅ 16.11.: 92 frames labelled (v1.2), learning curve, detector v1 = `y26s_l12_n40_s0` (val AP50 0.984), PR into `main` |
-| 4 | Tracking, renderer v1, track GT, one-time test evaluation | 🔄 started 16.11. (branch `phase4/tracking`, scope decision 64); freeze 19.11., one-time test 20.11. (decision 66) |
-| 5 | Dwell times + survival analysis, τ | ⏳ 18.–22.11. (τ fit before the freeze, decision 66) |
-| 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ 21.–23.11. |
+| 4 | Tracking, renderer v1, track GT, one-time test evaluation | 🔄 started 16.11. (branch `phase4/tracking`, scope decision 64); freeze **So 22.11.**, one-time test right after (decision 81; was 19./20.11., decision 66) |
+| 5 | Dwell times + survival analysis, τ | ⏳ τ fit on predicted non-test stays before the freeze (22.11.); KM, mixture fit, sensitivity 23.–24.11. (decision 81) |
+| 6 | Pass-through vs. lingering + share, renderer v2 | ⏳ 23.–24.11. |
 | 7–9 | Discussion · 3 German slides or one page · Q&A prep · rehearsal (15 min) | ⏳ done by 25.11.; rehearsal 26.–30.11. |
 
 ## Phase 3 result (done 16.11.)
@@ -35,10 +35,11 @@ Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.
 | Mo 16.11. | ✅ frame rate, where tracking runs, crowd rule decided (decision 67); ✅ stay clicker built + self-tested; comparison notebook groups A / B ready (David uploads 2 zips, starts) |
 | Di 17.11. | David clicks V1, V2 (val), then test clips (decision 69); tracking + stay extraction on val |
 | Mi 18.11. | David: V1-blind (seq 064) + test clips; review tracks, choose D5 variant; Level-3 scorer; bulk tracking on the 2123 sequences outside the test blocks |
-| Do 19.11. | Tracker × detector grid; τ fit on predicted non-test stays; comparison side track stops (unfinished variants are dropped); **freeze** + commit |
-| Fr 20.11. | David finishes any test clip still open (T1, T2, T3); one-time test scoring; Intro + Method slides reviewed |
-| Sa 21.–So 22.11. | Kaplan–Meier with censoring, mixture fit, τ sensitivity, 2125 stays; Phase 6 share per 5-min window, renderer v2 |
-| Mo 23.–Di 24.11. | Discussion; Results & Discussion slide |
+| Do 19.11. | Tracker × detector grid on V1; comparison side track stops (unfinished variants are dropped) |
+| Fr 20.–Sa 21.11. | ✅ V1 done (20.11.). David clicks the test clips T3 (2125, 60 s) then T1 (2123, 60 s; fallback: score its first 30 s, fixed before scoring) and the blind V1b (10 s, another day); tracker tuning on V1 continues (decision 81) |
+| So 22.11. | Test clicking finished; τ fit on predicted non-test stays; **freeze** + commit (`reports/phase4/test_access.log`); then the one-time test scoring |
+| Mo 23.11. | Kaplan–Meier with censoring, mixture fit, τ sensitivity, 2125 stays; Phase 6 share per 5-min window, renderer v2 |
+| Di 24.11. | Discussion; Results & Discussion slide (compressed: one day less) |
 | Mi 25.11. | Everything done (slides final) |
 | Do 26.–Mo 30.11. | Rehearsal runs, Q&A prep; presentation Di 01.12. |
 
