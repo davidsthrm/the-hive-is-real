@@ -206,6 +206,7 @@ frames_b = match(images, anns, load_predictions(a.compare, images)[0]) if a.comp
 n_scores = len({p["score"] for p in preds})
 ranked = n_scores > 1                                   # one score for everything = no ranking, so no AP
 conf = a.conf if a.conf is not None else best_f1_conf(pool(frames, 0.0))
+conf_b = best_f1_conf(pool(frames_b, 0.0)) if frames_b else None   # B at its own best-F1 point, so the F1 difference is fair
 warn = []
 for tag, frs in ((name, frames), (a.compare.stem if a.compare else "", frames_b)):
     empty = [f["image"]["file_name"] for f in frs or [] if not len(f["score"])]
@@ -241,10 +242,11 @@ for label, idx in groups.items():
     for k in METRICS:
         r[k] = {"value": float(point[k]), "ci_frames": ci95([b[k] for b in bf]), "ci_sequences": ci95([b[k] for b in bs])}
     if frames_b:
-        PB = pool([frames_b[i] for i in idx], 0.0)
-        pb = scores(PB)
-        r["delta"] = {k: {"value": float(point[k] - pb[k]), "ci_frames": ci95([bf[j][k] - scores(PB, w)[k] for j, w in enumerate(Wf)])}
-                      for k in ("AP50", "AP50:95")}
+        PB = pool([frames_b[i] for i in idx], conf_b)
+        pb, bb = scores(PB), [scores(PB, w) for w in Wf]
+        r["delta"] = {k: {"value": float(point[k] - pb[k]), "ci_frames": ci95([bf[j][k] - bb[j][k] for j in range(len(Wf))])}
+                      for k in ("AP50", "AP50:95", "F1", "P", "R")}
+        r["conf_b"] = float(conf_b)
     res[label] = r
     boot[label] = {(k, by): np.array([b[k] for b in bb]) for k in ("AP50", "F1") for by, bb in (("frames", bf), ("sequences", bs))}
     ctp, cfp = np.cumsum(P["tp"][0]), np.cumsum(P["fp"][0])
@@ -299,9 +301,10 @@ if gap:
 if frames_b:
     R += ["", f"## Paired difference: {name} minus {a.compare.stem}", "",
           "Both scored on the same resampled frames. A difference counts only if its interval excludes 0 and it is larger than the spread between seeds (S.44).", "",
-          "| subgroup | AP50 difference | AP50:95 difference |", "|---|---|---|"]
-    R += [f"| {g} | {r['delta']['AP50']['value']:+.3f} [{r['delta']['AP50']['ci_frames'][0]:+.3f}, {r['delta']['AP50']['ci_frames'][1]:+.3f}] | "
-          f"{r['delta']['AP50:95']['value']:+.3f} [{r['delta']['AP50:95']['ci_frames'][0]:+.3f}, {r['delta']['AP50:95']['ci_frames'][1]:+.3f}] |" for g, r in res.items()]
+          f"F1, precision and recall: each model at its own best-F1 point (B: confidence >= {conf_b:.3f}).", "",
+          "| subgroup | AP50 difference | AP50:95 difference | F1 difference | precision difference | recall difference |", "|---|---|---|---|---|---|"]
+    dd = lambda r, k: f"{r['delta'][k]['value']:+.3f} [{r['delta'][k]['ci_frames'][0]:+.3f}, {r['delta'][k]['ci_frames'][1]:+.3f}]"
+    R += [f"| {g} | " + " | ".join(dd(r, k) for k in ("AP50", "AP50:95", "F1", "P", "R")) + " |" for g, r in res.items()]
 print("\n".join(R))
 
 a.out.mkdir(parents=True, exist_ok=True)

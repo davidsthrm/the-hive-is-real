@@ -63,7 +63,7 @@ for pre, label, why in VARIANTS:
             raise SystemExit(f"{n}: unexpected prediction file {ev['pred']}")
         ri = J(RUNDIR[n] / "run_info.json")
         rows.append(dict(pre=pre, label=label, why=why, seed=s, g=ev["groups"][SUB], conf=ev["conf"], ri=ri))
-spread = {k: abs(v1[0][k]["value"] - v1[1][k]["value"]) for k in ("AP50", "AP50:95", "F1")}
+spread = {k: abs(v1[0][k]["value"] - v1[1][k]["value"]) for k in ("AP50", "AP50:95", "F1", "R")}
 
 a.out.mkdir(parents=True, exist_ok=True)
 f = lambda g, k: f"{g[k]['value']:.3f} [{g[k]['ci_frames'][0]:.3f}, {g[k]['ci_frames'][1]:.3f}]"
@@ -98,9 +98,13 @@ def verdict(pre, k):
     return "no claim"
 
 
-L += ["", "## Verdict per variant (rule above)", "", "| variant | tests | AP50 | AP50:95 |", "|---|---|---|---|"]
+L += ["", "## Verdict per variant (rule above)", "",
+      f"F1 and recall: each model at its own best-F1 point; seed spread of v1: F1 {spread['F1']:.3f}, recall {spread['R']:.3f}. "
+      "Paired differences (seed 0 / seed 1) in brackets.", "",
+      "| variant | tests | AP50 | AP50:95 | F1 | recall |", "|---|---|---|---|---|---|"]
+dv = lambda pre, k: " / ".join(f"{r['g']['delta'][k]['value']:+.3f}" for r in rows if r["pre"] == pre)
 for pre, label, why in VARIANTS:
-    L.append(f"| {label} | {why} | {verdict(pre, 'AP50')} | {verdict(pre, 'AP50:95')} |")
+    L.append(f"| {label} | {why} | " + " | ".join(f"{verdict(pre, k)} ({dv(pre, k)})" for k in ("AP50", "AP50:95", "F1", "R")) + " |")
 L += ["", "Level 1 leaves crowd regions out of the score (ignore regions), so the crowd variants can only show their effect "
       "outside crowds here; their effect on tracks next to crowds is a Level-3 question (tracker x detector grid)."]
 (a.out / "comparison_val.md").write_text("\n".join(L) + "\n")

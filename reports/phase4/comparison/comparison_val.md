@@ -27,16 +27,18 @@ Seed spread of detector v1 (|seed 0 - seed 1|): AP50 0.006, AP50:95 0.010, F1 0.
 
 ## Verdict per variant (rule above)
 
-| variant | tests | AP50 | AP50:95 |
-|---|---|---|---|
-| YOLOv8s-seg | older architecture, same recipe | no claim | no claim |
-| YOLO11s-seg | previous architecture, same recipe | no claim | no claim |
-| YOLO26n-seg | smaller model | no claim | no claim |
-| YOLO26m-seg | larger model | no claim | no claim |
-| YOLO26s crowd class | crowds as a 2nd class instead of greyed out | no claim | no claim |
-| YOLO26s crowds not marked | no greying, no class: crowd pixels are background | no claim | no claim |
-| YOLO26s no augmentation | mosaic, flips, HSV, scale, translate off | no claim | worse |
-| YOLO26s + external pretrain | 3 epochs on Sledevič v6 (SAM 2.1-b masks) before the same n40 fine-tune | no claim | no claim |
+F1 and recall: each model at its own best-F1 point; seed spread of v1: F1 0.002, recall 0.009. Paired differences (seed 0 / seed 1) in brackets.
+
+| variant | tests | AP50 | AP50:95 | F1 | recall |
+|---|---|---|---|---|---|
+| YOLOv8s-seg | older architecture, same recipe | no claim (-0.007 / -0.002) | no claim (-0.003 / -0.010) | no claim (-0.006 / -0.015) | no claim (-0.001 / -0.001) |
+| YOLO11s-seg | previous architecture, same recipe | no claim (-0.006 / +0.001) | no claim (-0.030 / -0.002) | no claim (+0.001 / -0.001) | no claim (-0.014 / +0.012) |
+| YOLO26n-seg | smaller model | no claim (-0.002 / +0.003) | no claim (-0.019 / +0.011) | no claim (-0.005 / -0.008) | no claim (-0.008 / -0.001) |
+| YOLO26m-seg | larger model | no claim (-0.005 / +0.005) | no claim (-0.008 / +0.010) | no claim (-0.006 / +0.003) | no claim (-0.004 / +0.003) |
+| YOLO26s crowd class | crowds as a 2nd class instead of greyed out | no claim (-0.004 / +0.002) | no claim (+0.006 / +0.006) | no claim (-0.011 / -0.004) | worse (-0.035 / -0.014) |
+| YOLO26s crowds not marked | no greying, no class: crowd pixels are background | no claim (-0.003 / +0.003) | no claim (-0.003 / -0.028) | no claim (+0.000 / -0.008) | no claim (-0.005 / -0.011) |
+| YOLO26s no augmentation | mosaic, flips, HSV, scale, translate off | no claim (-0.007 / +0.002) | worse (-0.021 / -0.020) | no claim (+0.003 / +0.000) | no claim (-0.009 / -0.004) |
+| YOLO26s + external pretrain | 3 epochs on Sledevič v6 (SAM 2.1-b masks) before the same n40 fine-tune | no claim (-0.002 / +0.005) | no claim (+0.005 / +0.006) | no claim (+0.003 / +0.004) | no claim (+0.000 / +0.001) |
 
 Level 1 leaves crowd regions out of the score (ignore regions), so the crowd variants can only show their effect outside crowds here; their effect on tracks next to crowds is a Level-3 question (tracker x detector grid).
 

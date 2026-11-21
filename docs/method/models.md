@@ -54,7 +54,7 @@ Training time = the sum of `train_minutes` in the runs' `run_info.json` (session
 
 ¹ Box models: scored against our labels as boxes (`v1.2_round12_img2_boxes`, box IoU), so compare them only with v1's own boxes scored the same way (`24_predict.py --as-boxes`): AP50 0.976 / 0.969, F1 0.951 / 0.955, AP50:95 0.594 / 0.609 (seeds 0 / 1). Box IoU and mask IoU are different measures; the numbers are not comparable to the mask rows.
 
-Rule for every comparison: paired difference to v1 of the same seed on the same resampled frames; a difference counts only if its interval excludes 0 in both seeds and it is larger than v1's own seed spread (S.44). Per-run reports: `reports/models/<model>/eval/`; charts: `reports/phase4/comparison/`: `scoreboard_f1_val.png` and `labels_vs_ap50_val.png` (easy read, for the slides), `all_models_table_val.png` (every metric), `all_models_val.png` (intervals), `comparison_val.png` (paired differences to v1).
+Rule for every comparison: paired difference to v1 of the same seed on the same resampled frames; a difference counts only if its interval excludes 0 in both seeds and it is larger than v1's own seed spread (S.44). Per-run reports: `reports/models/<model>/eval/`; charts: `reports/phase4/comparison/`: `scoreboard_f1_val.png` and `labels_vs_ap50_val.png` (easy read, for the slides), `all_models_table_val.png` (every metric), `all_models_val.png` (intervals), `comparison_val.png` (paired differences to v1). The selection story in one figure: `selection_path_val.png`; cost: `reports/phase4/speed/accuracy_vs_speed.png` (`scripts/39_detector_story.py`).
 
 ## 5. Running now: external data (session 4, decisions 70–71)
 **Question:** does a detector improve if it first learns "what a bee looks like" from another public dataset, then is fine-tuned on our 40 frames with the unchanged recipe?
@@ -67,11 +67,32 @@ Rule for every comparison: paired difference to v1 of the same seed on the same 
 - **Result D 26s (18.11.):** see the box rows in section 4 and `reports/models/yolo26/eval/boxes/`. Finding bees: no difference between v1's boxes, the box model and the box model with v6 (all AP50 intervals include 0). Only box tightness differs, which the pipeline does not use (centroid within 5.6 px of the mask centroid).
 - **Why these:** 26s = the product model; 26n / 26m = does model size matter once there is more data (small models often gain most; m was no better on 40 frames); 11s / 8s = does external data change the architecture ranking (YOLOv8 is what Sledevič used).
 
-## 6. Considered, not run (and why)
-- **SAM 3 fine-tuned:** Ultralytics can only run SAM 3, not train it; Meta's training code for a ~850 M-parameter model on a 16 GB T4 is at best a partial fine-tune with unknown setup cost, two days before the freeze, competing with session 4 for GPU quota. The zero-shot result already makes the point (foundation model close, small fine-tuned model better and 20× faster).
+## 6. The choice: why YOLO26s-seg (and not 26n, 11s, a box model or SAM 3)
+Finding bees is tied, so the choice needs a rule that does not depend on "it was first". The rule, in order (each step only breaks ties left by the one before):
+1. **The pipeline's hard requirement: instance masks.** The on-board rule is "centroid of the visible mask inside the ROI" (`config/roi.json`, stay protocol v1, both frozen). In crowds a mask is the visible part of one bee; boxes of touching bees overlap. → segmentation models only; box models (group D, equally good at finding bees) stay a Discussion point (cheaper labels for new hives).
+2. **No measured loss in finding bees** (paired to v1, same seed, S.44; `comparison_val.md`, verdict table with F1 and recall). Out: **crowd class** (recall −0.035 / −0.014, both intervals exclude 0, larger than v1's seed spread 0.009: it misses bees *outside* crowds; greying stays, decision 41), **no augmentation** (outlines −0.02). Tendency, not a claim: **YOLO26n** has lower F1 in both seeds (−0.005 [−0.011, +0.001] / −0.008 [−0.016, +0.000]); missed bees are exactly what fragments tracks, our main error.
+3. **The stakeholder metric (S.44: evaluate the system, not the model):** stay accuracy on V1/V2 (Level 3). Not measurable yet (clicks pending) → the open check: v1 vs. YOLO26n through the same tracker.
+4. **Cost**, measured (`reports/phase4/speed/speed.md`, `scripts/39_detector_story.py`; Mac M4 Pro CPU, batch 1, 156 frames per model, p50 / p90 / p99):
+
+| model | params (M) | p50 s | p90 s | p99 s | network / masks ms | CPU h for our 48 min | CPU h per 12-h day at 59.94 fps |
+|---|---|---|---|---|---|---|---|
+| YOLO26n-seg | 3.1 | 0.077 | 0.092 | 0.109 | 37 / 39 | 3.7 | 56 |
+| **YOLO26s-seg (v1)** | 11.4 | 0.102 | 0.119 | 0.223 | 68 / 33 | 4.9 | 74 |
+| YOLO26m-seg | 27.0 | 0.176 | 0.195 | 0.206 | 143 / 31 | 8.5 | 127 |
+| YOLO11s-seg | 10.1 | 0.103 | 0.118 | 0.129 | 63 / 38 | 4.9 | 74 |
+| YOLOv8s-seg | 11.8 | 0.113 | 0.130 | 0.163 | 62 / 48 | 5.4 | 81 |
+
+   The network of 26n is 1.9× faster than 26s, but the full-resolution masks for ~60 bees cost ~35 ms for every model, so the whole frame is only **1.3× faster**. For this project (48 min of video, offline) that is 3.7 vs. 4.9 CPU hours, both overnight: **speed does not decide here.** For a beekeeper (continuous video) no candidate runs in real time on a CPU (59.94 fps needs 17 ms per frame); the levers are fewer frames per second, a GPU or cheaper masks, not 26n over 26s (Discussion, scalability S.60). 26m costs 1.7× for nothing.
+
+**Result:** YOLO26s-seg = detector v1 stays: it meets 1 and 2 with no tendency to miss bees, costs the same as YOLO11s, and 26n's 1.3× is not worth a measured-but-unclaimed F1 drop in the pipeline that loses bees in crowds. **YOLO11s is a true tie** (F1 +0.001 / −0.001, same speed): we keep 26s because switching needs evidence and none exists (and 26s is the model with the whole lineage: pre-labels, learning curve, detection cache). **Open:** if 26n tracks as well as 26s on V1/V2, 26n becomes the beekeeper recommendation (Discussion), v1 stays the measurement model.
+
+**SAM 3:** zero-shot F1 0.938. Fine-tuning would be possible (Meta's repo has training code; ≥ 16 GB GPU, multi-GPU recommended; not in Ultralytics), but the **gain is capped**: v1 is at 0.958, the human re-label at 0.968, so at most ~0.01 is left, smaller than our val set can resolve (intervals ±0.01). Plus ~15–20× slower per frame (1.6 s on the Mac GPU vs. 0.08–0.10 s for v1 on the CPU) and 75× the parameters.
+
+## 7. Considered, not run (and why)
+- **SAM 3 fine-tuned:** possible in principle (Meta's own training code, not Ultralytics; a 16 GB T4 is the stated minimum for an 848 M-parameter model), but not worth it: at most ~0.01 F1 left to the human re-label (section 6). The zero-shot result already makes the point (foundation model close, small fine-tuned model better and 20× faster).
 - **RF-DETR-Seg** (transformer, Apache-2.0, outside Ultralytics): only if GPU time is left after session 4 (decision 71).
 - **YOLO26l / x:** m (27 M) was no better than s (11 M) on our data; larger is unlikely to help.
 - **Mask R-CNN, YOLOv9-seg:** older designs; no question of ours that they would answer better than the runs above.
 
-## 7. What it means for the project
+## 8. What it means for the project
 Detection is saturated: every fine-tuned model lies within ~0.01 AP50 of the others and within ~0.01 F1 of the human re-label, already with 10–40 labelled frames. Better data beat a fancier algorithm (S.83–84): 10 hand-labelled frames (0.969) beat every zero-shot model and a model trained on 6,644 frames of other hives (0.911); adding those 6,644 frames before our 40 changed nothing measurable. The remaining errors of the system come from tracking (fragmented stays), so further detector work only counts if it improves the Level-3 stay metrics ([evaluation plan](evaluation_plan.md), metric priorities in [open questions](../open-questions.md)).

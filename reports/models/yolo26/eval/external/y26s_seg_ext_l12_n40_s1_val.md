@@ -43,8 +43,10 @@ Frames of one sequence are 10 or 20 s apart and not independent. With only a few
 
 Both scored on the same resampled frames. A difference counts only if its interval excludes 0 and it is larger than the spread between seeds (S.44).
 
-| subgroup | AP50 difference | AP50:95 difference |
-|---|---|---|
-| 2123 all | +0.005 [-0.002, +0.015] | +0.006 [-0.002, +0.014] |
-| 2123 even | +0.013 [-0.001, +0.016] | +0.008 [-0.001, +0.019] |
-| 2123 sunny | +0.001 [-0.011, +0.017] | +0.002 [-0.009, +0.012] |
+F1, precision and recall: each model at its own best-F1 point (B: confidence >= 0.625).
+
+| subgroup | AP50 difference | AP50:95 difference | F1 difference | precision difference | recall difference |
+|---|---|---|---|---|---|
+| 2123 all | +0.005 [-0.002, +0.015] | +0.006 [-0.002, +0.014] | +0.004 [-0.003, +0.011] | +0.007 [+0.000, +0.011] | +0.001 [-0.011, +0.014] |
+| 2123 even | +0.013 [-0.001, +0.016] | +0.008 [-0.001, +0.019] | +0.004 [-0.006, +0.012] | +0.010 [-0.000, +0.016] | -0.003 [-0.016, +0.010] |
+| 2123 sunny | +0.001 [-0.011, +0.017] | +0.002 [-0.009, +0.012] | +0.004 [-0.006, +0.016] | +0.003 [-0.000, +0.009] | +0.006 [-0.016, +0.029] |
