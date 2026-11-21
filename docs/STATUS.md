@@ -36,7 +36,7 @@ Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.
 | Di 17.11. | David clicks V1, V2 (val), then test clips (decision 69); tracking + stay extraction on val |
 | Mi 18.11. | David: V1-blind (seq 064) + test clips; review tracks, choose D5 variant; Level-3 scorer; bulk tracking on the 2123 sequences outside the test blocks |
 | Do 19.11. | Tracker × detector grid on V1; comparison side track stops (unfinished variants are dropped) |
-| Fr 20.–Sa 21.11. | ✅ V1 done (20.11.). David clicks the test clips T3 (2125, 60 s) then T1 (2123, 60 s; fallback: score its first 30 s, fixed before scoring) and the blind V1b (10 s, another day); tracker tuning on V1 continues (decision 81) |
+| Fr 20.–Sa 21.11. | ✅ V1 done (20.11.). ✅ T3 done (21.11.). David clicks the test clips T3 (2125, 60 s) then T1 (2123, 60 s; fallback: score its first 30 s, fixed before scoring) and the blind V1b (10 s, another day); tracker tuning on V1 continues (decision 81) |
 | So 22.11. | Test clicking finished; τ fit on predicted non-test stays; **freeze** + commit (`reports/phase4/test_access.log`); then the one-time test scoring |
 | Mo 23.11. | Kaplan–Meier with censoring, mixture fit, τ sensitivity, 2125 stays; Phase 6 share per 5-min window, renderer v2 |
 | Di 24.11. | Discussion; Results & Discussion slide (compressed: one day less) |
@@ -67,7 +67,7 @@ Why Phase 5 starts before the test: τ is on the freeze list (decision 48), so i
 - **Claude:** Level-3 tuning on V1/V2 (tracker × thresholds, k/d, re-linking, D5) as soon as clicks exist; SAM 3 box test + zero-shot; v6 → masks (SAM 2.1-b unless SAM 3 is clearly better) + Kaggle notebook for pretrain + fine-tune; bulk detection on the non-test 2123 sequences for the τ fit.
 
 ## Stay GT and scoring (18.11., decision 78)
-- **Clips:** V1 val 0–30 s ✅ done 20.11. (168 bees starting in 0–30 s, 151 min of clicking, reviewed in column mode; crowds at the slit and front edge are hard to separate even by eye → human ceiling via V1b), T1 2123 070–071 and T3 2125 007–008 (60 s, test, clicked before the freeze, read only at the one-time test), blind V1b = V1 0–10 s. Clicker: column mode, "is this #n again?".
+- **Clips:** V1 val 0–30 s ✅ done 20.11. (168 bees starting in 0–30 s, 151 min of clicking, reviewed in column mode; crowds at the slit and front edge are hard to separate even by eye → human ceiling via V1b), T1 2123 070–071 and T3 2125 007–008 (60 s, test, clicked before the freeze, read only at the one-time test), blind V1b = V1 0–10 s. IDs stay internal (T2 = sunny clip of v1, dropped; no renaming, David 21.11.); slides and reports say **Val 2123** (V1), **Test 2123** (T1), **Test 2125** (T3). Clicker: column mode, "is this #n again?".
 - **First Level-3 numbers on V1 0–30 s (detector v1 + ByteTrack, untuned):** 148 GT stays vs 1,786 predicted stays (fragmentation median 20); mostly tracked 26 %; lingering share true 0.65 vs predicted 0.04: track losses, not detection, drive the share error. Slit band: 23 of 42 GT stays matched with tIoU ≥ 0.5, open board 18 of 23.
 - **Metrics (confirmed, decision 79):** HOTA/IDF1/MOTA need per-frame GT → not computable on the clicked stays (hybrid HOTA on V1 after the freeze, as a diagnostic); tracking on the stay interval (mostly tracked, fragmentation, start/end error) + Level 3 as planned ([evaluation plan](method/evaluation_plan.md)).
 
