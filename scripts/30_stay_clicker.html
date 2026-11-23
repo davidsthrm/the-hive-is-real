@@ -68,6 +68,9 @@
   .badge { font-size: 11px; font-weight: 700; letter-spacing: .6px; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; }
   .badge.val { background: #1f3a33; color: var(--logged); }
   .badge.test { background: #44222a; color: #ff9aa8; }
+  .badge.train { background: #2a3150; color: #a9b8ff; }
+  #home h2 { font-size: 16px; margin: 26px 0 4px; }
+  #home h2 + .lead { margin-bottom: 12px; }
   header a { color: var(--muted); text-decoration: none; font-size: 13px; }
   header a:hover { color: var(--text); }
   header .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
@@ -111,8 +114,13 @@
 <body>
 <section id="home">
   <h1>Stay clicker</h1>
-  <p class="lead">Every clip of the stay ground truth (config/gt_clips_v1.json). Work top to bottom: the val clips first (the tracker is tuned on them), then the test clips. Test answers stay locked until the one-time test; the blind pass opens after V1 is marked done, best on another day.</p>
+  <p class="lead">The stay ground truth (config/gt_clips_v2.json): every bee in the clip, newcomers included. Test answers stay locked until the one-time test; the blind pass V1b opens after V1 is marked done, best on another day.</p>
   <div class="clip-list" id="clipList"></div>
+  <div id="trainPart" hidden>
+    <h2>Train windows (config/train_tracks_v1.json, decision 84)</h2>
+    <p class="lead">10 s each, top to bottom. <b>Only the bees on the board in the first frame:</b> click them all, then follow each one to its end, or to the last frame (“Still there at the end”). <b>Do not search for newcomers.</b> A bee that disappears in a crowd and comes out again: click it and answer “Is this #n again?” with OK. These labels train the link model only; they never score anything.</p>
+    <div class="clip-list" id="trainList"></div>
+  </div>
   <p class="hint">Each clip has its own file and every click is saved at once, so you can stop and switch any time. Stop the tool with Ctrl+C in the terminal.</p>
 </section>
 <main>
@@ -448,6 +456,14 @@ function renderTask() {
     box("btns").append(btn("Exit column mode", "", () => { colMode = false; Z = 1; OX = 0; OY = 0; renderTask(); draw(); }));
     return;
   }
+  if (S.search_new === false) {          // train window (decision 84): first-frame bees only
+    if (g === S.first) add(`<h2>Train window: the bees of this frame</h2><p>Click <b>every bee on the board in this first frame</b> (inside the blue line). Then follow each one. Newcomers are not marked.</p>`);
+    else add(`<h2>Train window</h2><p>Only the bees of the first frame count. A bee you missed there: press <kbd>0</kbd> and click it in frame 0. A followed bee that comes back out of a crowd: click it, then OK at “Is this #n again?”.</p>`);
+    if (nOpen) box("btns").append(btn(`Follow ${nOpen} bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
+    else if (S.stays.length) add(`<p><b>All first-frame bees followed.</b> Check frame 0 once more for a missed bee, then <b>Mark clip done</b> (top right).</p>`);
+    if (g !== S.first) box("btns").append(btn("Back to frame 0", "0", () => seek(S.first)));
+    return;
+  }
   if (g === S.first && !S.stays.length) {
     add(`<h2>1. Click the bees you see</h2><p>One click per bee inside the blue line. Skip bees you cannot tell apart in a crowd. Missed ones you add later.</p>`);
   } else if (g >= S.eval_end && !nOpen) {
@@ -505,6 +521,7 @@ async function onClick(e) {
     if (back && confirm(`Is this bee #${back.stay_id} again?\nIt went ${END_LABEL[back.end_type].toLowerCase()} ${((g - back.end_frame) / S.fps).toFixed(1)} s ago, ${Math.round(Math.hypot(back.end_x - x, back.end_y - y))} px from here.\n\nOK = same bee, continue it as one stay\nCancel = a new bee`)) {
       return resume(back, x, y);
     }
+    if (S.search_new === false) { toast("Train window: newcomers are not marked. A bee you missed in the first frame: press 0 and click it there."); return; }
     nb = { anchor: { frame: g, x: Math.round(x), y: Math.round(y) }, start: null }; mode = "find"; renderTask(); draw();
   }
 }
@@ -672,7 +689,7 @@ window.addEventListener("keydown", (e) => {
   const k = e.key;
   if (k === " ") { e.preventDefault(); if (mode !== "find" && mode !== "arrival") togglePlay(); return; }
   if (k === "Enter" && mode === "find") { e.preventDefault(); pickStart(nb.anchor.frame, nb.anchor.x, nb.anchor.y); return; }
-  if (k === "0" && mode === "find") { seek(S.first); return; }
+  if (k === "0" && (mode === "find" || (mode === "mark" && S.search_new === false))) { seek(S.first); return; }
   if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; const prev = g; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); scanStep(prev); updateText(); return; }
   if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
   if (k === "f" || k === "F") { jump(5); return; }
@@ -704,8 +721,9 @@ const rate = (c) => (c.active_s > 60 ? (c.n_stays - c.n_open) / (c.active_s / 60
 async function home() {
   document.body.classList.add("home");
   const { clips } = await api("/api/clips");
-  const list = $("clipList");
   for (const c of clips) {
+    const list = c.role === "train" ? $("trainList") : $("clipList");
+    if (c.role === "train") $("trainPart").hidden = false;
     const seq = (s) => String(s).padStart(3, "0");
     const span = c.window_seqs ? `seq ${seq(c.window_seqs[0])} of ${seq(c.seqs[0])}–${seq(c.seqs[c.seqs.length - 1])}` : `seq ${seq(c.seqs[0])}–${seq(c.seqs[c.seqs.length - 1])}`;
     const done = c.n_stays - c.n_open;
@@ -715,8 +733,8 @@ async function home() {
         <div class="why">${c.available ? c.why : c.locked_why}</div></div>
       <div><div class="nums"><b>${done}</b> of ${c.n_stays} bees followed${c.n_open ? ` · ${c.n_open} to go` : ""}${c.done ? ' · <span class="done-tag">done ✓</span>' : ""}</div>
         <div class="bar"><div style="width:${c.n_stays ? Math.round(100 * done / c.n_stays) : 0}%"></div></div>
-        <div class="nums">searched for new bees: ${c.scanned_s.toFixed(0)} of ${c.seconds.toFixed(0)} s</div>
-        <div class="bar thin"><div style="width:${Math.round(c.scanned * 100)}%; background: var(--path)"></div></div>
+        ${c.search_new ? `<div class="nums">searched for new bees: ${c.scanned_s.toFixed(0)} of ${c.seconds.toFixed(0)} s</div>
+        <div class="bar thin"><div style="width:${Math.round(c.scanned * 100)}%; background: var(--path)"></div></div>` : `<div class="nums">first-frame bees only, no search for newcomers</div>`}
         <div class="nums">${c.active_min} min clicked${rate(c) ? ` · ${rate(c).toFixed(1)} bees/min` + (c.n_open ? ` · ~${Math.ceil(c.n_open / rate(c))} min left for the open ones` : "") : ""}</div></div>
       <div></div>`;
     const b = document.createElement("button"); b.className = c.done ? "" : "primary"; b.disabled = !c.available;

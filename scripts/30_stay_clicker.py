@@ -52,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VIDEOS = ROOT / "data/raw/videos"
 OUT_DIR = ROOT / "data/ground_truth"
 REGISTRY = ROOT / "config/gt_clips_v2.json"   # v1 (decision 69) superseded by v2 (decision 78)
+TRAIN_REGISTRY = ROOT / "config/train_tracks_v1.json"   # train-only track windows (decision 84), shown below the GT clips
 PAGE = Path(__file__).with_suffix(".html")
 PROTOCOL = "docs/stay_protocol_v1.md"
 SEQ_FRAMES = 1800
@@ -80,7 +81,8 @@ def parse_args(argv=None):
     ap.add_argument("--clip", help="open this clip id directly (default: the start page)")
     ap.add_argument("--port", type=int, default=8765, help="first port to try (default 8765)")
     ap.add_argument("--no-browser", action="store_true", help="do not open the browser")
-    ap.add_argument("--registry", type=Path, default=REGISTRY, help="clip registry (default config/gt_clips_v2.json)")
+    ap.add_argument("--registry", type=Path, nargs="+", default=[REGISTRY, TRAIN_REGISTRY],
+                    help="clip registries, shown in this order (default config/gt_clips_v2.json config/train_tracks_v1.json)")
     ap.add_argument("--out", type=Path, default=OUT_DIR, help="output folder (default data/ground_truth)")
     ap.add_argument("--self-test", action="store_true", help="check frame access and the API in a temp folder")
     return ap.parse_args(argv)
@@ -122,8 +124,23 @@ def load_registry(path, split_path=ROOT / "splits/split_v1.json"):
         c["eval_end"] = (min(c["window"][1], c["window"][0] + int(round(c["eval_until_s"] * 59.94)) - 1)
                          if "eval_until_s" in c else c["window"][1])
         c["name"] = f"{c['id']}_rec{c['rec']}_seq{seqs[0]:03d}-{seqs[-1]:03d}" + ("_pass2" if c["pass"] == 2 else "")
+        c["registry"] = str(Path(path).resolve().relative_to(ROOT)) if Path(path).resolve().is_relative_to(ROOT) else str(path)
+        # train windows (decision 84): only the bees present in the first frame are marked; newcomers are not searched
+        c["search_new"] = c["role"] != "train"
         clips[c["id"]] = c
     return reg, clips
+
+
+def load_registries(paths):
+    """Several registries in one start page (GT clips first, then the train windows); clip ids must be unique."""
+    clips = OrderedDict()
+    for p in paths:
+        _, cs = load_registry(p)
+        for cid, c in cs.items():
+            if cid in clips:
+                sys.exit(f"clip id {cid} appears in {clips[cid]['registry']} and {c['registry']}")
+            clips[cid] = c
+    return clips
 
 
 # ---------------------------------------------------------------- frames
@@ -420,7 +437,7 @@ class StayLog:
         if uns:
             warnings.append(f"{len(uns)} bee(s) flagged unsure (scored separately): #" + ", #".join(map(str, uns[:12])))
         end = int(self.meta.get("eval_end_frame", self.last))
-        if self.scanned() < end - 1:
+        if self.meta.get("role") != "train" and self.scanned() < end - 1:
             warnings.append(f"new bees were searched only up to {(self.scanned() - self.first) / self.clip.fps:.0f} s "
                             f"of {(end - self.first + 1) / self.clip.fps:.0f} s (play on while marking, then the check pass)")
         return {"blocking": blocking, "warnings": warnings, "n_stays": len(stays), "n_open": len(n_open)}
@@ -504,7 +521,7 @@ class Store:
                         "progress": round(min(1.0, (meta.get("furthest_frame", c["window"][0]) - c["window"][0]) / max(n - 1, 1)), 3),
                         "scanned": round(min(1.0, (sc - c["window"][0]) / max(n - 1, 1)), 3),
                         "scanned_s": round(min(n, sc - c["window"][0]) / 59.94, 1),
-                        "eval_until_s": c.get("eval_until_s"),
+                        "eval_until_s": c.get("eval_until_s"), "search_new": c["search_new"],
                         "active_s": round(sum(s.get("active_s", 0) for s in meta.get("sessions", []))),
                         "file": str(csv_path.relative_to(self.out.parent)) if csv_path.is_relative_to(self.out.parent) else str(csv_path)})
         return out
@@ -525,7 +542,7 @@ class Store:
                 clip = Clip(c["rec"], c["seqs"], crop)
                 meta = {"clip": c["name"], "clip_id": cid, "role": c["role"], "rec": c["rec"], "seqs": c["seqs"],
                         "light": c["light"], "pass": c["pass"], "window_frames": c["window"], "eval_end_frame": c["eval_end"], "fps": clip.fps,
-                        "frames_per_seq": SEQ_FRAMES, "registry": "config/gt_clips_v2.json", "protocol": PROTOCOL,
+                        "frames_per_seq": SEQ_FRAMES, "registry": c["registry"], "protocol": PROTOCOL,
                         "roi": "config/roi.json v1", "tool": "scripts/30_stay_clicker.py", "git_commit": git_commit(),
                         "opencv": cv2.__version__, "coordinates": "full-resolution pixels of the portrait frame (as roi.json)",
                         "duration": "(end_frame - start_frame + 1) / fps; frames are clip frames (0 = first frame of the first seq)",
@@ -604,7 +621,7 @@ def make_handler(store):
                         "roi": log.roi.tolist(), "seqs": log.clip.seqs, "rec": log.clip.rec, "done": log.meta["done"],
                         "scanned_frame": log.meta["scanned_frame"], "col_x": COL_X,
                         "scanned_cols": cols_of(log.meta, log.first) if log.meta.get("scanned_cols") else None,
-                        "eval_end": c["eval_end"],
+                        "eval_end": c["eval_end"], "search_new": c["search_new"],
                         "active_s": round(sum(x.get("active_s", 0) for x in log.meta["sessions"])),
                         "start_types": list(START_TYPES), "end_types": list(END_TYPES),
                         "stays": sorted(log.stays.values(), key=lambda s: s["stay_id"]),
@@ -693,7 +710,7 @@ def serve(store, port, clip=None, open_browser=True):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, on_term)
     for c in store.summary():
-        tag = "TEST" if c["role"] == "test" else "val "
+        tag = {"test": "TEST", "train": "trn "}.get(c["role"], "val ")
         print(f"  {c['id']:9s} {tag} rec {c['rec']} seq {c['seqs'][0]:03d}-{c['seqs'][-1]:03d} {c['seconds']:5.1f} s "
               f"{c['light']:6s} {c['n_stays']:4d} stays{'  done' if c['done'] else ''}")
     print(f"open {url}   (Ctrl+C here to stop; every bee is saved the moment it is finished)")
@@ -720,8 +737,12 @@ def self_test(a):
     import urllib.request
     tmp = Path(tempfile.mkdtemp(prefix="stayclick_"))
     try:
-        reg, clips = load_registry(a.registry)
-        assert list(clips) == ["V1", "T1", "T3", "V1b"] and clips["V1b"]["window"] == [0, 598] and clips["V1"]["eval_end"] == 1797
+        reg, _ = load_registry(REGISTRY)
+        clips = load_registries([REGISTRY, TRAIN_REGISTRY])
+        assert list(clips)[:4] == ["V1", "T1", "T3", "V1b"] and list(clips)[4:] == [f"TR{i:02d}" for i in range(1, 13)]
+        assert all(clips[k]["role"] == "train" and not clips[k]["search_new"] and clips[k]["window"] == [0, 598]
+                   and clips[k]["registry"] == "config/train_tracks_v1.json" for k in list(clips)[4:])
+        assert clips["V1b"]["window"] == [0, 598] and clips["V1"]["eval_end"] == 1797
         # registry guard: a val clip in a test block, or across a gap, is refused
         bad = dict(reg, clips=[dict(reg["clips"][0], seqs=[70, 71])])
         (tmp / "bad.json").write_text(json.dumps(bad))
@@ -874,7 +895,7 @@ def main():
     a = parse_args()
     if a.self_test:
         return self_test(a)
-    _, clips = load_registry(a.registry)
+    clips = load_registries(a.registry)
     if a.clip and a.clip not in clips:
         sys.exit(f"unknown clip {a.clip!r}; clips: {', '.join(clips)}")
     serve(Store(clips, a.out), a.port, a.clip, not a.no_browser)
