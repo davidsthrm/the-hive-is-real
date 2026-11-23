@@ -239,75 +239,123 @@ fig.savefig(ROOT / "reports/phase4/comparison/selection_path_val.png", dpi=200)
 print("wrote reports/phase4/comparison/selection_path_val.png")
 
 
-# ---------- slide visuals (--visuals): one bee look, no titles or footnotes (the slide carries them)
+# ---------- slide visuals (--visuals): one bee look, no titles, footnotes, background or decoration (the slide carries them);
+#            transparent PNGs for a light slide background
 if a.visuals:
     import math
-    from matplotlib.patches import FancyArrowPatch, Polygon, RegularPolygon, Ellipse, Rectangle, Wedge
+    import matplotlib.transforms as mt
+    from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Rectangle, RegularPolygon, Wedge
     V = ROOT / "reports/phase4/visuals"
     V.mkdir(parents=True, exist_ok=True)
-    # palette (dataviz validator, light, all pairs: PASS; aqua < 3:1 -> every mark is labelled)
-    B_SURF, B_INK, B_INK2, B_MUTED, B_GRID = "#fdfbf6", "#1f1a14", "#57514a", "#8a8984", "#ebe6dc"
-    HONEY, HONEY_D = "#b86e00", "#8a5200"
-    TINT = ["#f7ead2", "#f1d9a8", "#e9c27a", "#d9a03f", HONEY]          # ordinal honey steps, light -> full
+    # bee scheme for a projector: yellow fills with a black outline and black text (> 10:1); detector v1 = black + yellow.
+    # Series colours checked with the dataviz validator (light, all pairs: PASS; aqua < 3:1, so every mark is labelled).
+    B_SURF, B_INK, B_INK2, B_MUTED, B_GRID = "#fdfbf6", "#1f1a14", "#57514a", "#8a8984", "#ece6d9"
+    HONEY, HONEY_D = "#f5b700", B_INK
+    TINT = ["#fff1c2", "#ffe08a", "#ffcf4d", "#f5b700"]                    # ordinal yellow steps for the path cells 1-4
+    GREYBAR, SHADOW = "#9b9488", "#ebe1cb"
     B_COL = {"fine-tuned": HONEY, "zero-shot": "#2a78d6", "other data only": "#1baf7a", "no learning": B_MUTED}
     plt.rcParams.update({"figure.facecolor": B_SURF, "axes.facecolor": B_SURF, "savefig.facecolor": B_SURF, "text.color": B_INK,
                          "axes.labelcolor": B_INK2, "xtick.color": B_INK2, "ytick.color": B_INK2, "axes.edgecolor": B_MUTED,
-                         "grid.color": B_GRID})
+                         "grid.color": B_GRID, "font.family": ["Avenir Next", "DejaVu Sans"]})
     f1 = lambda st: acc(st)[0]
     spd = J(OUT / "speed_t4.json")["models"] if (OUT / "speed_t4.json").exists() else None
 
-    def hexagon(ax, x, y, r, fc, ec=B_SURF, lw=3, z=1):
-        ax.add_patch(RegularPolygon((x, y), 6, radius=r, orientation=0, fc=fc, ec=ec, lw=lw, zorder=z))
+    def hexagon(ax, x, y, r, fc, ec=B_INK, lw=2, z=2, shadow=True):
+        if shadow:
+            ax.add_patch(RegularPolygon((x + 0.045 * r, y - 0.06 * r), 6, radius=r, fc=SHADOW, lw=0, zorder=z - 1))
+        h = RegularPolygon((x, y), 6, radius=r, fc=fc, ec=ec, lw=lw, zorder=z)
+        h.set_joinstyle("round")
+        ax.add_patch(h)
+
+    def bee(ax, cx, cy, sc, ang, outline=False, z=5):
+        """Top-down honey bee (head, thorax, striped abdomen, wings, antennae), rotated by ang degrees."""
+        tr = mt.Affine2D().scale(sc).rotate_deg(ang).translate(cx, cy) + ax.transData
+        add = lambda patch, zz: (patch.set_transform(tr), patch.set_zorder(z + zz), ax.add_patch(patch))
+        abd = Ellipse((0, -0.24), 0.36, 0.58, fc=HONEY, ec=B_INK, lw=1.6)
+        add(abd, 0)
+        for yy in (-0.14, -0.28, -0.42):                               # stripes, clipped to the abdomen
+            st_ = Rectangle((-0.2, yy - 0.035), 0.4, 0.07, fc=B_INK, lw=0)
+            add(st_, 1); st_.set_clip_path(abd)
+        add(Ellipse((0, -0.54), 0.06, 0.06, fc=B_INK, lw=0), 1)            # sting tip
+        for sd in (-1, 1):                                             # wings
+            add(Ellipse((sd * 0.17, -0.05), 0.19, 0.42, angle=sd * 24, fc="#ffffff", ec=B_INK, lw=1.1, alpha=0.92), 2)
+        add(Circle((0, 0.1), 0.13, fc=B_INK, lw=0), 3)                    # thorax
+        add(Circle((0, 0.3), 0.085, fc=B_INK, lw=0), 3)                   # head
+        for sd in (-1, 1):                                             # antennae
+            ax.plot([sd * 0.03, sd * 0.1, sd * 0.16], [0.37, 0.47, 0.5], color=B_INK, lw=1.6, transform=tr, zorder=z + 3,
+                    solid_capstyle="round")
+        if outline:                                                    # the mask = the bee's outline
+            add(Ellipse((0, -0.03), 0.66, 1.18, fc="none", ec=B_INK, lw=1.4, ls=(0, (3, 2))), 4)
+
+    def flight(ax, xs, y0, amp, z=1, lw=1.6):
+        """Dotted flight path along xs (a gentle wave), drawn behind the cells."""
+        n = 200
+        px = [xs[0] + (xs[-1] - xs[0]) * k / (n - 1) for k in range(n)]
+        py = [y0 + amp * math.sin(2 * math.pi * (x_ - xs[0]) / (2 * (xs[1] - xs[0]))) for x_ in px]
+        ax.plot(px, py, color=B_INK2, lw=lw, ls=(0, (1, 3.2)), solid_capstyle="round", dash_capstyle="round", zorder=z)
+        return px, py
+
+    def badge(ax, x, y, txt, r=0.17, dark=True):
+        ax.add_patch(Circle((x, y), r, fc=B_INK if dark else HONEY, ec=HONEY if dark else B_INK, lw=1.8, zorder=6))
+        ax.text(x, y - 0.005, txt, ha="center", va="center", fontsize=12, weight="bold", color=HONEY if dark else B_INK, zorder=7)
 
     def save(fig, name):
-        fig.savefig(V / f"{name}.png", dpi=250)
+        fig.savefig(V / f"{name}.png", dpi=250, transparent=True)       # transparent: sits on any slide background
         plt.close(fig)
         print("wrote", (V / f"{name}.png").relative_to(ROOT))
 
-    # (1) the selection path as five honeycomb cells
+    # (1) the selection path: five honeycomb cells
     n10, n40 = f1("y26s_l12_n10"), f1("y26s_l12_n40")
     var = [f1(st) for st in ("y8s_grey_l12_n40", "y11s_grey_l12_n40", "y26n_grey_l12_n40", "y26m_grey_l12_n40", "y26s_crowdclass_l12_n40",
                              "y26s_nocrowd_l12_n40", "y26s_noaug_l12_n40", "y26s_seg_ext_l12_n40")]
-    cells = [("1  No learning", "Is machine learning\nneeded at all?", f"{f1('baseline_l12'):.2f}", "the hand-built\nbaseline misses\ntoo much"),
-             ("2  None of our labels", "Can we skip\nlabelling?", f"{f1('sam3_text_bee_i1008'):.2f}", "best: SAM 3,\nstill below 10\nof our frames"),
-             ("3  Few own labels", "How many frames\nmust we label?", f"{n10:.2f} → {n40:.2f}", "10 → 40 frames,\nthen the curve\nis flat"),
-             ("4  Other designs", "Does any model\nfind more bees?", f"{min(var):.2f}–{max(var):.2f}", "8 variants,\nnone beyond\nthe seed spread"),
-             ("Detector v1", "YOLO26s-seg,\n40 frames", f"{n40:.3f}", f"human re-label\n{human:.3f}")]
+    cells = [("1", "No learning", "Is machine learning\nneeded at all?", f"{f1('baseline_l12'):.2f}", "the hand-built baseline\nmisses too much"),
+             ("2", "None of our labels", "Can we skip\nlabelling?", f"{f1('sam3_text_bee_i1008'):.2f}", "best is SAM 3,\nstill below 10 own frames"),
+             ("3", "Few own labels", "How many frames\nmust we label?", f"{n10:.2f} → {n40:.2f}", "10 → 40 frames,\nthen the curve is flat"),
+             ("4", "Other designs", "Does any model\nfind more bees?", f"{min(var):.2f}–{max(var):.2f}", "8 variants, none beyond\nthe seed spread"),
+             ("v1", "Detector v1", "YOLO26s-seg,\n40 frames", f"{n40:.3f}", f"human re-label {human:.3f}")]
     r = 1.0
-    fig, ax = plt.subplots(figsize=(16, 6.4))
-    for i, (t, q_, num, ans) in enumerate(cells):
-        x = i * math.sqrt(3) * r * 1.02
+    xs = [i * math.sqrt(3) * r * 1.08 for i in range(len(cells))]
+    fig, ax = plt.subplots(figsize=(16, 6.6))
+    for i, (num_, t, q_, num, ans) in enumerate(cells):
+        x = xs[i]
         last = i == len(cells) - 1
-        hexagon(ax, x, 0, r, TINT[i] if not last else HONEY, ec=B_INK if last else B_SURF, lw=2.5 if last else 3)
-        ink, ink2 = ("#ffffff", "#fff4e0") if last else (B_INK, B_INK2)
-        ax.text(x, 1.62, t, ha="center", va="center", fontsize=12.5, weight="bold", color=B_INK)       # above the cell
-        ax.text(x, 1.3, q_, ha="center", va="center", fontsize=10, style="italic", color=B_INK2, linespacing=1.15)
-        ax.text(x, 0.08, num, ha="center", va="center", fontsize=22 if len(num) < 8 else 16, weight="bold", color=ink)
-        ax.text(x, -0.28, "F1", ha="center", va="center", fontsize=10, color=ink2)
-        ax.text(x, -1.35, ans, ha="center", va="center", fontsize=10, color=B_INK, linespacing=1.15)   # below the cell
-    ax.set_xlim(-1.0, 4 * math.sqrt(3) * 1.02 + 1.0); ax.set_ylim(-1.75, 1.85); ax.set_aspect("equal"); ax.axis("off")
+        hexagon(ax, x, 0, r * 0.97, TINT[i] if not last else B_INK, ec=HONEY if last else B_INK, lw=4 if last else 2, z=3)
+        ink, ink2 = (HONEY, HONEY) if last else (B_INK, B_INK2)
+        badge(ax, x, 1.98, num_, r=0.2 if last else 0.17)
+        ax.text(x, 1.6, t, ha="center", va="center", fontsize=14, weight="bold", color=B_INK)
+        ax.text(x, 1.27, q_, ha="center", va="center", fontsize=10.5, style="italic", color=B_INK2, linespacing=1.2)
+        ax.text(x, 0.1, num, ha="center", va="center", fontsize=26 if len(num) < 8 else 18, weight="bold", color=ink, zorder=5)
+        ax.text(x, -0.3, "F1", ha="center", va="center", fontsize=11, color=ink2, zorder=5)
+        ax.text(x, -1.32, ans, ha="center", va="center", fontsize=10.5, color=B_INK, linespacing=1.2)
+    ax.set_xlim(-1.15, xs[-1] + 1.15); ax.set_ylim(-1.75, 2.3); ax.set_aspect("equal"); ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)
     save(fig, "selection_path_hex")
 
-    # (2) duel: 0 of our frames (SAM 3) vs. 10 of our frames (YOLO26s)
+    # (2) duel: SAM 3 with none of our labels vs. detector v1 with 40
     sam_spf = 1.6
     v1_spf = spd["26s"]["p50"] if spd else 0.10
-    sides = [(-1.25, B_COL["zero-shot"], "SAM 3", "foundation model, text prompt 'bee'", "0 of our frames",
-              f1("sam3_text_bee_i1008"), "848 M parameters", f"{sam_spf:.1f} s per frame (Mac GPU)"),
-             (1.25, HONEY, "YOLO26s-seg", "fine-tuned on our hive", "10 of our frames",
-              n10, "11 M parameters", f"{v1_spf:.2f} s per frame (Mac CPU)")]
-    fig, ax = plt.subplots(figsize=(11, 6))
-    for x, c, name, kind_, frames, v, par, sp in sides:
-        hexagon(ax, x, 0, 1.15, c, ec=B_SURF)
-        ax.text(x, 0.68, name, ha="center", fontsize=17, weight="bold", color="#ffffff")
-        ax.text(x, 0.46, kind_, ha="center", fontsize=9.5, color="#ffffff")
-        ax.text(x, 0.08, f"{v:.3f}", ha="center", va="center", fontsize=34, weight="bold", color="#ffffff")
-        ax.text(x, -0.22, "F1", ha="center", fontsize=10, color="#ffffff")
-        ax.text(x, -0.52, frames, ha="center", fontsize=12, weight="bold", color="#ffffff")
-        ax.text(x, -1.42, par, ha="center", fontsize=11, color=B_INK2)
-        ax.text(x, -1.62, sp, ha="center", fontsize=11, color=B_INK2)
-    ax.text(0, 0.05, "vs", ha="center", va="center", fontsize=16, color=B_MUTED, style="italic")
-    ax.set_xlim(-2.7, 2.7); ax.set_ylim(-1.8, 1.3); ax.set_aspect("equal"); ax.axis("off")
+    sides = [(-1.35, B_COL["zero-shot"], "SAM 3", "foundation model, prompt 'bee'", "0 of our frames",
+              f1("sam3_text_bee_i1008"), ["848 M parameters", f"{sam_spf:.1f} s / frame (Mac GPU)"]),
+             (1.35, B_INK, "Detector v1", "YOLO26s-seg, fine-tuned", "40 of our frames",
+              n40, ["11 M parameters", f"{v1_spf:.2f} s / frame (Mac CPU)", f"10 own frames already {n10:.3f}"])]
+    fig, ax = plt.subplots(figsize=(11.5, 6.6))
+    for x, c, name, kind_, frames, v, chips in sides:
+        ours = c == B_INK
+        tc = HONEY if ours else "#ffffff"
+        hexagon(ax, x, 0.1, 1.18, c, ec=HONEY if ours else B_INK, lw=4.5 if ours else 2, z=3)
+        ax.text(x, 0.78, name, ha="center", fontsize=20, weight="bold", color=tc, zorder=5)
+        ax.text(x, 0.55, kind_, ha="center", fontsize=11, color=tc, zorder=5)
+        ax.text(x, 0.12, f"{v:.3f}", ha="center", va="center", fontsize=40, weight="bold", color=tc, zorder=5)
+        ax.text(x, -0.25, "F1", ha="center", fontsize=12, color=tc, zorder=5)
+        ax.text(x, -0.55, frames, ha="center", fontsize=14, weight="bold", color=tc, zorder=5)
+        for k, chip in enumerate(chips):                               # small rounded "stat chips" under the cell
+            y = -1.42 - k * 0.32
+            ax.add_patch(FancyBboxPatch((x - 0.95, y - 0.12), 1.9, 0.24, boxstyle="round,pad=0,rounding_size=0.12",
+                                        fc="#ffffff" if k < 2 else "#fff1c2", ec=B_GRID if k < 2 else HONEY, lw=1.2, zorder=3))
+            ax.text(x, y, chip, ha="center", va="center", fontsize=11, color=B_INK if k < 2 else B_INK, zorder=4)
+    ax.add_patch(Circle((0, 0.1), 0.27, fc=HONEY, ec=B_INK, lw=2, zorder=6))
+    ax.text(0, 0.095, "vs", ha="center", va="center", fontsize=15, weight="bold", color=B_INK, zorder=7)
+    ax.set_xlim(-2.8, 2.8); ax.set_ylim(-2.35, 1.45); ax.set_aspect("equal"); ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)
     save(fig, "duel_labels_vs_sam3")
 
@@ -321,96 +369,104 @@ if a.visuals:
     NAME = {"y26s_seg_pre_ext_s0": "6,644 frames of other hives", "sam3_text_bee": "SAM 3, 644 px", "sam3_text_bee_i1008": "SAM 3, 1008 px",
             "yoloe26s_text_bee": "YOLOE-26s", "baseline_l12": "background subtraction", "y26s_l12_n40": "detector v1"}
     X0 = 0.74
-    fig, ax = plt.subplots(figsize=(13, 4.8))
-    ax.axvline(human, color=B_INK, lw=1.2, ls=(0, (4, 3)), zorder=1)
-    ax.text(human + 0.002, -0.5, f"human re-label\n{human:.3f}", ha="left", va="bottom", fontsize=10, color=B_INK2)
+    fig, ax = plt.subplots(figsize=(13, 5.0))
+    ax.set_facecolor("none"); ax.set_zorder(1)
+    ax.axvspan(human - 0.01, human, color="#fff1c2", lw=0, zorder=0)
+    ax.axvline(human, color=B_INK, lw=1.4, ls=(0, (4, 3)), zorder=1)
+    ax.text(human - 0.0108, len(rows_) - 0.3, "within 0.01 of the human →", ha="right", va="bottom", fontsize=10, color=B_INK2)
+    ax.text(human + 0.002, -0.5, f"human re-label\n{human:.3f}", ha="left", va="bottom", fontsize=10.5, color=B_INK)
     for yi, (lbl, kd, stems) in enumerate(rows_):
         y = len(rows_) - 1 - yi
         placed = []
         for st in sorted(stems, key=f1):
             v = f1(st)
             if v < X0:
-                ax.annotate(f"← {NAME.get(st, st)} {v:.2f}", (X0 + 0.002, y), va="center", fontsize=9.5, color=B_INK2)
+                ax.annotate(f"← {NAME.get(st, st)} {v:.2f}", (X0 + 0.002, y), va="center", fontsize=10, color=B_INK2)
                 continue
             dy = 0.0
             while any(abs(v - pv) < 0.0035 and abs(dy - pdy) < 0.2 for pv, pdy in placed):   # small honeycomb swarm
                 dy = -dy + 0.22 if dy <= 0 else -dy
             placed.append((v, dy))
             v1_ = st == "y26s_l12_n40"
-            ax.plot(v, y + dy, marker="h", ms=17 if v1_ else 13, color=HONEY_D if v1_ else B_COL[kd], mec=B_INK if v1_ else B_SURF,
-                    mew=1.6 if v1_ else 1.2, zorder=3)
+            ax.plot(v, y + dy, marker="h", ms=20 if v1_ else 14, color=HONEY_D if v1_ else B_COL[kd], mec=HONEY if v1_ else B_INK,
+                    mew=2.4 if v1_ else 1.0, zorder=4 if v1_ else 3)
             if st in NAME and st != "yoloe26s_text_bee":
-                off = {"y26s_l12_n40": (-14, 0, "right", "center"), "sam3_text_bee": (0, 14, "center", "bottom")}.get(st, (0, -14, "center", "top"))
-                ax.annotate(NAME[st], (v, y + dy), xytext=off[:2], textcoords="offset points", ha=off[2], va=off[3], fontsize=9.5,
+                off = {"y26s_l12_n40": (-15, 0, "right", "center"), "sam3_text_bee": (0, 14, "center", "bottom")}.get(st, (0, -14, "center", "top"))
+                ax.annotate(NAME[st], (v, y + dy), xytext=off[:2], textcoords="offset points", ha=off[2], va=off[3], fontsize=10.5 if v1_ else 10,
                             color=B_INK if v1_ else B_INK2, weight="bold" if v1_ else "normal")
-    ax.set_yticks(range(len(rows_)), [r_[0] for r_ in rows_][::-1], fontsize=11)
-    ax.set_xlim(X0, 0.985); ax.set_ylim(-0.6, len(rows_) - 0.2)
-    ax.set_xlabel("F1 on val: share of bees found and right", fontsize=10.5)
+    ax.set_yticks(range(len(rows_)), [r_[0] for r_ in rows_][::-1], fontsize=12)
+    ax.set_xlim(X0, 0.985); ax.set_ylim(-0.6, len(rows_) - 0.05)
+    ax.set_xlabel("F1 on val: share of bees found and right", fontsize=11.5)
     for sp_ in ("top", "right", "left"):
         ax.spines[sp_].set_visible(False)
-    ax.tick_params(axis="y", length=0); ax.grid(axis="x", lw=0.8); ax.set_axisbelow(True)
+    ax.tick_params(axis="y", length=0); ax.tick_params(axis="x", labelsize=10.5); ax.grid(axis="x", lw=0.8); ax.set_axisbelow(True)
     fig.tight_layout()
     save(fig, "all_models_tied")
 
-    # (4) cost per frame: network vs. masks, stacked
+    # (4) cost per frame: network vs. masks, values written into the segments
     if spd:
         order = sorted(CANDS, key=lambda c: spd[c[0]]["p50"])
-        fig, ax = plt.subplots(figsize=(10, 4.2))
+        fig, ax = plt.subplots(figsize=(10.5, 4.6))
+        ax.set_facecolor("none"); ax.set_zorder(1)
         for y, (k, lbl, _, _) in enumerate(order[::-1]):
             md = spd[k]["median_ms"]
             net, msk = md["inference"], md["postprocess"] + md["preprocess"]
-            ax.barh(y, net, color=HONEY_D if k == "26s" else HONEY, height=0.56, edgecolor=B_SURF, lw=2)
-            ax.barh(y, msk, left=net, color="#bdb7ad", height=0.56, edgecolor=B_SURF, lw=2)
-            ax.text(net + msk + 3, y, f"{spd[k]['p50'] * 1000:.0f} ms", va="center", fontsize=10.5, color=B_INK, weight="bold" if k == "26s" else "normal")
-        ax.set_yticks(range(len(order)), [f"{c[1].replace(' (v1)', ' = v1')}  ·  {spd[c[0]]['params_m']:.0f} M" for c in order[::-1]], fontsize=10.5)
-        ax.set_xlabel("CPU time per frame, ms (median; Mac M4 Pro, batch 1)", fontsize=10.5)
+            v1_ = k == "26s"
+            for x0, w, fc, txt, tc in ((0, net, HONEY_D if v1_ else HONEY, f"{net:.0f}", HONEY if v1_ else B_INK),
+                                       (net, msk, GREYBAR, f"{msk:.0f}", "#ffffff")):
+                ax.add_patch(FancyBboxPatch((x0 + 0.6, y - 0.27), w - 1.2, 0.54, boxstyle="round,pad=0,rounding_size=2.2",
+                                            mutation_aspect=0.54 / 4.4, fc=fc, ec=B_INK, lw=1, zorder=3))
+                ax.text(x0 + w / 2, y, txt, ha="center", va="center", fontsize=11, color=tc, weight="bold", zorder=4)
+            ax.text(net + msk + 3, y, f"{spd[k]['p50'] * 1000:.0f} ms", va="center", fontsize=12, color=B_INK, weight="bold" if v1_ else "normal")
+        ax.set_yticks(range(len(order)), [f"{c[1].replace(' (v1)', ' = v1')}  ·  {spd[c[0]]['params_m']:.0f} M" for c in order[::-1]], fontsize=12)
+        ax.set_xlabel("CPU time per frame, ms (median; Mac M4 Pro, batch 1)", fontsize=11.5)
         for sp_ in ("top", "right", "left"):
             ax.spines[sp_].set_visible(False)
-        ax.tick_params(axis="y", length=0); ax.grid(axis="x", lw=0.8); ax.set_axisbelow(True)
-        ax.set_xlim(0, max(spd[k]["p50"] for k in spd) * 1000 * 1.15)
-        ax.legend(handles=[Rectangle((0, 0), 1, 1, color=HONEY), Rectangle((0, 0), 1, 1, color="#bdb7ad")],
-                  labels=["network", "full-resolution masks (same for every model)"], loc="lower left", bbox_to_anchor=(0, 1.0),
-                  ncol=2, frameon=False, fontsize=10)
+        ax.tick_params(axis="y", length=0); ax.tick_params(axis="x", labelsize=10.5); ax.grid(axis="x", lw=0.8); ax.set_axisbelow(True)
+        ax.set_xlim(0, max(spd[k]["p50"] for k in spd) * 1000 * 1.15); ax.set_ylim(-0.6, len(order) - 0.4)
+        ax.legend(handles=[Rectangle((0, 0), 1, 1, fc=HONEY, ec=B_INK), Rectangle((0, 0), 1, 1, fc=GREYBAR, ec=B_INK)],
+                  labels=["network", "full-resolution masks (the same for every model)"], loc="lower left", bbox_to_anchor=(0, 1.0),
+                  ncol=2, frameon=False, fontsize=11)
         fig.tight_layout()
         save(fig, "cost_per_frame")
 
-    # (5) the pipeline in five cells, drawn glyphs only (no dataset pixels)
-    fig, ax = plt.subplots(figsize=(16, 4.4))
+    # (5) the pipeline: five cells on one flight path, drawn glyphs only (no dataset pixels)
+    fig, ax = plt.subplots(figsize=(16, 4.8))
     steps_ = ["Video\n59.94 fps", "Detect\none mask per bee", "Track\nthe same bee over time", "Stay\ntime on the board",
               "Share\nof lingering bees"]
     gx = [i * 3.3 for i in range(5)]
+    flight(ax, [gx[0], gx[0] + 3.3, gx[-1]], 0.0, 0.42)
     for i, (x, t) in enumerate(zip(gx, steps_)):
-        hexagon(ax, x, 0, 1.05, TINT[1] if i < 4 else HONEY, ec=B_SURF)
+        last = i == 4
+        hexagon(ax, x, 0, 1.05, TINT[1] if not last else B_INK, ec=B_INK if not last else HONEY, lw=2 if not last else 4.5, z=3)
         head, sub = t.split("\n")
-        ax.text(x, -1.35, head, ha="center", fontsize=14, weight="bold", color=B_INK)
-        ax.text(x, -1.68, sub, ha="center", fontsize=10.5, color=B_INK2)
-        if i < 4:
-            ax.add_patch(FancyArrowPatch((x + 1.05, 0), (gx[i + 1] - 1.05, 0), arrowstyle="-|>", mutation_scale=18, color=B_MUTED, lw=1.6))
+        badge(ax, x - 0.92, 0.72, str(i + 1), r=0.17)
+        ax.text(x, -1.36, head, ha="center", fontsize=16, weight="bold", color=B_INK)
+        ax.text(x, -1.7, sub, ha="center", fontsize=11.5, color=B_INK2)
     x = gx[0]                                                          # film frame
-    ax.add_patch(Rectangle((x - 0.55, -0.38), 1.1, 0.76, fc=B_SURF, ec=B_INK, lw=1.8))
+    ax.add_patch(FancyBboxPatch((x - 0.55, -0.38), 1.1, 0.76, boxstyle="round,pad=0,rounding_size=0.06", fc="#ffffff", ec=B_INK, lw=1.8, zorder=5))
     for k in range(5):
-        ax.add_patch(Rectangle((x - 0.5 + k * 0.22, 0.26), 0.1, 0.07, fc=B_INK, lw=0))
-        ax.add_patch(Rectangle((x - 0.5 + k * 0.22, -0.33), 0.1, 0.07, fc=B_INK, lw=0))
-    x = gx[1]                                                          # bee masks
-    for (dx, dy, ang) in ((-0.25, 0.12, 25), (0.28, -0.1, -35)):
-        ax.add_patch(Ellipse((x + dx, dy), 0.5, 0.24, angle=ang, fc=HONEY, ec=B_INK, lw=1.6))
-        for sx in (-0.06, 0.06):
-            ax.add_patch(Ellipse((x + dx + sx * math.cos(math.radians(ang)), dy + sx * math.sin(math.radians(ang))), 0.04, 0.22,
-                                 angle=ang, fc=B_INK, lw=0))
-    x = gx[2]                                                          # track
-    tt = [i / 10 for i in range(11)]
-    px_ = [x - 0.6 + 1.2 * t_ for t_ in tt]; py_ = [0.35 * math.sin(3.2 * t_) - 0.1 for t_ in tt]
-    ax.plot(px_, py_, color=B_INK, lw=1.6, ls=(0, (2, 2)))
-    ax.plot(px_[::2], py_[::2], "o", ms=5, color=HONEY_D)
-    ax.plot(px_[-1], py_[-1], marker="h", ms=14, color=HONEY, mec=B_INK, mew=1.4)
-    x = gx[3]                                                          # stays on a time line
-    ax.plot([x - 0.62, x + 0.62], [-0.38, -0.38], color=B_INK, lw=1.4)
-    for (s0, s1, yy, c) in ((-0.55, -0.35, 0.28, B_MUTED), (-0.4, 0.5, 0.06, HONEY_D), (-0.1, 0.05, -0.16, B_MUTED)):
-        ax.add_patch(Rectangle((x + s0, yy - 0.06), s1 - s0, 0.12, fc=c, lw=0))
+        for yy in (0.25, -0.32):
+            ax.add_patch(FancyBboxPatch((x - 0.48 + k * 0.21, yy), 0.1, 0.07, boxstyle="round,pad=0,rounding_size=0.02", fc=B_INK, lw=0, zorder=6))
+    ax.add_patch(RegularPolygon((x + 0.03, -0.015), 3, radius=0.14, orientation=-math.pi / 2, fc=HONEY, ec=B_INK, lw=1.4, zorder=6))
+    bee(ax, gx[1], 0.0, 1.05, -25, outline=True)                       # one bee + its mask
+    x = gx[2]                                                          # track: dots fading in, the bee at the end
+    tt = [k / 10 for k in range(11)]
+    px_ = [x - 0.62 + 1.05 * t_ for t_ in tt]; py_ = [0.35 * math.sin(3.2 * t_) - 0.1 for t_ in tt]
+    ax.plot(px_, py_, color=B_INK, lw=1.6, ls=(0, (2, 2)), zorder=5)
+    for k, (a_x, a_y) in enumerate(zip(px_[:-2:2], py_[:-2:2])):
+        ax.add_patch(Circle((a_x, a_y), 0.045, fc=B_INK, alpha=0.35 + 0.15 * k, lw=0, zorder=6))
+    bee(ax, px_[-1] + 0.08, py_[-1] - 0.12, 0.62, -130)
+    x = gx[3]                                                          # stays on a time line, the long one in black
+    ax.plot([x - 0.62, x + 0.62], [-0.4, -0.4], color=B_INK, lw=1.6, solid_capstyle="round", zorder=5)
+    for k in range(5):
+        ax.plot([x - 0.6 + k * 0.3] * 2, [-0.43, -0.37], color=B_INK, lw=1.2, zorder=5)
+    for (s0, s1, yy, c) in ((-0.55, -0.32, 0.3, GREYBAR), (-0.42, 0.52, 0.06, B_INK), (-0.12, 0.06, -0.18, GREYBAR)):
+        ax.add_patch(FancyBboxPatch((x + s0, yy - 0.065), s1 - s0, 0.13, boxstyle="round,pad=0,rounding_size=0.06", fc=c, lw=0, zorder=6))
     x = gx[4]                                                          # share
-    ax.add_patch(Wedge((x, 0), 0.55, 90, 90 + 360 * 0.35, width=0.2, fc="#ffffff", lw=0))
-    ax.add_patch(Wedge((x, 0), 0.55, 90 + 360 * 0.35, 450, width=0.2, fc=B_INK, lw=0))
-    ax.text(x, 0, "τ", ha="center", va="center", fontsize=17, color="#ffffff", weight="bold")
-    ax.set_xlim(-1.3, gx[-1] + 1.3); ax.set_ylim(-1.95, 1.15); ax.set_aspect("equal"); ax.axis("off")
+    ax.add_patch(Wedge((x, 0), 0.56, 90, 90 + 360 * 0.35, width=0.2, fc=HONEY, lw=0, zorder=5))
+    ax.add_patch(Wedge((x, 0), 0.56, 90 + 360 * 0.35, 450, width=0.2, fc="#6b655c", lw=0, zorder=5))
+    ax.text(x, 0, "τ", ha="center", va="center", fontsize=24, color=HONEY, weight="bold", zorder=6, fontfamily="DejaVu Serif", style="italic")
+    ax.set_xlim(-1.4, gx[-1] + 1.4); ax.set_ylim(-1.95, 1.3); ax.set_aspect("equal"); ax.axis("off")
     fig.subplots_adjust(0, 0, 1, 1)
     save(fig, "pipeline")
