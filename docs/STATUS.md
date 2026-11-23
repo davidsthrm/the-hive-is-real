@@ -19,7 +19,7 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 |---|---|---|
 | Mo 23.11. | train-track windows (other session) | ✅ Phase 5 τ fit, Phase 6 share + renderer v2, freeze/test runner + dry run, slide draft v0; two independent reviews, all critical/major findings fixed |
 | Di 24.11. | train-track windows; **T1 clicking** (not started; needed before the freeze, ≥ 30 s for the decision-81 fallback) | open items below, review answers |
-| Mi 25.11. | link model on the train windows (other session): adopted only if > 0.04 better than P1 on V1 without hurting the share | if adopted: re-run 40/50 with the new pipeline |
+| Mi 25.11. | link model on the train windows (other session): adopted only if > 0.04 better than P1 on V1 without hurting the share; optional if time: active-learning loop, "same bee?" yes/no on uncertain links (decision 85) | if adopted: re-run 40/50 with the new pipeline; build the yes/no reviewer only if the link model's score still rises with more windows |
 | Do 26.11. | choose τ, `36g --freeze`, commit, `36g --run` (one-time test) | test summary, Results slide numbers |
 | Fr 27.–Mo 30.11. | slides final, rehearsal, Q&A | 2125 dwell times + share (`--final-test`), renderer clip |
 | Di 01.12. | presentation | |
