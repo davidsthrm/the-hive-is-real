@@ -19,7 +19,9 @@ What is measured (docs/method/evaluation_plan.md Level 3; positive class = linge
   undecidable, excluded and counted. Predicted lingering = predicted duration > tau. TP = matched pair both lingering;
   FN = GT lingering without a lingering match; FP = predicted lingering without a lingering GT match. P, R, F1, plus AP
   with the predicted duration as score and the prevalence (AP of chance, S.255), and F1 over a tau range.
-- (c) Beekeeper number: share of lingering stays = lingering / all stays, predicted vs. true.
+- (c) Beekeeper number: share of lingering stays = lingering / all stays, predicted vs. true (naive count); and the
+  Kaplan-Meier S(tau), the censoring-aware share the survival analysis uses (a stay cut at start or end = right-censored).
+  Only the KM share reacts to the censoring of predicted ends (--d5, crowd rule); all other numbers use durations only.
 - 95 % intervals: cluster bootstrap over stays (a GT stay with its matched prediction is one unit, an unmatched
   prediction another); with one clip these intervals are optimistic (evaluation plan).
 - GT stays flagged `wasp` are removed together with their matched prediction; `unsure` stays are kept and counted.
@@ -48,16 +50,45 @@ ap.add_argument("--taus", type=float, nargs="*", default=[2, 5, 10, 20, 30], hel
 ap.add_argument("--gate", type=float, default=40, help="spatial gate in px (default 40 = ~1 bee length in 2123)")
 ap.add_argument("--min-tiou", type=float, default=0.1, help="minimal temporal IoU of a match (default 0.1)")
 ap.add_argument("--d5", choices=["censored", "ended"], default="censored", help="predicted lost ends: censored (default) or ended")
+ap.add_argument("--click-lag", type=int, default=0, help="shift GT waypoints recorded during playback (regular 10-frame "
+                "pointer samples) this many frames earlier: the hand lags the bee (default 0 = as clicked)")
+ap.add_argument("--bee-scale", action="store_true", help="read --gate and --zone-px as 2123 pixels and convert them to the "
+                "clip's recording by the bee length from config/roi.json (half a bee: 20 px in 2123, 30 px in 2125)")
+ap.add_argument("--x-range", type=float, nargs=2, metavar=("LO", "HI"), help="score only stays that start at LO <= x < HI "
+                "(GT and predictions; a stability check on board halves, not a tuning target)")
+ap.add_argument("--dump", type=Path, help="write one row per GT stay with its matched prediction (frames, types, coverage) "
+                "to this CSV (diagnosis; numbers only)")
 ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples (default 2000)")
 ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
 ap.add_argument("--out", type=Path, help="write <name>.json/.md here (e.g. reports/phase4/level3)")
 ap.add_argument("--name", help="report name (default: clip + pred file name)")
+ap.add_argument("--eval-until-s", type=float, help="score only the first N s of the clip window (overrides the registry; the "
+                "T1 fallback of decision 81: fixed in the freeze manifest by clicking effort, before any test scoring)")
+ap.add_argument("--pred-min-s", type=float, default=0.0, help="drop predicted stays no longer than this (s) before scoring: "
+                "on-board runs within the flicker window cannot be told from detector flicker (t0 of scripts/40_survival.py; "
+                "hand-clicked stays are never that short). Default 0 = keep all")
 ap.add_argument("--final-test", action="store_true", help="allow a test clip (one-time test only)")
 ap.add_argument("--self-test", action="store_true", help="check the scorer on synthetic stays and stop")
 a = ap.parse_args()
 
 
 # ---------------------------------------------------------------- reading
+def unlag(wps, lag, s, e):
+    """Pointer samples recorded while playing (runs of waypoints exactly 10 frames apart) show where the bee was `lag`
+    frames earlier (human pursuit lag, V1 21.11.: best agreement with the detected bee at 15 frames = 0.25 s). They move
+    back by `lag`; single clicks (made while paused) stay. Start and end clicks are not waypoints and stay as clicked."""
+    if not lag or not wps:
+        return wps
+    fr = [w[0] for w in wps]
+    play = [(k > 0 and fr[k] - fr[k - 1] == 10) or (k + 1 < len(fr) and fr[k + 1] - fr[k] == 10) for k in range(len(fr))]
+    out = {}
+    for w, pl in zip(wps, play):
+        f = w[0] - lag if pl else w[0]
+        if s < f < e:
+            out[f] = (f, w[1], w[2])
+    return [out[f] for f in sorted(out)]
+
+
 def read_gt(path):
     """Followed stays only: rows with status `open` (marked, end not clicked yet; stay protocol v1) are not scored."""
     out = []
@@ -65,7 +96,8 @@ def read_gt(path):
         for r in csv.DictReader(f):
             if r.get("status", "done") == "open":
                 continue
-            wps = [tuple(int(v) for v in w.split(":")) for w in r["waypoints"].split(";") if w]
+            wps = sorted(tuple(int(v) for v in w.split(":")) for w in r["waypoints"].split(";") if w)
+            wps = unlag(wps, a.click_lag, int(r["start_frame"]), int(r["end_frame"]))
             pts = [(int(r["start_frame"]), float(r["start_x"]), float(r["start_y"]))] + wps + \
                   [(int(r["end_frame"]), float(r["end_x"]), float(r["end_y"]))]
             flags = [x for x in r["flags"].split(";") if x]
@@ -84,9 +116,10 @@ def read_pred(path, d5):
                 for g in read_gt(path) if not g["wasp"]]
     for r in rows:
         ec = bool(int(r["end_censored"])) and not (d5 == "ended" and r["end_type"] == "lost")
+        pp = [tuple(int(v) for v in w.split(":")) for w in r.get("path", "").split(";") if w]
         out.append(dict(id=int(r["stay_id"]), s=int(r["start_frame"]), e=int(r["end_frame"]),
                         ps=(float(r["start_x"]), float(r["start_y"])), pe=(float(r["end_x"]), float(r["end_y"])),
-                        sc=bool(int(r["start_censored"])), ec=ec, end_type=r["end_type"]))
+                        sc=bool(int(r["start_censored"])), ec=ec, end_type=r["end_type"], start_type=r["start_type"], path=pp))
     return out
 
 
@@ -133,15 +166,17 @@ def match(gt, pred, gate, min_tiou):
 
 def cut(stays, hi, is_gt):
     """Scored window (decision 78): stays starting after `hi` are dropped (no new bees were searched there); stays still
-    running at `hi` end there and count as right-censored. A prediction's position at `hi` is interpolated between its
-    start and end point; a GT stay keeps its clicked path (positions are looked up inside [s, e])."""
+    running at `hi` end there and count as right-censored. A prediction's position at `hi` comes from its path (stay
+    files since 21.11.; older files: interpolated between start and end point); a GT stay keeps its clicked path."""
     out = []
     for x in stays:
         if x["s"] > hi:
             continue
         if x["e"] > hi:
             x = dict(x)
-            if not is_gt:
+            if not is_gt and x.get("path"):              # stays from scripts/33_stays.py since 21.11.: real position
+                x["pe"] = pos(x["path"], hi)
+            elif not is_gt:                               # older stay files: straight line from start to end
                 u = (hi - x["s"]) / max(x["e"] - x["s"], 1)
                 x["pe"] = (x["ps"][0] + u * (x["pe"][0] - x["ps"][0]), x["ps"][1] + u * (x["pe"][1] - x["ps"][1]))
             x["e"], x["ec"], x["end_type"] = hi, True, "window_end"
@@ -152,19 +187,21 @@ def cut(stays, hi, is_gt):
 def coverage(gt, pred, pairs):
     """Tracking on the stay interval (MT/PT/ML after Li et al. 2009 / MOT16; used with sparse GT by Rodriguez et al. 2021):
     share of the GT interval covered by its matched prediction; start/end error in s where the GT end is observed."""
-    cov, es, ee = [], [], []
+    cov, es, ee, ti = [], [], [], []
     for i, g in enumerate(gt):
         if i not in pairs:
-            cov.append(0.0); continue
+            cov.append(0.0); ti.append(0.0); continue
         p = pred[pairs[i][0]]
         cov.append(max(0, min(g["e"], p["e"]) - max(g["s"], p["s"]) + 1) / (g["e"] - g["s"] + 1))
+        ti.append(pairs[i][1])
         if not g["sc"]:
             es.append((p["s"] - g["s"]) / FPS)
         if not g["ec"]:
             ee.append((p["e"] - g["e"]) / FPS)
-    cov, es, ee = np.array(cov), np.array(es), np.array(ee)
+    cov, es, ee, ti = np.array(cov), np.array(es), np.array(ee), np.array(ti)
     q = lambda x, k: float(np.percentile(np.abs(x), k)) if len(x) else float("nan")
     return dict(mostly_tracked=float((cov >= 0.8).mean()) if len(cov) else float("nan"),
+                mostly_tracked_tiou50=float(((cov >= 0.8) & (ti >= 0.5)).mean()) if len(cov) else float("nan"),
                 mostly_lost=float((cov < 0.2).mean()) if len(cov) else float("nan"),
                 start_err_n=len(es), start_abs_err_median=q(es, 50), start_abs_err_p90=q(es, 90),
                 end_err_n=len(ee), end_abs_err_median=q(ee, 50), end_abs_err_p90=q(ee, 90))
@@ -270,6 +307,30 @@ def dwell(U):
     return e
 
 
+def km_surv(stays, tau):
+    """Kaplan-Meier S(tau) = estimated share of stays lasting longer than tau. A stay cut at either side (start or end
+    censored) is a lower bound on its duration, so it counts as right-censored; fully observed stays are events."""
+    if not stays:
+        return float("nan")
+    t = np.array([dur(x) for x in stays]); ev = np.array([not (x["sc"] or x["ec"]) for x in stays])
+    S = 1.0
+    for u in np.unique(t[ev & (t <= tau)]):
+        S *= 1 - ((t == u) & ev).sum() / (t >= u).sum()
+    return float(S)
+
+
+def km_pair(U, tau):
+    return km_surv([g for g, _, _ in U if g is not None], tau), km_surv([p for _, p, _ in U if p is not None], tau)
+
+
+def km_known(U, tau):
+    """Evaluation plan (d): Kaplan-Meier on stays with an observed start only (arrivals during the clip). Bees already on
+    the board at the clip start are length-biased (long stays are more likely to be caught sitting) and predicted
+    fragments that start in a crowd are not arrivals; both are left out. End-censored stays stay in as censored."""
+    return (km_surv([g for g, _, _ in U if g is not None and not g["sc"]], tau),
+            km_surv([p for _, p, _ in U if p is not None and not p["sc"]], tau))
+
+
 def score(gt, pred, tau, taus, gate, min_tiou, boot, seed):
     pairs, frag = match(gt, pred, gate, min_tiou)
     U = units(gt, pred, pairs)
@@ -287,13 +348,25 @@ def score(gt, pred, tau, taus, gate, min_tiou, boot, seed):
                dwell_bias=float(np.mean(E[:, 0])) if len(E) else float("nan"),              # with outliers (S.40-41)
                gt_start_censored=sum(g["sc"] for g in gt), gt_end_censored=sum(g["ec"] for g in gt),
                tau=tau, **L, AP=AP, prevalence=prev, f1_over_tau={str(t): lingering(U, t)["F1"] for t in taus})
+    res["km_share_true"], res["km_share_pred"] = km_pair(U, tau)
+    res["km_known_true"], res["km_known_pred"] = km_known(U, tau)
+    res["km_known_diff"] = res["km_known_pred"] - res["km_known_true"]
+    res["km_known_n_true"] = sum(1 for g in gt if not g["sc"]); res["km_known_n_pred"] = sum(1 for p in pred if not p["sc"])
+    res["km_share_diff"] = res["km_share_pred"] - res["km_share_true"]
+    res["km_events_true"] = sum(1 for g in gt if not (g["sc"] or g["ec"]))      # fully observed stays = KM events;
+    res["km_events_pred"] = sum(1 for p in pred if not (p["sc"] or p["ec"]))    # few events = S(tau) rests on few ends
     rng = np.random.default_rng(seed)
-    B = {k: [] for k in ("F1", "P", "R", "share_true", "share_pred", "dwell_abs_err_median")}
+    B = {k: [] for k in ("F1", "P", "R", "share_true", "share_pred", "dwell_abs_err_median", "km_share_true", "km_share_pred", "km_share_diff",
+                         "km_known_true", "km_known_pred", "km_known_diff")}
     for _ in range(boot):
         Ub = [U[i] for i in rng.integers(0, len(U), len(U))]
         Lb = lingering(Ub, tau)
         for k in ("F1", "P", "R", "share_true", "share_pred"):
             B[k].append(Lb[k])
+        kt, kp = km_pair(Ub, tau)
+        B["km_share_true"].append(kt); B["km_share_pred"].append(kp); B["km_share_diff"].append(kp - kt)
+        kt, kp = km_known(Ub, tau)
+        B["km_known_true"].append(kt); B["km_known_pred"].append(kp); B["km_known_diff"].append(kp - kt)
         Eb = dwell(Ub)
         B["dwell_abs_err_median"].append(np.median(np.abs(Eb[:, 0])) if len(Eb) else np.nan)
     res["ci95"] = {k: [float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))] for k, v in B.items()}
@@ -344,6 +417,9 @@ clips = {c["id"]: c for c in json.loads(a.registry.read_text())["clips"]}
 c = clips[a.clip]
 if c["role"] == "test" and not a.final_test:
     sys.exit("Stopped: test stay answers are read only at the one-time test (decision 69)")
+if c["role"] == "test":                                   # the freeze must exist; the access is logged (testgate)
+    from tuersteher import testgate
+    testgate.require("36_eval_stays.py", f"clip {a.clip} pred {a.pred} tau {a.tau:g}")
 seqs = c["seqs"]
 name = f"{c['id']}_rec{c['rec']}_seq{seqs[0]:03d}-{seqs[-1]:03d}" + ("_pass2" if c.get("pass") == 2 else "")
 gt_path = ROOT / "data/ground_truth" / ("test" if c["role"] == "test" else "") / f"stays_{name}.csv"
@@ -354,27 +430,58 @@ if not gmeta.get("done"):
     print(f"Note: {c['id']} is not marked done yet ({gmeta.get('n_stays')} stays, furthest frame {gmeta.get('furthest_frame')}); "
           "scores cover the part clicked so far only.")
 lo, hi = gmeta["window_frames"]
+if a.bee_scale and c["rec"] != 2123:                      # 1 bee ~ 40 px in 2123, ~ 60 px in 2125 (roi.json)
+    a.gate *= {2125: 30}[c["rec"]] / 20
+    a.zone_px *= {2125: 30}[c["rec"]] / 20
 if "window_s" in c:                                       # scored part from the registry (decision 78), not from the
     lo, hi = int(round(c["window_s"][0] * FPS)), int(round(c["window_s"][1] * FPS)) - 1   # clicker's meta file
 if "eval_until_s" in c:
     hi = min(hi, lo + int(round(c["eval_until_s"] * FPS)) - 1)
+if a.eval_until_s:
+    hi = min(hi, lo + int(round(a.eval_until_s * FPS)) - 1)
+if c["role"] == "test" and not gmeta.get("done") and gmeta.get("furthest_frame", -1) < hi:
+    sys.exit(f"Stopped: test clip {a.clip} is not clicked to the end of the scored window (furthest frame "
+             f"{gmeta.get('furthest_frame')}, needed {hi}); a partial test GT is never scored (decision 81 fallback: 30 s)")
 gt_all = cut(read_gt(gt_path), hi, True)
 n_open = sum(1 for row in csv.DictReader(open(gt_path, newline="")) if row.get("status") == "open")
 gt = [g for g in gt_all if not g["wasp"]]
-pred = cut([p for p in read_pred(a.pred if a.pred.is_absolute() else ROOT / a.pred, a.d5) if p["e"] >= lo and p["s"] <= hi], hi, False)
+pred = cut([p for p in read_pred(a.pred if a.pred.is_absolute() else ROOT / a.pred, a.d5) if p["e"] >= lo and p["s"] <= hi
+            and (p["e"] - p["s"] + 1) / FPS > a.pred_min_s], hi, False)
 if not gmeta.get("done"):                                 # only the part of the clip that was clicked
     ff = gmeta.get("furthest_frame", hi)
     pred = [p for p in pred if p["s"] <= ff]
 pairs, _ = match(gt_all, pred, a.gate, a.min_tiou)        # predictions matched to wasps leave with them
 wasp_pred = {pairs[i][0] for i, g in enumerate(gt_all) if g["wasp"] and i in pairs}
 pred = [p for j, p in enumerate(pred) if j not in wasp_pred]
+if a.x_range:                                             # board-half check: both sides by their start position
+    lo_x, hi_x = a.x_range
+    gt = [g for g in gt if lo_x <= g["path"][0][1] < hi_x]
+    pred = [p for p in pred if lo_x <= p["ps"][0] < hi_x]
 r = score(gt, pred, a.tau, a.taus, a.gate, a.min_tiou, a.boot, a.seed)
 roi = json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(c["rec"])]["polygon"]
 pairs_r = match(gt, pred, a.gate, a.min_tiou)[0]
 r["zones"] = zones(gt, pred, pairs_r, roi, a.zone_px)
+if a.dump:
+    with open(a.dump, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["gt_id", "gt_s", "gt_e", "gt_start_type", "gt_end_type", "gt_x0", "gt_y0", "gt_x1", "gt_y1", "pred_id", "pred_s",
+                    "pred_e", "pred_start_type", "pred_end_type", "coverage", "tiou", "n_overlapping_preds"])
+        _, frag_r = match(gt, pred, a.gate, a.min_tiou)
+        for i, g in enumerate(gt):
+            p_ = pred[pairs_r[i][0]] if i in pairs_r else None
+            cov = 0.0 if p_ is None else max(0, min(g["e"], p_["e"]) - max(g["s"], p_["s"]) + 1) / (g["e"] - g["s"] + 1)
+            w.writerow([g["id"], g["s"], g["e"], g["start_type"], g["end_type"], *[round(v) for v in g["path"][0][1:]],
+                        *[round(v) for v in g["path"][-1][1:]], "" if p_ is None else p_["id"], "" if p_ is None else p_["s"],
+                        "" if p_ is None else p_["e"], "" if p_ is None else p_.get("start_type", ""),
+                        "" if p_ is None else p_["end_type"], round(cov, 3), round(pairs_r[i][1], 3) if i in pairs_r else 0,
+                        int(frag_r[i])])
 r.update(coverage(gt, pred, pairs_r))
 r["scored_frames"] = [lo, hi]
-r.update(clip=a.clip, gt=str(gt_path.relative_to(ROOT)), pred=str(a.pred), wasps_removed=len(gt_all) - len(gt),
+r["click_lag"] = a.click_lag
+r["x_range"] = a.x_range
+pred_p = (a.pred if a.pred.is_absolute() else ROOT / a.pred).resolve()
+r.update(clip=a.clip, gt=str(gt_path.relative_to(ROOT)), pred=str(pred_p.relative_to(ROOT)) if pred_p.is_relative_to(ROOT) else pred_p.name,
+         pred_min_s=a.pred_min_s, wasps_removed=len(gt_all) - len(gt),
          unsure=sum(g["unsure"] for g in gt), gt_open_not_scored=n_open, d5=a.d5, gate=a.gate, min_tiou=a.min_tiou, gt_done=bool(gmeta.get("done")))
 ci = lambda k: f"[{r['ci95'][k][0]:.2f}, {r['ci95'][k][1]:.2f}]"
 print(f"{a.clip}: GT stays {r['n_gt']} (wasps removed {r['wasps_removed']}, unsure {r['unsure']}, start-censored "
@@ -390,8 +497,14 @@ print(f"  lingering at tau {a.tau:g} s (provisional): P {r['P']:.2f} {ci('P')}, 
       f"AP {r['AP']:.2f} (chance {r['prevalence']:.2f}); TP {r['tp']} FP {r['fp']} FN {r['fn']}, undecidable {r['undecidable']}")
 print(f"  share lingering: true {r['share_true']:.2f} {ci('share_true')} ({r['ling_true']}/{r['stays_true']}), predicted "
       f"{r['share_pred']:.2f} {ci('share_pred')} ({r['ling_pred']}/{r['stays_pred']}); difference {r['share_diff']:+.2f} {ci('share_diff')}")
+print(f"  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true "
+      f"{r['km_share_true']:.2f} {ci('km_share_true')}, predicted {r['km_share_pred']:.2f} {ci('km_share_pred')}; "
+      f"difference {r['km_share_diff']:+.2f} {ci('km_share_diff')}")
+print(f"  Kaplan-Meier share on stays with an observed start (evaluation plan d): true {r['km_known_true']:.2f} "
+      f"{ci('km_known_true')} (n {r['km_known_n_true']}), predicted {r['km_known_pred']:.2f} {ci('km_known_pred')} "
+      f"(n {r['km_known_n_pred']}); difference {r['km_known_diff']:+.2f} {ci('km_known_diff')}")
 print(f"  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) {r['mostly_tracked']:.0%}, "
-      f"mostly lost (< 20 %) {r['mostly_lost']:.0%}; |start err| median {r['start_abs_err_median']:.2f} s (p90 "
+      f"of these not over-merged (tIoU >= 0.5) {r['mostly_tracked_tiou50']:.0%}, mostly lost (< 20 %) {r['mostly_lost']:.0%}; |start err| median {r['start_abs_err_median']:.2f} s (p90 "
       f"{r['start_abs_err_p90']:.2f}, n {r['start_err_n']}), |end err| median {r['end_abs_err_median']:.2f} s (p90 "
       f"{r['end_abs_err_p90']:.2f}, n {r['end_err_n']})")
 print(f"  scored frames {r['scored_frames'][0]}-{r['scored_frames'][1]} ({(r['scored_frames'][1] - r['scored_frames'][0] + 1) / FPS:.0f} s); "
@@ -405,4 +518,5 @@ if a.out:
     out.mkdir(parents=True, exist_ok=True)
     nm = a.name or f"{a.clip}__{Path(a.pred).parent.name}__{Path(a.pred).stem}"
     (out / f"{nm}.json").write_text(json.dumps(r, indent=1, default=float))
-    print("wrote", (out / f"{nm}.json").relative_to(ROOT))
+    p = (out / f"{nm}.json").resolve()
+    print("wrote", p.relative_to(ROOT) if p.is_relative_to(ROOT) else p)

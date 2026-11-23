@@ -1,0 +1,188 @@
+"""Phase 6 renderer v2 (demo): saved stays drawn on the video - dwell-time counter per bee, passing vs. lingering at tau.
+
+Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1 \
+          --stays stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0.csv --tau 12.5 --start 0 --end 20
+      ... --scale 1.5          bigger output (slides)
+Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), <tracks>/<stays csv> (scripts/33_stays.py), the detection
+        cache the tracking names (masks), data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
+Output: reports/phase6/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all].mp4, H.264
+        (avc1; opens in Keynote/PowerPoint; mp4v if avc1 is not available, printed).
+        Dataset pixels: git-ignored, stays local, never in Git/Notion (licence CC-BY-NC-4.0).
+
+What is drawn (decision 8: "v2 with dwell times, lingering highlight, '>=' for censored stays, share counter"):
+- every bee that is part of a predicted stay: its mask outline, and a dwell-time label (--labels: lingering bees only,
+  or all). Blue while its stay is shorter than
+  tau (passing so far), honey-yellow and thicker once it passes tau (lingering). '>=' when the stay's start is unknown
+  (already on the board at the clip start, or it came out of a crowd), because then the time is a lower bound.
+- top bar: clip time, tau, bees on the board now, of them lingering now, and the completed stays so far (start and end
+  both seen, counted from the clip start) with how many lasted longer than tau. No percentage: long stays mostly end in
+  a crowd (censored) and never complete, so a naive share would be far below the Kaplan-Meier share (review 23.11.).
+- which detection belongs to a stay in a frame: among the stay's tracks with a row in that frame, the one nearest to the
+  stay's own path (a track id can also own runs of other stays); a detection is drawn for one stay only.
+- ROI v1 as a dashed line. Nothing is computed from pixels: re-rendering never re-runs a model (renderer rule, AGENTS.md).
+
+Why: the renderer is the interpretability tool (lecture S.48): it shows what "lingering" means in our measurement and
+where the tracker cuts a stay (a bee whose counter restarts = a new stay piece).
+Use val or train clips before the freeze; test clips only after the one-time test.
+"""
+import argparse
+import bisect
+import csv
+import gzip
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+import _bootstrap  # noqa: F401
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+SEQ_FRAMES = 1800
+STRIP = {2123: (700, 1100), 2125: (680, 1120)}
+BLUE, HONEY, INK, PANEL = (214, 120, 42), (0, 183, 245), (20, 26, 31), (24, 24, 24)    # BGR
+
+ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--tracks", type=Path, required=True, help="output folder of scripts/32_track.py")
+ap.add_argument("--stays", required=True, help="stays CSV file name inside --tracks (scripts/33_stays.py)")
+ap.add_argument("--tau", type=float, required=True, help="lingering threshold in s (the frozen tau)")
+ap.add_argument("--start", type=float, default=0, help="start, seconds into the clip (default 0)")
+ap.add_argument("--end", type=float, help="end, seconds into the clip (default: start + 20)")
+ap.add_argument("--scale", type=float, default=1.0, help="output scale (default 1.0 = 1080 px wide)")
+ap.add_argument("--labels", choices=["lingering", "all"], default="lingering", help="dwell-time labels on lingering bees "
+                "only (default; ~80 bees on the board crowd the picture) or on every bee")
+ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the one-time test)")
+a = ap.parse_args()
+
+rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
+T = a.tracks if a.tracks.is_absolute() else ROOT / a.tracks
+meta = json.loads((T / "meta.json").read_text())
+rec, seqs, fps = meta["rec"], meta["seqs"], meta["fps"]
+blocks = json.loads((ROOT / "splits/split_v1.json").read_text())["blocks_rec2123"]
+if rec == 2125 or set(seqs) & set(blocks["test"]):
+    if not a.final_test:
+        sys.exit("Stopped: test sequences are rendered only after the one-time test (--final-test)")
+    from tuersteher import testgate                         # the freeze must exist; the access is logged
+    testgate.require("51_render_v2.py", f"{meta['span']} {a.start:g}-{a.end}s")
+f0 = int(round(a.start * fps))
+f1 = min(meta["frames"], int(round((a.end if a.end is not None else a.start + 20) * fps)))
+if not 0 <= f0 < f1:
+    sys.exit(f"Stopped: empty frame range {f0}-{f1}")
+stays_path = T / a.stays
+tag = stays_path.stem.replace("stays__", "")
+OUT = ROOT / "reports/phase6/render" / (f"{meta['span']}__{T.name}__{tag}__tau{a.tau:g}_{a.start:g}-{f1 / fps:.0f}s"
+                                        + (f"_s{a.scale:g}" if a.scale != 1 else "") + ("_all" if a.labels == "all" else "") + ".mp4")
+
+import cv2  # noqa: E402
+from pycocotools import mask as M  # noqa: E402
+
+# stays -> which detection is drawn at which frame
+stays, done_ends = [], []
+with open(stays_path, newline="") as fh:
+    for r in csv.DictReader(fh):
+        s_, e_ = int(r["start_frame"]), int(r["end_frame"])
+        if s_ < f1 and r["start_censored"] == "0" and r["end_censored"] == "0":   # counter: completed stays from frame 0
+            done_ends.append((e_, (e_ - s_ + 1) / fps > a.tau))
+        if e_ < f0 or s_ >= f1:
+            continue
+        pth = [tuple(int(v) for v in w.split(":")) for w in r.get("path", "").split(";") if w]
+        stays.append(dict(id=int(r["stay_id"]), s=s_, e=e_, tracks=[int(x) for x in r["tracks"].split(";")],
+                          sc=r["start_censored"] == "1", path=np.array(pth, float).reshape(-1, 3)))
+done_ends.sort()
+want = {t for st in stays for t in st["tracks"]}
+rows = defaultdict(dict)                       # track id -> frame -> (det, cx, cy)
+with gzip.open(T / "tracks.csv.gz", "rt") as fh:
+    for r in csv.DictReader(fh):
+        g, tid = int(r["frame"]), int(r["track_id"])
+        if tid in want and f0 <= g < f1:
+            rows[tid][g] = (int(r["det"]), float(r["cx"]), float(r["cy"]))
+cand = defaultdict(list)                       # frame -> [(distance to the stay's path, stay, det, cx, cy)]
+n_missing = n_frames_st = 0
+for st in stays:
+    P_ = st["path"]
+    for g in range(max(st["s"], f0), min(st["e"], f1 - 1) + 1):
+        n_frames_st += 1
+        px, py = (np.interp(g, P_[:, 0], P_[:, 1]), np.interp(g, P_[:, 0], P_[:, 2])) if len(P_) else (np.nan, np.nan)
+        opts = [(float(np.hypot(cx - px, cy - py)) if len(P_) else 0.0, st, det, cx, cy)
+                for tid in st["tracks"] if g in rows[tid] for det, cx, cy in [rows[tid][g]]]
+        if opts:
+            cand[g].append(min(opts, key=lambda o: o[0]))
+        else:
+            n_missing += 1                     # flicker gap or a track id that is not in tracks.csv.gz (cuts, consensus)
+by_frame = defaultdict(list)                   # frame -> [(stay, det, cx, cy)], each detection for one stay only
+for g, opts in cand.items():
+    used = set()
+    for dist, st, det, cx, cy in sorted(opts, key=lambda o: o[0]):
+        if det not in used:
+            used.add(det); by_frame[g].append((st, det, cx, cy))
+if n_frames_st and n_missing / n_frames_st > 0.15:          # flicker gaps (<= 0.25 s) are normal: ~5-10 %
+    print(f"Warning: {n_missing} of {n_frames_st} stay-frames have no track row ({n_missing / n_frames_st:.0%}): flicker gaps, or "
+          "the stays were made with cuts/consensus whose track ids are not in tracks.csv.gz")
+y0, y1 = STRIP[rec]
+roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.int32) - [0, y0]
+det_dir = ROOT / meta["detections"]
+
+
+def dashed(img, pts, col):
+    for p, q in zip(pts, np.roll(pts, -1, 0)):
+        n = max(int(np.hypot(*(q - p)) // 12), 1)
+        for k in range(0, n, 2):
+            a_, b_ = p + (q - p) * k / n, p + (q - p) * min(k + 1, n) / n
+            cv2.line(img, tuple(int(v) for v in a_), tuple(int(v) for v in b_), col, 1, cv2.LINE_AA)
+
+
+def label(img, txt, org, col, scale=0.42):
+    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), 3, cv2.LINE_AA)
+    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, scale, col, 1, cv2.LINE_AA)
+
+
+OUT.parent.mkdir(parents=True, exist_ok=True)
+BAR = 30
+W, H = int(1080 * a.scale) // 2 * 2, int((y1 - y0 + BAR) * a.scale) // 2 * 2      # even sizes for H.264
+codec = "avc1"
+vw = cv2.VideoWriter(str(OUT), cv2.VideoWriter_fourcc(*codec), fps, (W, H))
+if not vw.isOpened():
+    codec = "mp4v"
+    vw = cv2.VideoWriter(str(OUT), cv2.VideoWriter_fourcc(*codec), fps, (W, H))
+if not vw.isOpened():
+    sys.exit(f"Stopped: no video writer could be opened for {rel(OUT)}")
+for i, s in enumerate(seqs):
+    lo, hi = max(f0 - i * SEQ_FRAMES, 0), min(f1 - i * SEQ_FRAMES, SEQ_FRAMES)
+    if lo >= hi:
+        continue
+    cap = cv2.VideoCapture(str(ROOT / f"data/raw/videos/rec{rec}_seq{s:03d}.mp4"))
+    cache = {}
+    with gzip.open(det_dir / f"rec{rec}_seq{s:03d}.jsonl.gz", "rt") as fh:
+        for line in fh:
+            d = json.loads(line)
+            if lo <= d["f"] < hi:
+                cache[d["f"]] = d["dets"]
+    cap.set(cv2.CAP_PROP_POS_FRAMES, lo)
+    for k in range(lo, hi):
+        ok, frame = cap.read()
+        if not ok:
+            sys.exit(f"Stopped: could not decode frame {k} of seq {s}")
+        img = frame[y0:y1].copy()
+        dashed(img, roi.astype(float), (255, 255, 255))
+        g = i * SEQ_FRAMES + k
+        n_on, n_ling = 0, 0
+        for st, det, cx, cy in by_frame.get(g, []):
+            dwell = (g - st["s"] + 1) / fps
+            ling = dwell > a.tau
+            n_on += 1; n_ling += ling
+            col = HONEY if ling else BLUE
+            m = M.decode({"size": [y1 - y0, 1080], "counts": cache[k][det][9]})
+            cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            cv2.drawContours(img, cs, -1, col, 2 if ling else 1, cv2.LINE_AA)
+            if ling or a.labels == "all":                     # Hershey font: no '≥', so '>='
+                label(img, (">=" if st["sc"] else "") + f"{dwell:.0f}s", (int(cx) + 6, int(cy - y0) - 6), col)
+        done = done_ends[:bisect.bisect_left(done_ends, (g, False))]          # completed before this frame
+        bar = np.full((BAR, 1080, 3), PANEL, np.uint8)
+        txt = (f"{g / fps:5.1f} s   tau {a.tau:g} s   on board {n_on}   lingering now {n_ling}   "
+               f"completed stays (start + end seen) {len(done)}, of them > tau {sum(x[1] for x in done)}")
+        cv2.putText(bar, txt, (10, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+        out = np.vstack([bar, img])
+        vw.write(cv2.resize(out, (W, H)) if out.shape[:2] != (H, W) else out)
+    cap.release()
+vw.release()
+print(f"Wrote {rel(OUT)} ({f1 - f0} frames, {len(stays)} stays in range, codec {codec})")

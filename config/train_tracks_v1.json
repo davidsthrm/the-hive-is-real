@@ -1,0 +1,191 @@
+{
+ "version": 1,
+ "date": "2026-11-23",
+ "decision": 84,
+ "status": "train-only track labels for the identity / link model (David 23.11.); a change becomes train_tracks_v2.json",
+ "protocol": "docs/method/stay_protocol_v1.md, with one change: only the bees present in the window's first frame are marked and followed (to their end or the window end); bees arriving later are not searched",
+ "split": "splits/split_v1.json: every clip lies inside a train block (checked by scripts/30_stay_clicker.py)",
+ "outputs": "data/ground_truth/stays_TRnn_rec2123_seqNNN-NNN.csv (train only; never used for selection or scoring)",
+ "clips": [
+  {
+   "id": "TR01",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    16
+   ],
+   "light": "mixed",
+   "order": 1,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR02",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    38
+   ],
+   "light": "mixed",
+   "order": 2,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR03",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    56
+   ],
+   "light": "mixed",
+   "order": 3,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR04",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    84
+   ],
+   "light": "mixed",
+   "order": 4,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR05",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    21
+   ],
+   "light": "mixed",
+   "order": 5,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR06",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    44
+   ],
+   "light": "mixed",
+   "order": 6,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR07",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    50
+   ],
+   "light": "mixed",
+   "order": 7,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR08",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    76
+   ],
+   "light": "mixed",
+   "order": 8,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR09",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    19
+   ],
+   "light": "mixed",
+   "order": 9,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR10",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    41
+   ],
+   "light": "mixed",
+   "order": 10,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR11",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    53
+   ],
+   "light": "mixed",
+   "order": 11,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  },
+  {
+   "id": "TR12",
+   "role": "train",
+   "rec": 2123,
+   "seqs": [
+    80
+   ],
+   "light": "mixed",
+   "order": 12,
+   "window_s": [
+    0,
+    10
+   ],
+   "why": "train track labels (decision 84): only bees on the board in the first frame, each followed to its end or 10 s"
+  }
+ ]
+}

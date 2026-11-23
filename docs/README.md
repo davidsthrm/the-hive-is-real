@@ -20,9 +20,15 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 |---|---|
 | [evaluation_plan.md](method/evaluation_plan.md) | Levels 1–3, metrics, ground truth, human ceiling |
 | [models.md](method/models.md) | every detector tried: kind, config, Kaggle sessions and GPU time, results, why |
+| [tracking.md](method/tracking.md) | every tracker and stitching method tried, the diagnosis, the product pipeline P1, limits |
 | [annotation_policy_v1.2.md](method/annotation_policy_v1.2.md) | how bees are labelled (current, frozen; older versions in `archive/`) |
 | [labelling_howto.md](method/labelling_howto.md) | X-AnyLabeling setup and workflow |
 | [stay_protocol_v1.md](method/stay_protocol_v1.md) | how the stay ground truth is clicked (frozen 17.11.) |
+
+## presentation/ – slides (German)
+| file | for |
+|---|---|
+| [slides_v0.md](presentation/slides_v0.md) | draft of the three slides: text, one figure per point, speaker timing, Q&A prep (23.11.; numbers filled after the test) |
 
 ## reference/ – rules and setup
 | file | for |
@@ -31,4 +37,4 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 | [setup.md](reference/setup.md) | environment, Hugging Face, Kaggle sessions and upload lineage |
 
 ## archive/ – superseded versions (kept for lineage, never edited)
-Annotation policies v1 and v1.1.
+Annotation policies v1 and v1.1; [STATUS log 16.–22.11.](archive/STATUS_log_2026-11-16_to_22.md) (superseded schedule and day logs).

@@ -5,8 +5,11 @@ Run:  .venv/bin/python scripts/32_track.py --clip V1                            
       .venv/bin/python scripts/32_track.py --clip V1 --tracker config/trackers/my.yaml   own config file
       .venv/bin/python scripts/32_track.py --clip V1 --set track_high_thresh=0.4 match_thresh=0.7
       .venv/bin/python scripts/32_track.py --rec 2123 --seqs 63 --suffix _first30       quick check on a short cache
+      .venv/bin/python scripts/32_track.py --clip V1 --tracker centroid --set gate_px=10   own centroid tracker
+      .venv/bin/python scripts/32_track.py --clip V1 --max-frames 1980 --out-root <scratch>  fast search run (V1 0-33 s)
 Input:  data/detections/<detector>/rec<REC>_seq<IDX>.jsonl.gz from scripts/31_detect_video.py (default detector v1)
-        tracker config: an Ultralytics name (bytetrack, botsort, tracktrack, ocsort, deepocsort, fasttrack) or a yaml path
+        tracker config: an Ultralytics name (bytetrack, botsort, tracktrack, ocsort, deepocsort, fasttrack), a yaml path,
+        or `centroid` (own tracker, src/tuersteher/tracking.py: mask centroids matched by distance, two-stage, no boxes)
         config/roi.json (ROI v1: on board = mask centroid inside the polygon, policy rule 2)
 Output: data/tracks/<clip or rec_seqs>/<detector>__<tracker>[__<tag>]/tracks.csv.gz   one row per track and frame:
           frame (clip frame, 0 = first frame of the first sequence), seq, seq_frame, track_id, det (index into that
@@ -23,6 +26,9 @@ Why this way:
   frames with no frame-rate scaling, so the default 30 is only 0.5 s at our 59.94 fps.
 - Consecutive sequences of one recording are one timeline (frame-contiguous, src/tuersteher/data.py); never across
   recordings. Test sequences are refused before the freeze, as in scripts/31_detect_video.py.
+- `centroid` exists because the box trackers switch identity between neighbouring bees whose diagonal boxes overlap
+  (V1 diagnosis 21.11., docs/STATUS.md); its settings and reasoning are in src/tuersteher/tracking.py.
+- --max-frames and --out-root are for parameter searches: track only the scored window, write outside data/.
 - The tracker only links detections; on-board runs, flicker smoothing, re-linking, crowd rule and D5 are applied
   afterwards to these rows by the stay extraction, so every one of them can be changed without re-tracking.
 """
@@ -41,6 +47,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 SEQ_FRAMES = 1800
 FPS = 59.94
+STRIP = {2123: (700, 1100), 2125: (680, 1120)}   # rows of the cached mask RLE (scripts/31_detect_video.py)
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--clip", help="clip id from config/gt_clips_v1.json (e.g. V1, V2)")
@@ -52,6 +59,9 @@ ap.add_argument("--tracker", default="bytetrack", help="Ultralytics tracker name
 ap.add_argument("--buffer-s", type=float, default=1.0, help="keep lost tracks this many seconds (default 1.0)")
 ap.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override tracker config values")
 ap.add_argument("--tag", help="extra name part for the output folder")
+ap.add_argument("--reverse", action="store_true", help="track backwards in time (for forward/backward consensus)")
+ap.add_argument("--max-frames", type=int, help="track only the first N frames of the timeline (parameter searches)")
+ap.add_argument("--out-root", type=Path, help="write under this folder instead of data/tracks (parameter searches)")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the freeze)")
 a = ap.parse_args()
 
@@ -73,6 +83,9 @@ blocks = json.loads((ROOT / "splits/split_v1.json").read_text())["blocks_rec2123
 test = [s for s in seqs if rec == 2125 or s in blocks["test"]]
 if test and not a.final_test:
     sys.exit(f"Stopped: rec {rec} seq {test} are test sequences; tracked only after the freeze (needs --final-test)")
+if test:                                                  # the freeze must exist; the access is logged (testgate)
+    from tuersteher import testgate
+    testgate.require("32_track.py", f"rec {rec} seq {test}")
 
 import yaml  # noqa: E402
 from ultralytics.engine.results import Boxes  # noqa: E402
@@ -80,14 +93,17 @@ from ultralytics.trackers.track import TRACKER_MAP  # noqa: E402
 from ultralytics.utils import IterableSimpleNamespace  # noqa: E402
 
 tpath = Path(a.tracker)
-if not tpath.suffix:
+if a.tracker == "centroid":
+    from tuersteher.tracking import DEFAULTS, CentroidTracker  # noqa: E402
+    tpath = ROOT / "src/tuersteher/tracking.py"
+elif not tpath.suffix:
     import ultralytics
     tpath = Path(ultralytics.__file__).parent / "cfg/trackers" / f"{a.tracker}.yaml"
 elif not tpath.is_absolute():
     tpath = ROOT / tpath
 if not tpath.exists():
     sys.exit(f"Stopped: tracker config {tpath} not found")
-cfg = yaml.safe_load(tpath.read_text())
+cfg = dict(DEFAULTS) if a.tracker == "centroid" else yaml.safe_load(tpath.read_text())
 cfg["track_buffer"] = int(round(a.buffer_s * FPS))
 if "gmc_method" in cfg:
     cfg["gmc_method"] = "none"
@@ -98,14 +114,16 @@ for kv in a.set:
     cfg[k] = yaml.safe_load(v)
 if cfg.get("with_reid"):
     sys.exit("Stopped: ReID needs image features; the cache holds boxes only")
-if cfg["tracker_type"] not in TRACKER_MAP:
+if cfg["tracker_type"] != "centroid" and cfg["tracker_type"] not in TRACKER_MAP:
     sys.exit(f"Stopped: tracker_type {cfg['tracker_type']} unknown; known: {sorted(TRACKER_MAP)}")
 
 det_name = a.dets.name
-name = f"{det_name}__{tpath.stem}_b{a.buffer_s:g}s" + (f"__{a.tag}" if a.tag else "")
-OUT = ROOT / "data/tracks" / span / name
+name = f"{det_name}__{'centroid' if a.tracker == 'centroid' else tpath.stem}_b{a.buffer_s:g}s" + ("_rev" if a.reverse else "") + (f"__{a.tag}" if a.tag else "")
+OUT = (a.out_root if a.out_root else ROOT / "data/tracks") / span / name
 if OUT.exists():
     sys.exit(f"Stopped: {rel(OUT)} exists and is never overwritten; use --tag for a new run")
+if a.max_frames:                                         # a search run needs only the sequences it reaches
+    seqs = seqs[:-(-a.max_frames // SEQ_FRAMES)]
 files = [(a.dets if a.dets.is_absolute() else ROOT / a.dets) / f"rec{rec}_seq{s:03d}{a.suffix}.jsonl.gz" for s in seqs]
 missing = [rel(f) for f in files if not f.exists()]
 if missing:
@@ -114,25 +132,53 @@ if missing:
 import cv2  # noqa: E402
 
 roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.float32)
-tracker = TRACKER_MAP[cfg["tracker_type"]](args=IterableSimpleNamespace(**cfg))
-rows, n_frames, n_dets = [], 0, 0
-for i, (s, f) in enumerate(zip(seqs, files)):
-    with gzip.open(f, "rt") as fh:
-        for line in fh:
-            d = json.loads(line)
-            g = i * SEQ_FRAMES + d["f"]
-            if g != n_frames:
-                sys.exit(f"Stopped: {f.name} frame {d['f']} breaks the timeline (expected clip frame {n_frames})")
-            n_frames += 1
-            dets = d["dets"]
-            n_dets += len(dets)
-            data = np.array([x[:6] for x in dets], np.float32).reshape(-1, 6)
-            out = tracker.update(Boxes(data, (1920, 1080)))
-            for t in out:
-                tid, k = int(t[4]), int(t[-1])
-                cx, cy, area = dets[k][6], dets[k][7], dets[k][8]
-                inside = int(cv2.pointPolygonTest(roi, (float(cx), float(cy)), False) >= 0)
-                rows.append([g, s, d["f"], tid, k, round(float(dets[k][4]), 4), cx, cy, area, inside])
+own = cfg["tracker_type"] == "centroid"
+tracker = CentroidTracker(cfg) if own else TRACKER_MAP[cfg["tracker_type"]](args=IterableSimpleNamespace(**cfg))
+rows, n_frames, n_dets, recent = [], 0, 0, {}
+
+
+def add_row(g, tid, k, x=None, y=None):
+    dk = recent[g][k]
+    cx, cy, area = (dk[6], dk[7], dk[8]) if x is None else (round(x, 1), round(y, 1), dk[8])   # own tracker: kept position
+    inside = int(cv2.pointPolygonTest(roi, (float(cx), float(cy)), False) >= 0)
+    rows.append([g, seqs[g // SEQ_FRAMES], g % SEQ_FRAMES, tid, k, round(float(dk[4]), 4), cx, cy, area, inside])
+
+
+def frames():
+    n = 0
+    for i, (s, f) in enumerate(zip(seqs, files)):
+        with gzip.open(f, "rt") as fh:
+            for line in fh:
+                d = json.loads(line)
+                g = i * SEQ_FRAMES + d["f"]
+                if a.max_frames and g >= a.max_frames:
+                    return
+                if g != n:
+                    sys.exit(f"Stopped: {f.name} frame {d['f']} breaks the timeline (expected clip frame {n})")
+                n += 1
+                yield g, d["dets"]
+
+
+stream = list(frames())[::-1] if a.reverse else frames()      # --reverse: track backwards in time (offline video)
+g_of = {}
+for step, (g, dets) in enumerate(stream):
+    n_frames += 1
+    n_dets += len(dets)
+    recent[g] = dets
+    g_of[step] = g
+    recent.pop(g + 30 if a.reverse else g - 30, None)           # rows held back by a tentative track are < min_hits frames old
+    if own:                                                    # the own tracker counts frames by processing step
+        D = np.array([[x[6], x[7], x[4], x[8]] for x in dets], np.float32).reshape(-1, 4)
+        rl = [{"size": [STRIP[rec][1] - STRIP[rec][0], 1080], "counts": x[9].encode("ascii")} for x in dets] \
+            if cfg["assoc"] == "mask" else None
+        for st, tid, k, xx, yy in tracker.update(step, D, rl):
+            add_row(g_of[st], tid, k, xx, yy)
+        continue
+    data = np.array([x[:6] for x in dets], np.float32).reshape(-1, 6)
+    out = tracker.update(Boxes(data, (1920, 1080)))
+    for t in out:
+        add_row(g, int(t[4]), int(t[-1]))
+rows.sort(key=lambda r: (r[0], r[3]))
 
 OUT.mkdir(parents=True)
 with gzip.open(OUT / "tracks.csv.gz", "wt", newline="") as fh:
@@ -143,6 +189,7 @@ ids = {r[3] for r in rows}
 meta = {"span": span, "rec": rec, "seqs": seqs, "frames": n_frames, "fps": FPS, "detections_in": n_dets,
         "track_rows": len(rows), "tracks": len(ids), "date": datetime.now().isoformat(timespec="seconds"),
         "script": "scripts/32_track.py", "tracker_file": rel(tpath), "tracker_config": cfg, "buffer_s": a.buffer_s,
+        "max_frames": a.max_frames, "reverse": a.reverse,
         "detections": rel(files[0].parent), "detection_sha256": {f.name: hashlib.sha256(f.read_bytes()).hexdigest()[:16] for f in files},
         "on_board": "mask centroid inside config/roi.json v1 polygon (policy rule 2)"}
 (OUT / "meta.json").write_text(json.dumps(meta, indent=1))

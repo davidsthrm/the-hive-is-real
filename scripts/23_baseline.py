@@ -48,16 +48,23 @@ ap.add_argument("--split", choices=["train", "val", "test"], default="val", help
 ap.add_argument("--variant", choices=["tuned", "naive"], default="tuned", help="tuned (default) or naive")
 ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/ that lists the frames")
 ap.add_argument("--name", help="output name (default baseline or baseline_naive)")
+ap.add_argument("--rec", type=int, choices=[2123], help="only the frames of this recording (the baseline is defined for 2123 "
+                "only; the test split also holds 2125 frames)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test run at the end of Phase 4")
 a = ap.parse_args()
 
 if a.split == "test" and not a.final_test:
     sys.exit("Stopped: test frames are predicted once, at the end of Phase 4 (decisions 27, 34). That run needs --final-test.")
+if a.split == "test":                                     # the freeze must exist; the access is logged (testgate)
+    from tuersteher import testgate
+    testgate.require("23_baseline.py", f"variant {a.variant} rec {a.rec}")
 name = a.name or ("baseline" if a.variant == "tuned" else "baseline_naive")
 OUT = ROOT / "data/predictions" / f"{name}_{a.split}.json"
 if OUT.exists():
     sys.exit(f"Stopped: {OUT.relative_to(ROOT)} exists and is never overwritten. Use --name for a new file.")
 images = json.loads((ROOT / "data/converted" / a.gt / "coco" / f"{a.split}.json").read_text())["images"]
+if a.rec:                                                 # e.g. the test split: the baseline is defined for 2123 only
+    images = [im for im in images if im["rec"] == a.rec]
 if any(im["rec"] != 2123 for im in images):
     sys.exit("Stopped: the baseline's sizes and colours are set for recording 2123 only (docs/open-questions.md).")
 

@@ -69,6 +69,9 @@ a = ap.parse_args()
 
 if a.split == "test" and not a.final_test:
     sys.exit("Stopped: test frames are predicted once, at the end of Phase 4 (decisions 27, 34). That run needs --final-test.")
+if a.split == "test":                                     # the freeze must exist; the access is logged (testgate)
+    from tuersteher import testgate
+    testgate.require("24_predict.py", f"run {a.run}")
 run = a.run if a.run.is_absolute() else ROOT / a.run
 weights, info_file = run / "weights/best.pt", run / "run_info.json"
 if not weights.exists():

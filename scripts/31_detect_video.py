@@ -54,6 +54,10 @@ ap.add_argument("--iou", type=float, default=0.7, help="NMS IoU (default 0.7, as
 ap.add_argument("--max-det", type=int, default=300, help="detections per frame (default 300)")
 ap.add_argument("--imgsz", type=int, help="inference size (default: training imgsz from run_info.json)")
 ap.add_argument("--device", default="cpu", help="cpu (default) or mps")
+ap.add_argument("--nms-free", action="store_true", help="use YOLO26's NMS-free one-to-one head (nms=False) instead of the "
+                "one-to-many head + box NMS at --iou (default, nms=None)")
+ap.add_argument("--tag", help="extra name part of the cache folder (<detector>__<tag>) for a predict-setting variant")
+ap.add_argument("--out-root", type=Path, help="write under this folder instead of data/detections (setting searches)")
 ap.add_argument("--frames", type=int, help="only the first N frames of each sequence (quick check; written with a _firstN suffix)")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the freeze)")
 a = ap.parse_args()
@@ -73,12 +77,15 @@ blocks = json.loads((ROOT / "splits/split_v1.json").read_text())["blocks_rec2123
 test = [s for s in seqs if rec == 2125 or s in blocks["test"]]
 if test and not a.final_test:
     sys.exit(f"Stopped: rec {rec} seq {test} are test sequences; they are run only after the freeze (needs --final-test)")
+if test:                                                  # the freeze must exist; the access is logged (testgate)
+    from tuersteher import testgate
+    testgate.require("31_detect_video.py", f"rec {rec} seq {test}")
 run = a.run if a.run.is_absolute() else ROOT / a.run
 weights = run / "weights/best.pt"
 if not weights.exists():
     sys.exit(f"Stopped: {rel(weights)} not found")
 run_info = json.loads((run / "run_info.json").read_text()) if (run / "run_info.json").exists() else {}
-OUT = ROOT / "data/detections" / run.name
+OUT = (a.out_root or ROOT / "data/detections") / (run.name + (f"__{a.tag}" if a.tag else ""))
 suffix = f"_first{a.frames}" if a.frames else ""
 todo = []
 for s in seqs:
@@ -102,7 +109,7 @@ settings.update({"sync": False})
 model = YOLO(str(weights))
 w_sha = hashlib.sha256(weights.read_bytes()).hexdigest()
 imgsz = a.imgsz or run_info.get("train_args", {}).get("imgsz", 1088)
-args = dict(imgsz=imgsz, conf=a.conf, iou=a.iou, max_det=a.max_det, nms=None, retina_masks=True, agnostic_nms=False,
+args = dict(imgsz=imgsz, conf=a.conf, iou=a.iou, max_det=a.max_det, nms=False if a.nms_free else None, retina_masks=True, agnostic_nms=False,
             device=a.device, batch=1, verbose=False, save=False)
 y0, y1 = STRIP[rec]
 OUT.mkdir(parents=True, exist_ok=True)

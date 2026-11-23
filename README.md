@@ -13,10 +13,11 @@ How long does a honeybee stay on the landing board of its hive? Most bees just p
 [mrkschtr/thehiveisreal](https://huggingface.co/datasets/mrkschtr/thehiveisreal): 96 clips of 30 s (59.94 fps, 1080×1920) from two hive-entrance recordings (2123, 2125). Cite as *Schutera, Mark, thehiveisreal (2026)*.
 Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in this repository.
 
-## Status (21.11.2026)
+## Status (23.11.2026)
 
 - **Phase 3 done (16.11.):** detector v1 (YOLO26s-seg, 40 train frames) reaches validation mask AP50 0.984 (95 % interval 0.980–0.989) against 0.642 for the tuned baseline; F1 0.957 vs. human agreement 0.968. Learning curve 10 / 20 / 40 frames: small gains for finding bees, none for outline sharpness.
-- **Phase 4 (since 16.11.):** stay ground truth clicked by hand (val clip V1 done, 167 bees in 30 s; two 60-s test clips for the one-time test). **Detector selection closed (21.11.):** detector v1 stays. Fifteen trained variants (YOLOv8s, YOLO11s, YOLO26n/m, crowd handling, augmentation, pretraining on 6,644 public bee frames, box-only models) are tied with it or worse, and v1 is within ~0.01 F1 of a human labelling the same frames twice; SAM 3 without training comes close (F1 0.94) but cannot gain measurably and is ~15–20× slower. The remaining error is tracking: on V1 the trackers still cut one stay into 6–20 pieces, so the predicted share of lingering bees is far too low (0.04–0.12 vs. 0.60). Next: tracker tuning on V1, τ fit and freeze (22.11.), one-time test, then dwell times and survival analysis (Phase 5).
+- **Phase 4 (since 16.11.):** detector selection closed (21.11.): fifteen trained variants and SAM 3 zero-shot are tied with detector v1 or worse. The bottleneck is tracking: after 15 attempts the product pipeline P1 (ByteTrack + tight stitching) follows 44 % of the hand-clicked bees through at least 80 % of their stay (goal 75 %); the limit is bees hidden under other bees. Hand-clicked train tracks for a learned link model are being added (decision 84). Freeze and one-time test: Thu 26.11. (runner `scripts/36g_final_test.py`, dry-run on the val clip passes).
+- **Phase 5–6 (built and independently reviewed 23.11., non-test 2123 video):** dwell times of the bees arriving on the board in 32.5 min of video split into two processes (passing, mean 3.2 s; lingering, mean ~100 s); the threshold between them is **τ ≈ 12 s** (95 % interval 10.1–14.2, provisional until the freeze). Share of arrivals staying longer than τ: **42 % (40–45 %)**, between 37 % and 49 % in each 5-minute window, no trend. On the hand-clicked val clip the pipeline gets this share within −0.06 (interval −0.25 to +0.15) and finds lingering stays with F1 0.72. Renderer v2 shows each bee's dwell time and colours lingering bees. The freeze-and-test runner refuses any test access before the freeze.
 - **Final presentation:** 01.12.2026 (DHBW, Prof. Schutera). Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Repository
@@ -24,9 +25,9 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 AGENTS.md             instructions for every coding agent (CLAUDE.md only imports it)
 config/               landing-board ROI, label classes and flags, label fix lists (versioned)
 splits/split_v1.json  frozen train/val/test split
-docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos
-scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3, 3x Phase 4)
-src/tuersteher/       shared helpers (dataset access, label conversion, scoring)
+docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos, slide drafts
+scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3, 3x Phase 4, 4x Phase 5, 5x Phase 6)
+src/tuersteher/       shared helpers (dataset access, label conversion, scoring, tracking, survival analysis)
 notebooks/            Kaggle GPU notebooks
 reports/models/       scores and charts per model (baseline, human ceiling, yolo26) + run log
 reports/phaseN/       other generated results per phase (label and data reports; images stay local)

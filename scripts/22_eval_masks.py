@@ -65,6 +65,8 @@ ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples (def
 ap.add_argument("--seed", type=int, default=0, help="seed of the bootstrap (default 0)")
 ap.add_argument("--out", type=Path, default=ROOT / "reports/models/yolo26/eval/learning_curve",
                 help="output folder (default reports/models/yolo26/eval/learning_curve; one folder per model, see docstring)")
+ap.add_argument("--rec", type=int, choices=[2123, 2125], help="score only the frames of this recording (e.g. the baseline, "
+                "defined for 2123 only)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test scoring at the end of Phase 4")
 ap.add_argument("--log", action="store_true", help="append one row per scored training run to reports/models/runs.csv")
 ap.add_argument("--self-test", action="store_true", help="run the scorer on synthetic predictions with known answers and stop")
@@ -91,6 +93,8 @@ def sha(p: Path) -> str:
 
 
 if a.split == "test":      # recorded before a single test label is read, so no test scoring can go unlogged
+    from tuersteher import testgate                       # and only after the freeze (testgate)
+    testgate.require("22_eval_masks.py", f"{name} rec {a.rec or 'all'}")
     log = ROOT / "reports/phase4/test_access.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     entry = (f"{datetime.now().isoformat(timespec='seconds')}\t{name}\tconf {a.conf!r}\tpred sha256 {sha(a.pred)}"
@@ -100,6 +104,10 @@ if a.split == "test":      # recorded before a single test label is read, so no 
     print(f"Test access recorded in {rel(log)}")
 gt = json.loads(GT_FILE.read_text())
 images, anns = gt["images"], gt["annotations"]
+if a.rec:                                                 # only the frames of one recording (e.g. the 2123-only baseline)
+    images = [im for im in images if im["rec"] == a.rec]
+    keep_ids = {im["id"] for im in images}
+    anns = [an for an in anns if an["image_id"] in keep_ids]
 
 
 def self_test() -> None:
