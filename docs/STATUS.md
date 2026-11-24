@@ -1,4 +1,4 @@
-# STATUS – as of 16.11.2026
+# STATUS – as of 24.11.2026
 
 Current state and next steps only. Why things were decided: [decisions.md](decisions.md). Open questions: [open-questions.md](open-questions.md). 15 days to the presentation (01.12.2026), three slides or one page.
 
@@ -28,6 +28,10 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 | human ceiling (2 frames) | – | – | 0.968 (v1 on the same 2 frames: 0.962) | 0.5 |
 
 Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.002, +0.019] (seed 1), mostly in sunny frames; outlines (AP50:95) do not improve. Detection is close to the human ceiling. Errors of v1 (overlays): 41 false alarms (15 next to crowds, 9 at the front edge, 26 of 41 in sunny frames), 23 missed (9 front edge, 5 next to crowds; 10 found with a mask too poor to count). Caveat: `best.pt` and the operating point were chosen on these frames; the independent number is the one-time test (end of Phase 4). Every model also detects wasps as bees.
+
+## Presentation frame (24.11., decision 64)
+- Design system "Die Türsteher" for the three PowerPoint slides (claude.ai artifact) and the hand-off file [presentation_brief.md](presentation_brief.md): frame, 9 stations, number ledger with slots for every result of Phases 4–6. David builds the slides in Claude Design; fill the ledger at the end of each phase.
+- Open: `scripts/25_figures.py` still draws the model in blue and a variant in orange; switch to the design-system colours (green, violet, IBM Plex Sans) before the final charts.
 
 ## Next steps
 1. **David:** merge the PR `phase3/labelling` → `main` on GitHub, then `git checkout main && git pull && git checkout -b phase4/tracking`.
