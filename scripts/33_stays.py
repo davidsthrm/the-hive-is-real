@@ -128,7 +128,7 @@ OUT = T / f"stays__{tag}.csv"
 if a.print_tag:                                   # the exact output name for these settings (36g_final_test.py, 50_share.py)
     print(OUT.name)
     sys.exit(0)
-if OUT.exists():
+if OUT.exists() and not a.dump_candidates:        # a candidate dump alone may re-run; the stays file is never overwritten
     sys.exit(f"Stopped: {rel(OUT)} exists (same settings); never overwritten")
 
 # ---- tracks
@@ -312,6 +312,8 @@ else:
                     for (i_, j_), f_ in zip(pairs_, F_):
                         w_.writerow([E[i_], Sx[j_], segs[E[i_]]["tracks"][0], segs[Sx[j_]]["tracks"][0], segs[E[i_]]["end"][0],
                                      segs[Sx[j_]]["start"][0]] + [round(v, 4) for v in f_])
+                if OUT.exists():
+                    sys.exit(f"Wrote candidates {a.dump_candidates}; {rel(OUT)} exists (same settings), not overwritten")
             if a.relink_model and pairs_:
                 pr = LK.LinkModel.load(a.relink_model if a.relink_model.is_absolute() else ROOT / a.relink_model).prob(F_)
                 for (i_, j_), p_ in zip(pairs_, pr):

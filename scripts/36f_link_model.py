@@ -1,7 +1,8 @@
 """Phase 4 step 3f: a learned link model for the stitching, trained on hand-clicked TRAIN tracks (decision 84).
 
 Run:  .venv/bin/python scripts/36f_link_model.py --build     P1 tracks + stitching candidates of every clicked train window, labelled
-      .venv/bin/python scripts/36f_link_model.py --train     logistic regression + leave-one-window-out check (train data only)
+      .venv/bin/python scripts/36f_link_model.py --train     logistic regression + leave-one-sequence-out check (train data only;
+                                                             clicked windows + the yes/no answers of 36h_link_questions.py)
       .venv/bin/python scripts/36f_link_model.py --eval      P1 with the learned linking on V1 (val), several p_min
 Input:  config/train_tracks_v1.json, data/ground_truth/stays_TRnn_*.csv (David's clicked train windows; bees present at the
         window start), data/tracks/rec2123_seqNNN-NNN/y26s_l12_n40_s0__bytetrack_b1s__P1/ (made here if missing)
@@ -126,19 +127,21 @@ if a.build:
         print(f"{c['id']} seq {s:03d}: {len(paths)} clicked bees, {n1} same-bee and {n0} different-bee candidates")
 
 if a.train:
-    X, y, g = [], [], []
-    for f in sorted(LINKS.glob("TR*_candidates.csv")):
+    X, y, g = [], [], []                                       # g = the train sequence (TR windows and 36h answers share them)
+    seq_of = {c["id"]: c["seqs"][0] for c in json.loads((ROOT / "config/train_tracks_v1.json").read_text())["clips"]}
+    for f in sorted(LINKS.glob("TR*_candidates.csv")) + sorted(LINKS.glob("AL_candidates.csv")):
         for r in csv.DictReader(open(f)):
-            X.append([float(r[k]) for k in NAMES]); y.append(int(r["label"])); g.append(r["clip"])
+            X.append([float(r[k]) for k in NAMES]); y.append(int(r["label"]))
+            g.append(f"seq{seq_of[r['clip']]:03d}" if r["clip"] in seq_of else r["clip"].replace("AL_", ""))
     if not X:
-        sys.exit("Stopped: no labelled candidates yet (click train windows, then --build)")
+        sys.exit("Stopped: no labelled candidates yet (click train windows and --build, or answer questions in 36h)")
     X, y, g = np.array(X), np.array(y), np.array(g)
 
     def auc(p, t):
         pos, neg = p[t == 1], p[t == 0]
         return float((pos[:, None] > neg[None, :]).mean() + 0.5 * (pos[:, None] == neg[None, :]).mean()) if len(pos) and len(neg) else float("nan")
     loo = {}
-    for clip in sorted(set(g)):                                # leave one window out: an honest estimate on train data only
+    for clip in sorted(set(g)):                                # leave one sequence out: an honest estimate on train data only
         tr, te = g != clip, g == clip
         if len(set(y[tr])) == 2 and len(set(y[te])) == 2:
             loo[clip] = auc(LinkModel.fit(X[tr], y[tr]).prob(X[te]), y[te])
@@ -146,8 +149,8 @@ if a.train:
     MODEL.mkdir(parents=True, exist_ok=True)
     m.save(MODEL / "model.json", extra={"date": datetime.now().isoformat(timespec="seconds"), "n": int(len(y)), "positives": int(y.sum()),
                                         "clips": sorted(set(g)), "loo_auc": loo, "train_auc": auc(m.prob(X), y)})
-    print(f"{len(y)} labelled candidates ({y.sum()} same bee) from {len(set(g))} windows; train AUC {auc(m.prob(X), y):.3f}; "
-          f"leave-one-window-out AUC " + ", ".join(f"{k} {v:.2f}" for k, v in loo.items()))
+    print(f"{len(y)} labelled candidates ({y.sum()} same bee) from {len(set(g))} train sequences; train AUC {auc(m.prob(X), y):.3f}; "
+          f"leave-one-sequence-out AUC " + ", ".join(f"{k} {v:.2f}" for k, v in loo.items()))
     print("weights (standardised): " + ", ".join(f"{n} {w:+.2f}" for n, w in sorted(zip(NAMES, m.w), key=lambda t: -abs(t[1]))))
 
 if a.eval:
