@@ -5,6 +5,63 @@ One place for all bee detectors of the project: what each one is, how it was tra
 ## The product model
 **Detector v1 = `y26s_l12_n40_s0`**: YOLO26s-seg (11.4 M parameters), fine-tuned on 40 hand-labelled train frames, seed 0 (decision 63). Val AP50 0.984 [0.980, 0.989], F1 0.957, board-count |error| median 2; 0.102 s/frame on the Mac CPU (p50, batch 1, interleaved with the other candidates on 52 train + val frames, section 6; 0.076 s when run alone over the video of seq 063 in `scripts/31_detect_video.py`). Nothing tried since beats it beyond the seed spread (section 4).
 
+## 0. How the technologies work (read this first)
+
+What each kind of model *is*, how it turns a frame into bee masks, and why that matters for 40-px bees. Each block ends with a **Sprechsatz** (German, two sentences for the Q&A). Sources: the pinned Ultralytics 8.4.208 source (`ultralytics/cfg/models/26/yolo26-seg.yaml`, `nn/modules/head.py`, `nn/modules/block.py`, `utils/loss.py`), the [YOLO26 docs](https://docs.ultralytics.com/models/yolo26/) (paper: arXiv 2606.03748), and the papers named per block. Checked 24.11.2026.
+
+### 0.1 The task: instance segmentation
+- **Detection** = one box + class + confidence per object. **Semantic segmentation** = a class per pixel, but no "which bee". **Instance segmentation** = one mask per object: which pixels belong to *this* bee. We need instances (one centroid per bee, policy rule 2) and chose masks (decision 5); group D in section 5 shows that boxes would have given the same on-board decision for all 3,877 hand-labelled bees.
+- **Confidence** = the model's score that a candidate is a bee (0–1). Every metric counts a prediction as right when its mask overlaps the hand mask with **IoU** (intersection over union) ≥ 0.5. **AP50** = area under the precision–recall curve over all confidence thresholds at IoU 0.5 (S.263–264); **AP50:95** averages IoU 0.50–0.95, i.e. how exact the outline is; **F1** = harmonic mean of precision and recall at one chosen threshold (the operating point, picked on val).
+
+> **Sprechsatz:** Wir brauchen pro Biene eine eigene Maske, nicht nur „Biene ja/nein pro Pixel“, weil wir jede Biene einzeln verfolgen und ihren Schwerpunkt gegen das Brett-Polygon prüfen. Bewertet wird mit AP50: Wie gut trennt die Konfidenz echte Bienen von Fehlalarmen, wenn eine Maske ab 50 % Überlappung als Treffer zählt?
+
+### 0.2 Convolutional networks, feature maps and transfer learning
+- A **convolutional neural network (CNN)** slides small learned filters (3 × 3 pixels) over the image; stacked layers turn pixels into **feature maps** that respond to edges, then textures, then parts (stripes, wings), then whole objects. Each stride-2 layer halves the resolution: the maps at **stride 8 / 16 / 32** are called **P3 / P4 / P5**. At our image size (1088 px wide, frames never downscaled) a P3 cell covers 8 × 8 px, so a bee (~38 px long, 22 px wide on the train frames) spans ~5 × 3 cells there; at P5 (32 px) a bee is about one cell. That is why small objects are found mainly on P3.
+- **Transfer learning** (S.233–250): the network starts from weights pretrained by Ultralytics on COCO (118 k photos, 80 everyday classes). The filters for edges, textures and shapes are general; fine-tuning only has to teach "this yellow-brown striped blob is a bee". With ~64 bees per frame, 40 frames are ≈ 2,500 labelled bees, which is why the learning curve is flat from 10 frames on (section 4).
+
+> **Sprechsatz:** Das Netz lernt Filter, die von Kanten über Texturen bis zu ganzen Bienen reagieren; vortrainiert auf Alltagsfotos muss es nur noch „Biene“ dazulernen. Deshalb reichen 10–40 Bilder: jedes Bild enthält rund 60 Bienen.
+
+### 0.3 YOLO-seg: one pass, all bees, one mask each (detector v1 = YOLO26s-seg)
+**YOLO** ("you only look once") is a **one-stage** detector: a single forward pass predicts all objects at once, instead of first proposing regions and then classifying each (two-stage, e.g. Mask R-CNN). Three parts:
+
+| part | what it does | in YOLO26s-seg (`yolo26-seg.yaml`, scale s) |
+|---|---|---|
+| **backbone** | turns the image into feature maps P3–P5 | stride-2 convolutions + **C3k2** blocks (cross-stage-partial blocks: half the channels skip the block, which saves compute); **SPPF** (pooling at several window sizes = context of different sizes); **C2PSA** (a self-attention block on P5: every position can look at every other) |
+| **neck** | mixes coarse "what" with fine "where" | FPN + PAN: P5 is upsampled and concatenated with P4, then P3 (top-down), and back down again (bottom-up), so the fine P3 map also knows the context |
+| **head** (`Segment26`) | per grid cell on P3, P4, P5: class score, box, **32 mask coefficients** | anchor-free: each cell predicts the distances from its centre to the four box sides directly |
+| **prototype branch** (`Proto26`) | 32 **prototype masks** for the whole image at stride 4 (a bee ≈ 10 cells long) | fuses P3–P5 before making the prototypes |
+
+**How a mask is made (the YOLACT idea, Bolya et al. 2019, ICCV):** the prototypes are 32 image-wide "basis patterns" (e.g. "bright blob", "left edge of an object"). Each detected bee carries 32 coefficients; its mask = the pixels where Σ coefficient × prototype > 0 (sigmoid > 0.5, `ops.process_mask`), cropped to its box and scaled up to full resolution (`retina_masks`). So masks cost one shared branch plus a weighted sum per bee, not a separate network per bee; the upscaling of ~60 masks is the ~35 ms per frame in section 6.
+
+**Candidates and NMS:** several neighbouring cells usually predict the same bee. **Non-maximum suppression (NMS)** keeps the highest-confidence box and drops overlapping ones above a box IoU (ours 0.7). YOLO26 trains two heads together: a **one-to-many** head (several cells per bee in training, needs NMS) and a **one-to-one** head (exactly one cell per bee, "end-to-end", no NMS). We use one-to-many + NMS 0.7: on V1 the NMS-free head and looser NMS produced duplicates that broke tracks (section "Predict settings"; mostly tracked 0.31–0.38 vs. 0.44).
+
+**YOLO26 vs. YOLO11 vs. YOLOv8** (all three tested, section 4):
+
+| | YOLOv8 (2023) | YOLO11 (2024) | YOLO26 (Jan 2026) |
+|---|---|---|---|
+| backbone blocks | C2f | C3k2 + C2PSA attention | C3k2 + C2PSA (same family as 11) |
+| box regression | DFL (box side as a distribution over 16 bins) | DFL | **DFL removed** (direct regression, simpler head) |
+| post-processing | NMS | NMS | NMS or **NMS-free** one-to-one head |
+| training | SGD/AdamW | SGD/AdamW | adds **MuSGD** (Muon + SGD optimizer), **Progressive Loss**, **STAL** (small-target-aware label assignment) |
+
+On our data all three are tied (differences inside the seed spread). The YOLO26 changes target speed on CPUs/edge devices and small objects in general; at 40 frames and ~40-px bees they do not show up. **Sizes n / s / m** are the same graph scaled in depth and width (n 3.1 M, s 11.5 M, m 27.1 M parameters; 10.5 / 37.4 / 132.5 GFLOPs): s is the smallest size without a tendency to miss bees.
+
+**Training recipe, why each setting** (section 2): image size 1088 (bees are already small: downscaling would shrink them below what P3 resolves); AdamW with lr 0.001 (Ultralytics' small-dataset recipe, adapts the step size per weight); **mosaic** (four images glued into one: more bee contexts per step, off for the last 10 epochs so the model ends on real-looking frames), flips, colour (HSV), scale, translate = label-preserving augmentation (S.270; switching it off cost −0.02 AP50:95); early stop after 100 epochs without gain; batch 4 with nbs 4 so every batch is an optimizer step; seeds 0 and 1 (S.44).
+
+> **Sprechsatz:** YOLO schaut das Bild einmal an: ein Rückgrat macht Merkmalskarten, ein Kopf sagt pro Rasterzelle „Biene, Box, 32 Mischgewichte“, und die Maske jeder Biene ist eine gewichtete Summe von 32 gemeinsamen Grundmustern. Ob YOLOv8, 11 oder 26 – bei uns gleich gut; wir nehmen 26s, weil es keinen Nachteil hat und die ganze Datenlinie daran hängt.
+
+### 0.4 Zero-shot models: what a model can do without our labels
+- **YOLOE-26s** (Wang et al. 2025, "YOLOE: Real-Time Seeing Anything", ICCV 2025): a YOLO whose class head is replaced by a comparison with **text embeddings**: the prompt "bee" is turned into a vector by a text encoder, refined by a small re-parameterisable network (**RepRTA**, folded into the weights after training, so no extra cost), and every grid cell is scored by its similarity to that vector. It knows "bee" from web photos (one large bee, side view), not 40-px bees from above in crowds: AP50 0.225, below the baseline.
+- **SAM 2.1** (Ravi et al. 2024, Meta, "SAM 2: Segment Anything in Images and Videos"): a **promptable** segmenter: a large transformer image encoder computes the image once, a prompt encoder takes points or a box, and a light mask decoder returns the mask for *that* prompt; a streaming memory carries objects through video. It does not decide *what* is a bee, only *where the object under the prompt ends*. We use it as a **tool**: SAM 2.1 Small in X-AnyLabeling while labelling, SAM 2.1-b to turn the external v6 boxes into masks (median IoU 0.879 against our hand masks, chosen over SAM 3 by that measurement).
+- **SAM 3** (Meta 2025, "SAM 3: Segment Anything with Concepts", arXiv 2511.16719): **promptable concept segmentation**: a short noun phrase ("bee") or example crops → masks *and* identities for *all* matching instances. An image-level detector and a memory-based video tracker share one backbone; a **presence head** first decides whether the concept is in the image at all, then localises. Trained on a data engine with 4 M unique concept labels. ~848 M parameters (75× detector v1): AP50 0.958 at its native 1008 px, sharper outlines than v1 (AP50:95 +0.04), but finds fewer bees and needs 1.6 s per frame.
+
+> **Sprechsatz:** Foundation-Modelle wie SAM 3 finden „bee“ ohne ein einziges Label von uns schon erstaunlich gut, aber ein kleines Modell mit 40 eigenen Bildern ist besser und 20-mal schneller – bessere Daten schlagen den größeren Algorithmus (S.83–84). SAM nutzen wir deshalb als Werkzeug beim Labeln, nicht als Detektor.
+
+### 0.5 The non-learning baseline
+Background subtraction (S.30): the per-pixel median of 60 frames of the same sequence is the empty board (moving bees vanish in the median); pixels clearly brighter and more yellow than that background are foreground; connected blobs are split at their necks (watershed) and by size into bee-sized pieces. Details, variants and failure analysis: [baseline_design.md](../../reports/models/baseline/baseline_design.md). It cannot see a bee that sits still for the whole sequence (it becomes background) and cannot split touching bees reliably: AP50 0.642 vs. 0.984.
+
+> **Sprechsatz:** Ohne Lernen: Hintergrund als Median über die Sequenz, alles Hellere und Gelbere ist Biene. Das schafft AP50 0,64 – sitzende Bienen verschwinden im Hintergrund, und aneinanderklebende Bienen werden ein Klumpen.
+
 ## 1. Three kinds of models
 | kind | what it means | models |
 |---|---|---|
@@ -69,7 +126,7 @@ Rule for every comparison: paired difference to v1 of the same seed on the same 
 
 ## 6. The choice: why YOLO26s-seg (and not 26n, 11s, a box model or SAM 3)
 Finding bees is tied, so the choice needs a rule that does not depend on "it was first". The rule, in order (each step only breaks ties left by the one before):
-1. **The pipeline's hard requirement: instance masks.** The on-board rule is "centroid of the visible mask inside the ROI" (`config/roi.json`, stay protocol v1, both frozen). In crowds a mask is the visible part of one bee; boxes of touching bees overlap. → segmentation models only; box models (group D, equally good at finding bees) stay a Discussion point (cheaper labels for new hives).
+1. **Masks, for scope and the freeze (decision 89; first argued as a technical requirement, refuted).** The on-board rule is written as "centroid of the visible mask inside the ROI" (`config/roi.json`, stay protocol v1, both frozen), and the registered topic is an instance-segmentation detector (decision 5). The technical reason given first, a mask centroid being more stable than a box centre, does not hold: box centre and mask centroid differ by ≤ 5.6 px and change 0 of 3,877 on-board decisions (§3, group D; val: median 1.1 px, p99 3.7 px), a box model finds bees as well (§4), and neighbouring val boxes overlap at most IoU 0.24, below ByteTrack's match gate. → segmentation models, because switching after the freeze (decision 82) would redo the cache, the τ fit and every Level-3 number with no gain to expect; box models are the recommendation for a new hive (cheaper labels, ~35 ms less per frame; Discussion slide).
 2. **No measured loss in finding bees** (paired to v1, same seed, S.44; `comparison_val.md`, verdict table with F1 and recall). Out: **crowd class** (recall −0.035 / −0.014, both intervals exclude 0, larger than v1's seed spread 0.009: it misses bees *outside* crowds; greying stays, decision 41), **no augmentation** (outlines −0.02). Tendency, not a claim: **YOLO26n** has lower F1 in both seeds (−0.005 [−0.011, +0.001] / −0.008 [−0.016, +0.000]); missed bees are exactly what fragments tracks, our main error.
 3. **The stakeholder metric (S.44: evaluate the system, not the model):** stay accuracy on V1/V2 (Level 3). V1 is clicked (20.11.); v1 vs. YOLO26n through the same tracker stays an optional check (decision 82), not run: tracking, not detection, limits the stays (STATUS, Level 3 on V1).
 4. **Cost**, measured (`reports/phase4/speed/speed.md`, `scripts/39_detector_story.py`; Mac M4 Pro CPU, batch 1, 156 frames per model, p50 / p90 / p99):

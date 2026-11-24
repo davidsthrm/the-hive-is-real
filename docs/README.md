@@ -18,9 +18,10 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 ## method/ – how we measure and label (versioned protocols are frozen)
 | file | for |
 |---|---|
-| [evaluation_plan.md](method/evaluation_plan.md) | Levels 1–3, metrics, ground truth, human ceiling |
-| [models.md](method/models.md) | every detector tried: kind, config, Kaggle sessions and GPU time, results, why |
-| [tracking.md](method/tracking.md) | every tracker and stitching method tried, the diagnosis, the product pipeline P1, limits |
+| [evaluation_plan.md](method/evaluation_plan.md) | §0 terms (bootstrap, COCO matching, mostly tracked, HOTA/IDF1, bee-size scaling); Levels 1–3, metrics, ground truth, human ceiling |
+| [models.md](method/models.md) | §0 how the technologies work (CNN, YOLO-seg architecture, YOLO26/11/v8, YOLOE, SAM 2.1/3, baseline); every detector tried: kind, config, Kaggle sessions and GPU time, results, why |
+| [tracking.md](method/tracking.md) | §0 how tracking works (SORT core, ByteTrack, the six other trackers, stitching, censoring); every tracker and stitching method tried, the diagnosis, the product pipeline P1, limits |
+| [survival.md](method/survival.md) | how the survival analysis works and why: censoring, Kaplan–Meier, two-process fit, τ criterion, LR/bootstrap/BIC, cluster bootstrap, share S(τ), known weak points (24.11.) |
 | [annotation_policy_v1.2.md](method/annotation_policy_v1.2.md) | how bees are labelled (current, frozen; older versions in `archive/`) |
 | [labelling_howto.md](method/labelling_howto.md) | X-AnyLabeling setup and workflow |
 | [stay_protocol_v1.md](method/stay_protocol_v1.md) | how the stay ground truth is clicked (frozen 17.11.) |
@@ -38,4 +39,4 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 | [setup.md](reference/setup.md) | environment, Hugging Face, Kaggle sessions and upload lineage |
 
 ## archive/ – superseded versions (kept for lineage, never edited)
-Annotation policies v1 and v1.1; [STATUS log 16.–22.11.](archive/STATUS_log_2026-11-16_to_22.md) (superseded schedule and day logs).
+Annotation policies v1 and v1.1; [STATUS log 16.–22.11.](archive/STATUS_log_2026-11-16_to_22.md) (superseded schedule and day logs); [open questions closed 24.11.](archive/open_questions_closed_2026-11-24.md) (verbatim, with what closed each).

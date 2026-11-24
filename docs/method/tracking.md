@@ -2,6 +2,64 @@
 
 One place for the tracking results: what turns detections into stays, how it is measured, every attempt with its number, why the chosen pipeline is P1, and what limits it. Counterpart of [models.md](models.md) (detectors). Decisions: 67 (frame rate, crowd rule), 78–79 (stay GT, metrics), 83 (P1, click lag, bee scale, censoring), 84 (train-track labels, freeze Thu 26.11.). Working log with dates: [STATUS](../STATUS.md). Numbers: **V1 val only** (2123, seq 063, 0–30 s, 167 hand-clicked stays, detector v1); the test clips T1/T3 are untouched until the one-time test.
 
+## 0. How tracking works (read this first)
+
+What a tracker does, how ByteTrack and the other six work, and how tracks become stays. Each block ends with a **Sprechsatz** (German, for the Q&A). Sources: the pinned Ultralytics 8.4.208 source (`ultralytics/trackers/*.py`, `trackers/utils/matching.py`, `cfg/trackers/bytetrack.yaml`), our `src/tuersteher/tracking.py` and `scripts/33_stays.py`, and the papers named per tracker (arXiv abstracts checked 24.11.2026; the TrackTrack paper could not be retrieved, its mechanism is taken from the Ultralytics implementation). Detector side: [models.md](models.md) §0.
+
+### 0.1 Tracking-by-detection
+The detector looks at every frame on its own and knows nothing about time. A dwell time needs *the same bee* across frames, so a tracker gives every detection a **track ID**: in each new frame it decides which detection continues which existing track, which detections start a new track, and which tracks have lost their bee. All trackers here are **tracking-by-detection**: they only link the detector's output (our detector v1, from the cache `data/detections/`), and none of them is trained on our data. They see boxes and confidences only; **no tracker saw image pixels** (the cache holds no appearance features, so ReID was off for all of them; appearance was tested separately, attempt 12).
+
+> **Sprechsatz:** Der Detektor sieht jedes Bild einzeln; der Tracker verbindet die Detektionen über die Zeit zu „dieselbe Biene“. Gelernt ist dabei nur der Detektor – der Tracker ist ein fester Algorithmus, der Bewegung vorhersagt und zuordnet.
+
+### 0.2 The common core: SORT = motion prediction + optimal assignment
+SORT (Bewley et al. 2016, "Simple Online and Realtime Tracking", ICIP) is the base of ByteTrack, OC-SORT, BoT-SORT, Deep OC-SORT, TrackTrack and FastTrack. Per frame:
+1. **Predict** with a **Kalman filter**: each track keeps a state (in Ultralytics' ByteTrack: box centre x, y, aspect ratio, height, and their velocities) and an uncertainty. Assuming constant velocity, it predicts where the box will be in the next frame; when the matched detection arrives it **updates**: a weighted mix of prediction and measurement, weighted by how uncertain each is.
+2. **Cost matrix**: for every pair (predicted track box, detection box) a cost = 1 − IoU of the two boxes (Ultralytics also multiplies the IoU by the detection confidence, `fuse_score`, so cost = 1 − IoU × conf).
+3. **Assignment**: the **Hungarian algorithm** (here the equivalent `lap.lapjv`) picks the set of pairs with the lowest total cost, each track and each detection at most once, and rejects pairs above a gate (`match_thresh`). This is the difference to "nearest neighbour": a greedy match lets the first track steal a neighbour's bee; the global assignment solves all bees of the frame together.
+4. **Life cycle**: unmatched detections above `new_track_thresh` start new tracks; unmatched tracks become **lost** and are kept `track_buffer` frames (ours 60 = 1 s at 59.94 fps), during which they can be re-found; then they are removed.
+
+> **Sprechsatz:** Jede Spur sagt mit einem Kalman-Filter voraus, wo ihre Biene im nächsten Bild sein müsste; dann werden alle Spuren und alle Detektionen eines Bildes gemeinsam optimal zugeordnet (ungarische Methode), nicht einfach „nächster Nachbar“. Was übrig bleibt, startet eine neue Spur oder wartet eine Sekunde als „verloren“.
+
+### 0.3 ByteTrack (P1): also use the uncertain detections
+ByteTrack (Zhang et al. 2022, "ByteTrack: Multi-Object Tracking by Associating Every Detection Box", ECCV): earlier trackers threw low-confidence detections away, but those are often real objects that are partly hidden. ByteTrack associates in **two rounds** (`byte_tracker.py`, values of P1):
+1. **Round 1:** detections with conf ≥ `track_high` 0.6 against all tracks (including lost ones), cost 1 − IoU × conf, accepted up to `match` 0.7, i.e. IoU × conf ≥ 0.3.
+2. **Round 2:** tracks still without a partner against the **low-confidence** detections (0.1 < conf < 0.6), IoU only, accepted at IoU ≥ 0.5. Low-confidence detections never start a track; they only keep an existing one alive.
+3. **New tracks** only from leftover detections with conf ≥ `new_track` 0.7; **lost** tracks are kept 1 s.
+
+Why it fits bees: a bee half under a neighbour or at the edge of a crowd gets a low confidence; round 2 keeps following it instead of ending the track, while the strict birth threshold keeps flicker and false alarms from creating tracks. No camera-motion compensation (`gmc none`): the camera is fixed (max 0.7 px shift).
+
+> **Sprechsatz:** ByteTrack ordnet in zwei Runden zu: erst die sicheren Detektionen, dann bekommen Spuren ohne Partner auch unsichere Detektionen – genau die halb verdeckten Bienen am Rand einer Traube. Neue Spuren entstehen nur aus sicheren Detektionen.
+
+### 0.4 What the other trackers change (all tested, [§1b](#1b-why-bytetrack))
+| tracker | source | what it changes vs. ByteTrack / SORT | what that means for bees |
+|---|---|---|---|
+| **OC-SORT** | Cao et al. 2023, "Observation-Centric SORT", CVPR | Kalman assumes straight motion; during an occlusion it runs on its own prediction and drifts. **ORU** (observation-centric re-update) re-fits the filter along a virtual path between the last and the new real detection; **OCM** adds a cost for direction changes (velocity consistency); **OCR** retries unmatched tracks at their last *observed* position | bees turn on the spot, so the direction cost punishes correct matches; at 60 fps occlusions are short. 0.32 |
+| **BoT-SORT** | Aharon et al. 2022, "BoT-SORT: Robust Associations Multi-Pedestrian Tracking" | Kalman state with width and height instead of aspect ratio; **camera-motion compensation** (GMC); **ReID** appearance features combined with IoU | fixed camera → GMC useless; ReID off (no pixels in the cache), so it is close to ByteTrack. 0.35 |
+| **Deep OC-SORT** | Maggiolino et al. 2023, "Deep OC-SORT: … Adaptive Re-Identification" | OC-SORT + appearance weighted by how reliable the detection is + GMC | without appearance it is OC-SORT with other defaults; appearance would need a bee-specific ReID net (attempt 12: no gain). 0.31 |
+| **TrackTrack** | Shim et al. 2025, "Focusing on Tracks for Online Multi-Object Tracking", CVPR (mechanism from the Ultralytics code) | **track-perspective association**: each track looks for its best detection among high, low *and* NMS-suppressed detections, with a multi-cue cost (IoU variant + appearance + confidence + motion angle) solved iteratively; **track-aware initialization**: a new track is only started where it does not overlap an existing one | fewest stays (628) but merges neighbouring bees (precision 0.66): the extra "recovered" detections let a track jump to the neighbour. 0.34 |
+| **FastTrack** | Hashempoor & Hwang 2025, "FastTracker", arXiv 2508.14370 (paper targets vehicles; Ultralytics adapts its occlusion part) | a track whose box is largely covered by an active neighbour is marked **occluded**, its Kalman state is **rolled back** to before the occlusion, kept alive longer and re-findable longer; new detections overlapping an active track are suppressed (no ghost IDs) | built for exactly our problem (one object under another), but rolled-back boxes in dense crowds match the wrong bee when it reappears; many fragments (1205 stays). 0.34 |
+| **own centroid / mask tracker** | `src/tuersteher/tracking.py`, idea of the IOU tracker (Bochinski et al. 2017, AVSS) | no Kalman filter: at 60 fps a walking bee moves ~2 px per frame while neighbours' centroids are 11–28 px away, so the last position is the prediction; cost = distance between **mask centroids** (gate 12 px, +1 px per lost frame, max 40) or mask overlap; two rounds like ByteTrack | built because diagonal bees have overlapping boxes; ties ByteTrack on mostly tracked (0.37) but cuts stays into twice as many pieces (1541) → share error −0.14 |
+
+(Numbers: best mostly tracked per tracker on V1 before stitching, §1b.)
+
+> **Sprechsatz:** Alle sechs Tracker sind SORT-Varianten für Menschen oder Autos: Kamerabewegung ausgleichen, Aussehen vergleichen, Verdeckungen überbrücken. Bei Bienen hilft davon nichts Messbares – fixe Kamera, alle sehen gleich aus, und sie drehen auf der Stelle –, deshalb der einfachste, ByteTrack.
+
+### 0.5 From tracks to stays (`scripts/33_stays.py`)
+1. **On board** = mask centroid inside the ROI polygon (policy rule 2). A track's on-board runs are segments; gaps up to 0.25 s (**flicker**: a missed detection, a centroid wobbling over the line) are bridged.
+2. Each segment end is **closed** (crossed the ROI line, clip start/end, image side) or **open** (appeared or vanished on the board).
+3. **Global stitching:** every open end is paired with every open start of another segment that begins within 1 s and 20 px of it (no overlap in time, never at the slit, where one bee going in and another coming out stand on the same spot). All candidate pairs are solved at once by a minimum-cost assignment (`lap.lapjv`, cost = distance / 20 px + gap / 1 s), so each end and each start is used at most once: the same optimal-assignment idea as inside the tracker, but over the whole clip instead of frame by frame ("offline").
+4. Remaining open ends get a **type**: near the slit → entered the hive (observed end); ≥ 2 other bees within 40 px → **into crowd** (right-censored: the bee stayed *at least* until here); else `lost` (also censored, decision 83). Open starts likewise (`from_crowd`, `appeared`).
+5. Duration = frames / 59.94. The stays then go to the survival analysis: **Kaplan–Meier** estimates the probability S(t) that a stay lasts longer than t, using censored stays as "at least this long" (they count as at risk until their last sighting, never as an end); the **share of lingering stays** = S(τ). τ comes from a two-process (passing vs. lingering) mixture fit ([research_lingering.md](../research/research_lingering.md), `src/tuersteher/survival.py`).
+
+> **Sprechsatz:** Aus Spuren werden Aufenthalte: Schwerpunkt im Brett-Polygon, kurzes Flackern überbrückt, dann werden abgerissene Stücke offline wieder zusammengesetzt – höchstens 1 s und 20 px Lücke, global optimal. Was in einer Traube verschwindet, zählt als „mindestens so lang“ (zensiert), und Kaplan–Meier rechnet damit den Anteil der Verweiler korrekt.
+
+### 0.6 Learned linking: identity embedding and link model (tried, not adopted)
+Both try to decide better than distance alone whether "piece A ends, piece B starts" is the same bee. Both learn only from **train** sequences (S.46) and are judged on V1.
+- **Identity embedding with a triplet loss** (`scripts/36e_bee_identity.py`, after Bozek et al. 2021, Nat Commun): a small CNN (4 conv blocks) turns a 64 × 32-px crop of one bee (grey, background masked, rotated to the body axis) into a 64-number vector. Training uses **triplets**: an *anchor* crop, a *positive* (the same track 0.5–2 s later) and a *negative* (the nearest other bee at that moment); the **triplet loss** pushes the anchor at least a margin (0.2) closer to the positive than to the negative. After training, "same bee?" = small distance between vectors. Judged by **AUC** = the probability that a random same-bee pair is closer than a random neighbour pair (0.5 = chance, 1 = perfect). Result: AUC 0.60–0.66, *below* untrained raw pixels (0.65–0.74); the loss fell to almost 0 because the CNN memorised the pseudo-pairs, which already contained P1's identity swaps. In the stitching: 0.44 → 0.44–0.455, not kept. Why it failed: the labels came from the tracker whose errors it was meant to fix; Bozek et al. trained on validated trajectories.
+- **Link model = logistic regression** (`scripts/36f_link_model.py`, `src/tuersteher/linking.py`, decisions 84–87): 13 interpretable features per candidate (gap in time, distance, distance to where A's motion predicts it, speeds, direction agreement, area ratio, confidences, distance to the slit, number of alternative partners) → probability "same bee" = sigmoid of a weighted sum. Labels from David's hand-clicked train windows and his yes/no answers to the least certain candidates (**active learning**, S.248: ask where the model is unsure, ~15 % random questions to measure bias). Checked by **leave-one-sequence-out**: train on all but one train sequence, test on the left-out one, so the score is not inflated by neighbouring frames. **Why logistic regression and not a bigger model:** a few hundred labels, the weights can be read (S.48), and it cannot memorise the way the triplet CNN did. Result: 300 answers (177 usable), leave-one-sequence-out AUC 0.30–1.00 (some held-out sequences had only a handful of labelled links, so single AUCs are noise), on V1 mostly tracked 0.455 vs. 0.437, below the +0.04 adoption bar → not adopted (decision 87).
+
+> **Sprechsatz:** Wir haben zweimal versucht, „dieselbe Biene?“ zu lernen: ein Netz, das Bienen am Aussehen wiedererkennt, und eine logistische Regression über 13 Merkmale wie Abstand und Richtung. Beide brachten weniger als eine Standardabweichung – bei Bienen, die gleich aussehen und sich verdecken, fehlt die Information, nicht das Modell.
+
 ## The product pipeline: P1
 `32_track.py` ByteTrack (track_high 0.6, new_track 0.7, match 0.7, buffer 1 s, no GMC) → `33_stays.py` on-board runs (ROI v1, mask centroid), flicker 0.25 s, **global stitching** (gap 1 s, 20 px, no overlap, never across the slit), crowd rule k = 2 / d = 40 px, a bee lost in a crowd is **right-censored** (decision 83) → `36_eval_stays.py`.
 
@@ -9,7 +67,7 @@ One place for the tracking results: what turns detections into stays, how it is 
 |---|---|
 | mostly tracked (one predicted stay covers >= 80 % of the clicked stay, tIoU >= 0.5) | **0.44** |
 | lingering F1 at τ 10 s (provisional), positive = lingering | **0.76 [0.69, 0.82]**, precision 0.78 |
-| share of lingering stays, Kaplan–Meier, predicted − true | **−0.02 [−0.08, 0.04]** (all stays); −0.14 on stays with an observed start |
+| share of lingering stays, Kaplan–Meier, predicted − true | **headline (a), arrivals > 0.25 s at τ 12 s: −0.06 [−0.25, 0.15]** (decision 89); all stays (b, comparison only, biased upward): −0.02 [−0.08, 0.04]; stays with an observed start, no 0.25-s rule: −0.14 |
 | predicted stays for 167 clicked stays | 477 |
 | click-lag correction (15 frames) on vs. off | no change (±0.01) |
 
@@ -17,6 +75,25 @@ One place for the tracking results: what turns detections into stays, how it is 
 
 ## 1. How tracking is measured
 Hand-clicked stays (stay protocol v1), not per-frame track GT (decision 76), so HOTA/IDF1 are not computable (decision 79). Per clicked stay: the best-matching predicted stay (spatial gate 40 px ≈ 1 bee, temporal IoU) → **mostly tracked** = covered >= 80 % (MOT16 convention, as in Bozek et al. 2018), plus lingering precision/recall/F1/AP, dwell-time error and the share of lingering stays (Kaplan–Meier with censoring). Since 22.11. a stay that runs past the scored window is cut at its real position (before: a straight line, which penalised long stays: +8 points for every tracker), and "not over-merged" (tIoU >= 0.5) keeps stitched stays of two bees from counting.
+
+## 1b. Why ByteTrack
+Best setting per tracker on V1 before stitching (456 runs in `reports/phase4/level3/search_V1/trackers.csv`):
+
+| tracker | runs | mostly tracked | F1 | precision | share error | predicted stays |
+|---|---|---|---|---|---|---|
+| own centroid tracker | 192 | 0.371 | 0.71 | 0.81 | −0.14 | 1541 |
+| **ByteTrack** | 72 | **0.365** | 0.66 | 0.76 | **+0.00** | **674** |
+| BoT-SORT | 24 | 0.353 | 0.67 | 0.71 | −0.03 | 778 |
+| FastTrack | 24 | 0.341 | 0.67 | 0.74 | −0.08 | 1205 |
+| TrackTrack | 72 | 0.341 | 0.62 | 0.66 | +0.04 | 628 |
+| OC-SORT | 48 | 0.323 | 0.58 | 0.64 | −0.03 | 840 |
+| Deep OC-SORT | 24 | 0.311 | 0.62 | 0.74 | −0.11 | 1479 |
+
+- **Mostly tracked does not decide it:** the top five lie within 0.03, less than one standard error (~0.04 at n = 167). The deciding numbers are the stakeholder output and the fragmentation.
+- **ByteTrack keeps the share right and the stays whole:** share error +0.00 with 674 stays, against −0.14 and 1541 stays for our own tracker, whose many short pieces make bees look like passers-by. After the same stitching the own tracker (P2) reaches 0.47 but precision 0.59 and share −0.24; ByteTrack (P1) 0.44, precision 0.78, share −0.02. These share errors are the all-stays estimator (b), which the race used; on the headline estimator (a) P1's V1 error is −0.06 [−0.25, 0.15] (decision 89), and on stays with an observed start P1 also beats the cut variants (−0.14 vs. −0.50), so the choice holds.
+- **Why it suits bees:** it matches by box overlap plus a motion prediction, in two rounds: confident detections first, then the low-confidence ones. Bees in crowds and half under a neighbour get low confidence; ByteTrack keeps following them instead of dropping them.
+- **Why not the others:** appearance trackers (Deep OC-SORT, BoT-SORT with ReID) rely on features learned on people (in our runs ReID was off, because the detection cache holds no pixels, §0.1), and all bees look alike, so appearance adds little (our own bee-identity network confirmed it, attempt 12). Camera-motion compensation is useless with a fixed camera. OC-SORT assumes smooth, almost straight motion; bees turn on the spot. TrackTrack makes few stays but merges bees (precision 0.66).
+- **Simple first** (lecture S.30, S.76): no extra model, deterministic, fast, part of Ultralytics, so it adds no maintenance burden.
 
 ## 2. Diagnosis: why bees get lost (`scripts/36d_track_diagnosis.py`)
 - The detector finds the bee (conf >= 0.25, 15 px) in >= 80 % of its frames for **84 %** of the stays; some track is on the bee for **78–91 %**, but **one** track for only **25–31 %**.
@@ -29,12 +106,12 @@ Hand-clicked stays (stay protocol v1), not per-frame track GT (decision 76), so 
 |---|---|---|---|---|
 | 1 | ByteTrack, Ultralytics defaults (first scorer) | 0.26 | start | `reports/phase4/level3/grid_V1/` |
 | 2 | fair scorer (stays cut at their real position) | 0.34 | kept | `search_V1/race/` |
-| 3 | 152 settings of 7 trackers (ByteTrack, OC-SORT, Deep OC-SORT, BoT-SORT, TrackTrack, FastTrack, own) × thresholds, buffers; ~750 random combinations | 0.37 (ByteTrack, confidence 0.6) | kept | `search_V1/trackers.csv` |
+| 3 | 152 settings of 7 trackers (ByteTrack, OC-SORT, Deep OC-SORT, BoT-SORT, TrackTrack, FastTrack, own) × thresholds, buffers; ~750 random combinations | 0.37 (own centroid 0.371, ByteTrack 0.365 at confidence 0.6) | ByteTrack kept, see §1b | `search_V1/trackers.csv` |
 | 4 | own tracker: mask centroids / mask overlap (`src/tuersteher/tracking.py`) | 0.34–0.37 | no gain | `search_V1/trackers.csv` |
 | 5 | merge-aware mask tracker (keep templates while bees touch) | 0.35, F1 0.47 | dead end | STATUS |
 | 6 | loose stitching (30–40 px, across the slit) | ≤ 0.34 | dead end: merges different bees | `search_V1/trackers.csv` |
 | 7 | detector NMS 0.8 / 0.9 / NMS-free head | ≤ 0.41 | dead end: duplicates | [models.md](models.md) |
-| 8 | **tight stitching** (1 s, 20 px, never across the slit) | **0.44**, share −0.02 | **P1** | `search_V1/ladder/` |
+| 8 | **tight stitching** (1 s, 20 px, never across the slit) | **0.44**, share −0.02 (b; headline (a): −0.06) | **P1** | `search_V1/ladder/` |
 | 9 | own centroid tracker + tight stitching (P2) | 0.47, precision 0.59, share −0.24 | side path | `search_V1/ladder/` |
 | 10 | cut tracks at jumps / at the slit, then stitch | 0.46–0.49, share −0.29 / −0.58 | side path | `search_V1/cuts.csv` |
 | 11 | two trackers must agree (P1 × P2) | 0.42, precision 0.88 | dead end | STATUS |
@@ -43,12 +120,15 @@ Hand-clicked stays (stay protocol v1), not per-frame track GT (decision 76), so 
 | 14 | forward × backward tracking consensus | 0.38–0.43 | dead end | `search_V1/more/` |
 | 15 | split merged masks (2-means) | 0.34–0.41 | dead end: false bees | `search_V1/more/` |
 | – | start tracks only at confidence 0.8 | 0.25–0.32 | dead end: bees never restart | STATUS |
+| 16 | learned link model (logistic regression, 13 features) from 300 yes/no answers on train sequences (`36h`, `36f`) | 0.455 inside P1's gates (F1 0.77, share −0.01); 0.38–0.42 with loose gates | below the +0.04 bar: P1 stays | `reports/phase4/linking/` |
+| – | landing rule: airborne while median speed > 150–600 px/s (`33_stays.py --fly-speed`), stays start at the landing | 0.41–0.45, share −0.11 to −0.02 | dead end: finds 0–1 of 3 clicked landings, 1–3 of 8 take-offs; the tracker never follows a real flight, hovering pieces are slow | `reports/phase4/level3/flight/` |
 
 Robustness of P1: one-step changes of each parameter 0.32–0.44; board halves left 0.52 / right 0.37 (denser).
 
 ## 4. Limits and what's next
 - With this detector the limit is **hidden bees**, not the tracker: the information is in the video for 78–91 % of the stays, but no rule recovers the identity once one bee covers another.
 - Published hive trackers get further only with identity models trained on **validated** trajectories: Bozek et al. 2021, ~79 % of trajectories over 5 min (inside the hive, other metric); Bozek et al. 2018, 46 % mostly tracked over 5 min, 71–74 % over 2 min ([research_lingering.md](../research/research_lingering.md) §6).
+- **Flying bees** (24.11.): a perfect flight filter (oracle: drop every predicted stay with no clicked bee behind it) leaves V1 at mostly tracked 0.437, F1 0.77, share error −0.01: flights are short fragments (median 0.2 s) that the 0.25 s minimum stay of the τ fit already removes; real landings are rare at 2123 (3 of 167 clicked stays). They are over-represented among link candidates (26 % of random questions in `36h`), because one flight breaks into many tiny pieces. A proper fix needs a `flying` class in the detector, but only 18 of 3,154 train bees carry the flag (policy v1.2 rule 8): more labels first (S.83), a next step.
 - Our detector never saw separated bees in crowds (crowds greyed in the labels, decision 41/56).
 - Next (decision 84, running): hand-clicked train tracks → identity and link model on clean labels, adopted only if > 0.04 better than P1 on V1. After that: crowd instance labels for a detector v2.
 - Built 24.11. (decision 86): `scripts/36h_link_questions.py`, the yes/no question app for the active-learning loop below; its answers feed `36f --train` next to the clicked train windows.

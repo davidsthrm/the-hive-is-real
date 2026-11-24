@@ -11,7 +11,7 @@
 
 ### 2. Local environment on the MacBook
 
-OpenCV decodes the videos with its own bundled FFmpeg, so no system FFmpeg is needed.
+OpenCV decodes the videos with its own bundled FFmpeg, so no system FFmpeg is needed. **Why one pinned decoder (decision 53):** a video stores compressed YUV colour; different decoders or versions convert it to pixels slightly differently. The PNGs exported on 05.11. differed from every decode today by a small systematic shift (mean 1.2–1.6 grey levels). Stays are measured on decoded video, so training images, test images and the video the pipeline runs on must come from the same decoder: `opencv-python==5.0.0.93` is pinned and all images were re-exported with it (`data/images_v2/`). OpenCV rather than torchcodec because every script already reads video with it and it ships its own FFmpeg (no system dependency).
 Any Python from 3.10 to 3.12 works. This project uses **3.12.3** (already installed via pyenv).
 ```bash
 cd ~/Dev/DHBWcode/thehiveisreal
