@@ -31,7 +31,8 @@ Learning curve: n40 − n10 AP50 +0.012 [+0.002, +0.017] (seed 0), +0.010 [−0.
 
 ## Presentation frame (24.11., decision 64)
 - Design system "Die Türsteher" for the three PowerPoint slides (claude.ai artifact) and the hand-off file [presentation_brief.md](presentation_brief.md): frame, 9 stations, number ledger with slots for every result of Phases 4–6. David builds the slides in Claude Design; fill the ledger at the end of each phase.
-- Open: `scripts/25_figures.py` still draws the model in blue and a variant in orange; switch to the design-system colours (green, violet, IBM Plex Sans) before the final charts.
+- Hexagons (decision 66): story bar as a comb row, two background hexagons, Intro panel as a comb tip, HexImage for bee close-ups; design system updated.
+- Visuals (decision 65): all drawing scripts use `src/tuersteher/style.py` (tokens in `config/design_system.json`); `scripts/04_check_style.py` is clean. **David:** install IBM Plex Sans ([setup.md](setup.md)) and re-run `scripts/25_figures.py` on the Mac so the PNGs under `reports/` get the new colours (the overlay and image scripts were tested on synthetic images only; the dataset is not in the cloud container).
 
 ## Next steps
 1. **David:** merge the PR `phase3/labelling` → `main` on GitHub, then `git checkout main && git pull && git checkout -b phase4/tracking`.

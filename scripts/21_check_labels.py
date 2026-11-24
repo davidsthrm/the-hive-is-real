@@ -25,6 +25,7 @@ from pathlib import Path
 import _bootstrap  # noqa: F401
 import cv2
 import numpy as np
+from tuersteher import style
 from tuersteher.labels import load_instances, overlap_pairs
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,21 +55,20 @@ def tile(img, polys_ab, polys_rest, title):
     crop = cv2.resize(img[y0:y1 + 1, x0:x1 + 1], None, fx=z, fy=z, interpolation=cv2.INTER_NEAREST)
     to = lambda p: np.round((np.asarray(p) - [x0, y0]) * z).astype(np.int32)
     for p in polys_rest:
-        cv2.polylines(crop, [to(p)], True, (160, 160, 160), 1)
-    for p, col in zip(polys_ab, [(255, 255, 0), (255, 0, 255)]):
-        cv2.polylines(crop, [to(p)], True, col, 2)
-    t = np.zeros((TILE, TILE, 3), np.uint8)
+        cv2.polylines(crop, [to(p)], True, style.bgr("muted"), 1)
+    for p, col in zip(polys_ab, ["sage", "violet"]):           # instance A, instance B (design-system tokens)
+        cv2.polylines(crop, [to(p)], True, style.bgr(col), 2)
+    t = np.full((TILE, TILE, 3), style.bgr("paper"), np.uint8)
     t[34:34 + crop.shape[0], :crop.shape[1]] = crop[:TILE - 34, :TILE]
     for k, line in enumerate(title):
-        cv2.putText(t, line, (4, 13 + 15 * k), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1)
+        style.text(t, line, (4, 1 + 15 * k), size=13, weight=600 if k == 0 else 400, color="ink" if k == 0 else "ink-2")
     return t
 
 
 def save_sheets(tiles, stem):
     paths = []
     for k in range(0, len(tiles), PER_SHEET):
-        chunk = tiles[k:k + PER_SHEET] + [np.zeros((TILE, TILE, 3), np.uint8)] * (-len(tiles[k:k + PER_SHEET]) % 4)
-        sheet = np.vstack([np.hstack(chunk[i:i + 4]) for i in range(0, len(chunk), 4)])
+        sheet = style.grid(tiles[k:k + PER_SHEET], cols=4)
         p = OUT / f"{stem}_{k // PER_SHEET + 1}.png"; cv2.imwrite(str(p), sheet); paths.append(p)
     return paths
 

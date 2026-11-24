@@ -10,12 +10,14 @@ Output (reports/phase2/, images git-ignored because they are dataset excerpts):
 The strip below is a generous VIEWING strip (board plus some margin), not the ROI.
 The ROI is decided in step 2.
 """
+import argparse
 import csv
 import subprocess
 from pathlib import Path
 
+import _bootstrap  # noqa: F401
 import cv2
-import numpy as np
+from tuersteher import style
 
 ROOT = Path(__file__).resolve().parents[1]
 VID = ROOT / "data/raw/videos"
@@ -36,9 +38,7 @@ CLIPS = [("2123_sunny_seq020", 2123, 20, 10), ("2123_even_seq060", 2123, 60, 10)
 
 
 def label(img, text):
-    cv2.putText(img, text, (10, 34), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 5)
-    cv2.putText(img, text, (10, 34), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (255, 255, 255), 2)
-    return img
+    return style.caption(img, text, size=22)          # design system: caption on paper, not outlined text on pixels
 
 
 def main():
@@ -69,11 +69,7 @@ def main():
 
     cols = 3
     for name, tiles in sheets.items():
-        h = max(t.shape[0] for t in tiles)
-        tiles = [cv2.copyMakeBorder(t, 0, h - t.shape[0] + 6, 0, 6, cv2.BORDER_CONSTANT, value=(40, 40, 40)) for t in tiles]
-        while len(tiles) % cols:
-            tiles.append(np.full_like(tiles[0], 40))
-        sheet = np.vstack([np.hstack(tiles[i:i + cols]) for i in range(0, len(tiles), cols)])
+        sheet = style.grid(tiles, cols=cols)
         cv2.imwrite(str(OUT / f"sheet_{name}.jpg"), sheet, [cv2.IMWRITE_JPEG_QUALITY, 88])
         print(f"sheet_{name}.jpg: {len(sheets[name])} crops, {sheet.shape[1]}x{sheet.shape[0]}")
 
@@ -88,4 +84,5 @@ def main():
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()   # --help never runs the script
     main()

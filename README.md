@@ -22,11 +22,11 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 
 ## Repository
 ```
-config/               landing-board ROI, label classes and flags, label fix lists (versioned)
+config/               landing-board ROI, label classes and flags, label fix lists (versioned), design-system tokens
 splits/split_v1.json  frozen train/val/test split
 docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos
 scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)
-src/tuersteher/       shared helpers (dataset access, label conversion, scoring)
+src/tuersteher/       shared helpers (dataset access, label conversion, scoring, style = design system for every visual)
 notebooks/            Kaggle GPU notebooks
 reports/models/       scores and charts per model (baseline, human ceiling, yolo26) + run log
 reports/phaseN/       other generated results per phase (label and data reports; images stay local)
