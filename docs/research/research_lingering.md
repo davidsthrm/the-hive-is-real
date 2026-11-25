@@ -93,7 +93,7 @@ The rules are fixed; values marked *(Phase N)* are set from our data later. D1�
 - [S] Some misassignment around τ is unavoidable (Sibly et al. 1990); the groups overlap at 10–60 s.
 - [O] Phase 5: if the one-process model is not rejected, there is no separately detectable lingering group; then we report that result and the sensitivity range.
 - [O] Phase 4: re-linking max gap and distance; tracker association metric; which hand-annotated clip checks D5.
-- [O] Which of the Q1 behaviours occur in our clips (late August, two setups): motivation only, no classification.
+- Closed 25.11.2026: guarding, fanning and defence occur in our clips (checked by David); shown on the Intro slide as motivation only, no classification (decision 90).
 - **Tracking benchmark for the goal (22.11., primary sources checked):** the best published honey bee trackers reach their numbers only with a *trained* identity network, inside the hive (not on a landing board), with other metrics and windows. Bozek et al. 2021 (Nat Commun 12:1733, open copy https://pmc.ncbi.nlm.nih.gov/articles/PMC7979864/): "recovering ~79% of bee trajectories from five observation hives over 5 min timespans" (abstract, verbatim), with a CNN trained by a triplet loss; held-out / cross-validation figures (77 %, 70–86 %) not verified verbatim, so not cited. Bozek et al. 2018, "Pixel personality for dense object tracking in a 2D honeybee hive" (arXiv 1812.11797): mostly tracked 46 % over 5 min and 74 % / 71 % over 2 min (Table 1, MT = tracked >= 80 % of the life span), 10 fps, with an Inception-V3 classifier retrained on track fragments. Our goal of 75 % mostly tracked over 30 s (set by David 21.11.) lies in this range; it is a goal, not a value derived from the literature.
 
 ## 7. Sources

@@ -8,7 +8,7 @@ Only what is still open. Decided questions are in [decisions.md](decisions.md); 
 
 ## After the one-time test (27.–30.11.)
 - **Phase 5 (built 23.11., `scripts/40_survival.py`):** mixture fit, one- vs. two-process test (rejected one process, p 0.005), τ sensitivity and restricted mean (L = 30 s) done on non-test 2123; open: 2125 dwell times and share after the test (`--final-test`), how many stays are wasps (not measurable: the detector calls wasps bees).
-- **Renderer / slides:** renderer v2 built 23.11. (`scripts/51_render_v2.py`, H.264 via OpenCV `avc1`, no ffmpeg needed); open: demo clip choice (10–20 s of V1 or a train sequence before the test); which lingering behaviours occur in our clips (motivation only, no classification).
+- **Renderer / slides:** renderer v2 built 23.11. (`scripts/51_render_v2.py`, H.264 via OpenCV `avc1`, no ffmpeg needed); open: demo clip choice (10–20 s of V1 or a train sequence before the test). (Which lingering behaviours occur in our clips: closed 25.11., decision 90.)
 
 ## Discussion and admin
 - **Licence:** Ultralytics code and weights are AGPL-3.0: name it in the Discussion.
