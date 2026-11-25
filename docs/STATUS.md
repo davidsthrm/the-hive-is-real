@@ -1,4 +1,4 @@
-# STATUS – as of 24.11.2026
+# STATUS – as of 25.11.2026
 
 Current state and next steps only. Why things were decided: [decisions.md](decisions.md). Open questions: [open-questions.md](open-questions.md). Superseded schedule and day logs 16.–22.11.: [archive/STATUS_log_2026-11-16_to_22.md](archive/STATUS_log_2026-11-16_to_22.md). 8 days to the presentation (01.12.2026), three slides or one page.
 
@@ -14,14 +14,13 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 | 6 | Pass-through vs. lingering + share, renderer v2 | ✅ built 23.11. (`scripts/50_share.py`, `scripts/51_render_v2.py`); 2125 and the test blocks after the test (`--final-test`, gated) |
 | 7–9 | Discussion · 3 German slides or one page · Q&A prep · rehearsal (15 min) | 🔄 draft v0 23.11. ([presentation/slides_v0.md](presentation/slides_v0.md)); Q&A prep with longer answers ([presentation/qa_prep.md](presentation/qa_prep.md), 23.11.; technology explainers with German speaking lines (24.11.): [models.md §0](method/models.md), [tracking.md §0](method/tracking.md), [survival.md](method/survival.md) (new), [evaluation_plan.md §0](method/evaluation_plan.md), labelling tools in [labelling_howto.md](method/labelling_howto.md), decoder in [setup.md](reference/setup.md); doc contradictions found by the audit resolved (decision 89); open checks: naive share on today's scorer, crowd variants at Level 3, measured split leak — all val only); final 27.–30.11. after the test, rehearsal 27.–30.11. |
 
-## Schedule (decision 84)
-| Date | David | Claude |
+## Schedule (updated 25.11.: slides final Fri 27.11. 12:00, rehearsal Sat–Mon)
+| Date | David | Claude (fresh chat) |
 |---|---|---|
-| Mo 23.11. | train-track windows (other session) | ✅ Phase 5 τ fit, Phase 6 share + renderer v2, freeze/test runner + dry run, slide draft v0; two independent reviews, all critical/major findings fixed |
-| Di 24.11. | train-track windows; **T1 clicking** (not started; needed before the freeze, ≥ 30 s for the decision-81 fallback) | open items below, review answers |
-| Mi 25.11. | link model on the train windows (other session): adopted only if > 0.04 better than P1 on V1 without hurting the share; optional if time: active-learning loop, "same bee?" yes/no on uncertain links (decision 85) | if adopted: re-run 40/50 with the new pipeline; build the yes/no reviewer only if the link model's score still rises with more windows |
-| Do 26.11. | choose τ, `36g --freeze`, commit, `36g --run` (one-time test) | test summary, Results slide numbers |
-| Fr 27.–Mo 30.11. | slides final, rehearsal, Q&A | 2125 dwell times + share (`--final-test`), renderer clip |
+| Mi 25.11. | ✅ everything committed (`8af270e`); dry run on the committed state passes; design rules written ([presentation/design.md](presentation/design.md)) | – |
+| Do 26.11. | finish the tracker (link model: adopted only if > 0.04 better than P1 on V1 without hurting the share); commit; **evening: freeze + one-time test on the Mac**: `36g --freeze --tau 12 --min-stay-s 0.25 --t1-scored-s 60`, commit manifest + log, `36g --run` (~30–45 min) | **all remaining work today:** if the tracker changes P1: new stay args in `36g`, re-run `40_survival.py` / `50_share.py` before the freeze, fresh dry run; after the test: results into STATUS / decisions / README, results sheet for the slides, test visuals, Q&A answers with test numbers, final check of every number against its source; start the overnight run for the whole-day share (detection on 2123 test blocks + all of 2125, ~3 h, Mac awake; only possible after the test) |
+| Fr 27.11. (until 12:00) | **presentation only:** fill the results into the finished slide design; slides final at noon | only drop in the whole-day share visual (`50_share.py --final-test --visuals`, ready from the overnight run); fallback: 2123 non-test share (0.42) |
+| Sa 28.–Mo 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request; PR `phase4/tracking` → `main` after the rehearsals |
 | Di 01.12. | presentation | |
 
 ## Phase 5 – τ and survival (23.11., `scripts/40_survival.py` → `reports/phase5/survival/<pipeline>__<tag>/`)
