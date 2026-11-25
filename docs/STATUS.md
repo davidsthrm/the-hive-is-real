@@ -14,14 +14,26 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 | 6 | Pass-through vs. lingering + share, renderer v2 | ✅ built 23.11. (`scripts/50_share.py`, `scripts/51_render_v2.py`); 2125 and the test blocks after the test (`--final-test`, gated) |
 | 7–9 | Discussion · 3 German slides or one page · Q&A prep · rehearsal (15 min) | 🔄 draft v0 23.11. ([presentation/slides_v0.md](presentation/slides_v0.md)); Q&A prep with longer answers ([presentation/qa_prep.md](presentation/qa_prep.md), 23.11.; technology explainers with German speaking lines (24.11.): [models.md §0](method/models.md), [tracking.md §0](method/tracking.md), [survival.md](method/survival.md) (new), [evaluation_plan.md §0](method/evaluation_plan.md), labelling tools in [labelling_howto.md](method/labelling_howto.md), decoder in [setup.md](reference/setup.md); doc contradictions found by the audit resolved (decision 89); open checks: naive share on today's scorer, crowd variants at Level 3, measured split leak — all val only); final 27.–30.11. after the test, rehearsal 27.–30.11. |
 
-## Schedule (updated 25.11.: slides final Fri 27.11. 12:00, rehearsal Sat–Mon)
+## Schedule (updated 25.11.: test overnight Wed→Thu, everything done Thu, Fri free, rehearsal Sat–Mon)
 | Date | David | Claude (fresh chat) |
 |---|---|---|
-| Mi 25.11. | ✅ everything committed (`8af270e`); dry run on the committed state passes; design rules written ([presentation/design.md](presentation/design.md)) | – |
-| Do 26.11. | finish the tracker (link model: adopted only if > 0.04 better than P1 on V1 without hurting the share); commit; **evening: freeze + one-time test on the Mac**: `36g --freeze --tau 12 --min-stay-s 0.25 --t1-scored-s 60`, commit manifest + log, `36g --run` (~30–45 min) | **all remaining work today:** if the tracker changes P1: new stay args in `36g`, re-run `40_survival.py` / `50_share.py` before the freeze, fresh dry run; after the test: results into STATUS / decisions / README, results sheet for the slides, test visuals, Q&A answers with test numbers, final check of every number against its source; start the overnight run for the whole-day share (detection on 2123 test blocks + all of 2125, ~3 h, Mac awake; only possible after the test) |
-| Fr 27.11. (until 12:00) | **presentation only:** fill the results into the finished slide design; slides final at noon | only drop in the whole-day share visual (`50_share.py --final-test --visuals`, ready from the overnight run); fallback: 2123 non-test share (0.42) |
+| Mi 25.11. morning | train-track windows (TR clicks) | – |
+| Mi 25.11. day | tracker decision + fine-tuning on V1 (val only; link model adopted only if > 0.04 better than P1 without hurting the share); commit | if P1 changes: new stay args in `36g`, re-run `40_survival.py` (τ) and `50_share.py`, fresh dry run, commit |
+| Mi 25.11. evening | **freeze** (`36g --freeze --tau 12 --min-stay-s 0.25 --t1-scored-s 60`, τ only if unchanged), commit manifest + log, then start the **overnight chain** (below) | – |
+| Do 26.11. | results into the finished slide design; last steps; **presentation done** | tracking + stays + `50_share.py --final-test --visuals` on whole 2123 / 2125 (~1 h), results into STATUS / decisions / README, results sheet + test visuals for the slides, Q&A answers with test numbers, check every slide number against its source |
+| Fr 27.11. | done (buffer) | – |
 | Sa 28.–Mo 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request; PR `phase4/tracking` → `main` after the rehearsals |
 | Di 01.12. | presentation | |
+
+**Overnight chain (Wed evening, after the freeze commit; `caffeinate` keeps the Mac awake; ~45 min test + ~2.7 h detection of the 27 remaining test sequences; cached ones are skipped):**
+```
+mkdir -p reports/phase4/test   # the log below lives in the test-output folder (allowed by the clean-tree check)
+caffeinate -i sh -c '.venv/bin/python scripts/36g_final_test.py --run && \
+  .venv/bin/python scripts/31_detect_video.py --rec 2123 --seqs 30 31 32 33 34 67 68 69 70 71 --final-test && \
+  .venv/bin/python scripts/31_detect_video.py --rec 2125 --seqs 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 --final-test' \
+  2>&1 | tee reports/phase4/test/overnight.log
+```
+If `36g --run` stops, the chain stops too; Thursday `36g --run --resume` continues without scoring anything twice.
 
 ## Phase 5 – τ and survival (23.11., `scripts/40_survival.py` → `reports/phase5/survival/<pipeline>__<tag>/`)
 - **Input:** P1 over the three contiguous non-test 2123 runs (seq 15–29, 35–66, 72–89 = 65 sequences, 32.5 min; tracked as whole timelines): 23,213 predicted stays, 7,713 arrivals (stays with an observed start, D4; 15,500 start in a crowd, at the clip start or at the image side and are left out). Of the arrivals, 2,202 are ≤ 0.25 s (491 single frames): flicker-length pieces the hand clicks never contain (shortest V1 hand stay 0.68 s).
