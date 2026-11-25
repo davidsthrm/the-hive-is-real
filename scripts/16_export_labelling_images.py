@@ -3,9 +3,9 @@
 Run:  python scripts/16_export_labelling_images.py                          first export next to the labels (05.11.)
       python scripts/16_export_labelling_images.py --out data/images_v2     re-export into a new folder (10.11.)
 Output: <out>/round1/<file>.png, <out>/round2/<file>.png (git-ignored, dataset excerpts); default out = data/labelling
-        with --out: <out>/manifest.json (decoder, versions, sha256 per image) and reports/phase3/reexport_check.md
+        with --out: <out>/manifest.json (decoder, versions, sha256 per image) and reports/dataset/labels/reexport_check.md
 PNG (lossless) instead of JPEG, so the model trains on the same pixels it later sees in the decoded video.
-Default mode only: labels from the tool test (reports/phase2/tooltest/images/*.json, same strip, same frame 900) are
+Default mode only: labels from the tool test (reports/archive/dataset/tooltest/images/*.json, same strip, same frame 900) are
 copied next to their new image, with imagePath updated. Existing files are never overwritten.
 
 Why the re-export (decision 53): the PNGs of 05.11. turned out to differ slightly in colour from every decode of the
@@ -28,7 +28,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 STRIP = {2123: (700, 1100), 2125: (680, 1120)}
-OLD = ROOT / "reports/phase2/tooltest/images"
+OLD = ROOT / "reports/archive/dataset/tooltest/images"
 LABELLING = ROOT / "data/labelling"
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -109,6 +109,6 @@ if reexport:
             v = np.array([x[3:5] for x in rows if x[0] == s and x[1] == rec])
             if len(v):
                 R.append(f"| {s} | {rec} | {len(v)} | {np.median(v[:, 0]):.2f} ({v[:, 0].max():.2f}) | {int(v[:, 1].max())} |")
-    rep = ROOT / "reports/phase3/reexport_check.md"
+    rep = ROOT / "reports/dataset/labels/reexport_check.md"
     rep.write_text("\n".join(R) + "\n")
     print("\n".join(R))

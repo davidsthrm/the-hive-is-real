@@ -2,7 +2,7 @@
 
 Run:  python scripts/01_inspect_dataset.py            (downloads metadata.csv)
       python scripts/01_inspect_dataset.py --csv PATH (use a local copy)
-Output: reports/phase0/dataset_overview.md and data/raw/sequences.csv
+Output: reports/dataset/overview/dataset_overview.md and data/raw/sequences.csv
 """
 
 import argparse
@@ -44,7 +44,7 @@ lines = ["# Dataset overview (thehiveisreal)", "", f"Columns: {', '.join(df.colu
 lines += [f"- **{s}** {label}: {d}" for s, label, d in checks]
 lines += ["", "## Frame-contiguous runs (never concatenate across recordings)", "", runs.to_markdown(index=False), ""]
 lines += ["## First rows", "", df.head(5).to_markdown(index=False), ""]
-out = PROJECT_ROOT / "reports" / "phase0" / "dataset_overview.md"
+out = PROJECT_ROOT / "reports" / "dataset" / "overview" / "dataset_overview.md"
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text("\n".join(lines), encoding="utf-8")
 

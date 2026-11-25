@@ -4,7 +4,7 @@ Run:  python scripts/27_train_subsets.py                         subsets for dat
       python scripts/27_train_subsets.py --conv <name> --seed 20261116
 Input:  data/converted/<conv>/yolo/images/train/*.png, splits/split_v1.json (round and light phase per frame)
 Output: data/converted/<conv>/yolo/train_n<k>.txt + data_n<k>.yaml (added next to data.yaml; existing files are never
-        overwritten), reports/phase3/subsets_<conv>.md (frame lists, safe for Git: names only)
+        overwritten), reports/dataset/labels/subsets_<conv>.md (frame lists, safe for Git: names only)
 
 Why this way:
 - n10 = the 10 round-1 train frames, i.e. M1's training set, so the first point of the curve is the known model.
@@ -51,7 +51,7 @@ for k, files in subsets.items():
     (Y / f"train_{k}.txt").write_text("".join(f"./images/train/{f}\n" for f in files))
     (Y / f"data_{k}.yaml").write_text(f"# {a.conv}, learning-curve subset {k} ({len(files)} train frames), scripts/27_train_subsets.py, seed {a.seed}\n"
                                       f"train: train_{k}.txt\nval: images/val\nnames:\n  0: bee\n")
-rep = ROOT / f"reports/phase3/subsets_{a.conv}.md"
+rep = ROOT / f"reports/dataset/labels/subsets_{a.conv}.md"
 L = [f"# Learning-curve subsets – {a.conv}", "", f"Written by `scripts/27_train_subsets.py`, seed {a.seed}. Val = the same 12 frames for every subset. "
      f"Round-2 frames added for n{10 + a.add}, per light phase: {quota}.", "",
      "| subset | frames | sunny | even | frames added to the previous subset |", "|---|---|---|---|---|"]

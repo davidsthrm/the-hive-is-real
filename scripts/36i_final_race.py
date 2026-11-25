@@ -2,8 +2,8 @@
 
 Run:  .venv/bin/python scripts/36i_final_race.py            stays + scores of every candidate, paired comparison with P1
 Input:  track folders under data/tracks/V1_rec2123_seq063-065/ (made by 32_track.py; see CANDIDATES), the V1 stay GT
-Output: reports/phase4/final_race/race.csv, race.json, summary.md   numbers only (scores, paired differences, the verdict)
-        reports/phase4/final_race/boot/<name>.json                  per-draw bootstrap values (paired block bootstrap)
+Output: reports/tracking/final_race/race.csv, race.json, summary.md   numbers only (scores, paired differences, the verdict)
+        reports/tracking/final_race/boot/<name>.json                  per-draw bootstrap values (paired block bootstrap)
 
 How the comparison is paired: 36_eval_stays.py --paired-block-s 3 resamples 3-second time blocks of the 30-s window
 (every clicked stay and every unmatched prediction belongs to the block of its middle frame; by its start, the
@@ -40,13 +40,13 @@ NONE = ["--relink-mode", "global", "--relink-gap-s", "0"]
 CANDIDATES = [   # name, label, tracks, stay args, what it adds
     ("P1", "P1: ByteTrack + tight stitching", "y26s_l12_n40_s0__bytetrack_b1s__P1", TIGHT, "reference (decision 83)"),
     ("P1_link", "P1 + learned link model", "y26s_l12_n40_s0__bytetrack_b1s__P1",
-     TIGHT + ["--relink-model", "data/models/link/link_lr_v3/model.json", "--relink-p-min", "0.3"],
+     TIGHT + ["--relink-model", "data/archive/models/link/link_lr_v3/model.json", "--relink-p-min", "0.3"],
      "stitching costs from a logistic regression on 1,079 links labelled from 255 hand-followed train bees + ~300 answers"),
     ("P1_id_s0", "P1 + bee identity (seed 0)", "y26s_l12_n40_s0__bytetrack_b1s__P1",
-     TIGHT + ["--relink-embed", "data/models/identity/emb64_tri_gt_tr123_s0_e12", "--relink-embed-w", "1"],
+     TIGHT + ["--relink-embed", "data/archive/models/identity/emb64_tri_gt_tr123_s0_e12", "--relink-embed-w", "1"],
      "appearance distance from an identity network trained on clean pairs of 255 hand-followed train bees"),
     ("P1_id_s1", "P1 + bee identity (seed 1)", "y26s_l12_n40_s0__bytetrack_b1s__P1",
-     TIGHT + ["--relink-embed", "data/models/identity/emb64_tri_gt_tr123_s1_e12", "--relink-embed-w", "1"],
+     TIGHT + ["--relink-embed", "data/archive/models/identity/emb64_tri_gt_tr123_s1_e12", "--relink-embed-w", "1"],
      "the same network, second seed (seed spread, S.44)"),
     ("P2", "own centroid tracker + stitching", "y26s_l12_n40_s0__centroid_b1s__P2",
      ["--relink-mode", "global", "--relink-gap-s", "1", "--relink-dist", "20", "--relink-overlap-s", "1", "--relink-hive", "0"],
@@ -56,7 +56,7 @@ CANDIDATES = [   # name, label, tracks, stay args, what it adds
     ("cot_match", "CoTracker3 as motion model", "y26s_l12_n40_s0__cotracker_b1s__cot_g10_l10_lo0.6", NONE,
      "CoTracker3 predicts each bee's motion, detections matched every frame"),
 ]
-OUT = ROOT / "reports/phase4/final_race"
+OUT = ROOT / "reports/tracking/final_race"
 (OUT / "boot").mkdir(parents=True, exist_ok=True)
 
 

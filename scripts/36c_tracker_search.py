@@ -7,7 +7,7 @@ Run:  .venv/bin/python scripts/36c_tracker_search.py --stage trackers --work <sc
 Input:  data/detections/y26s_l12_n40_s0/ (detector v1 cache), data/ground_truth/stays_V1_*.csv (val GT, 0-30 s)
 Output: <work>/V1_rec2123_seq063-065/<run>/tracks.csv.gz + stays__*.csv   (derived from frames: work folder, not Git)
         <work>/scores/<id>.json                                         Level-3 score of every combination
-        reports/phase4/level3/search_V1/<stage>.csv                     one row per combination (numbers only, Git)
+        reports/tracking/search_V1/<stage>.csv                     one row per combination (numbers only, Git)
 
 Stages (each reads the previous stage's table to pick its top runs; ranking key = mostly tracked without over-merging,
 i.e. coverage >= 80 % by one predicted stay and temporal IoU >= 0.5, then lingering F1):
@@ -54,7 +54,7 @@ a = ap.parse_args()
 
 PY = str(ROOT / ".venv/bin/python")
 SPAN = "V1_rec2123_seq063-065"
-OUTD = ROOT / "reports/phase4/level3/search_V1"
+OUTD = ROOT / "reports/tracking/search_V1"
 SC = a.work / "scores"
 for d in (OUTD, SC):
     d.mkdir(parents=True, exist_ok=True)

@@ -10,7 +10,7 @@ Use:   from tuersteher import style
        sheet = style.grid(tiles, cols=4)
 
 Source: config/design_system.json, the design system's tokens; design/ holds the rules and HTML components (decisions 94-97). Colours have roles,
-see docs/design_system.md: sage = passing bees, violet = lingering bees, green = our model, baseline grey = baseline,
+see design/using_in_code.md: sage = passing bees, violet = lingering bees, green = our model, baseline grey = baseline,
 good / crit / warn = right / false alarm / missed in error overlays only, paper / ink for ground and text.
 
 Why one module: a value lives in one place, so charts, overlays and slides cannot drift apart, and a design change

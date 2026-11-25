@@ -1,8 +1,8 @@
 """One gate for every use of test data (AGENTS.md "Evaluation protocol"; decisions 48, 69; lecture S.44).
 
 Every script that touches test frames, test sequences or test stay answers calls `require(script, detail)` when it is run
-with --final-test. The gate lets it through only after the freeze: reports/phase4/test_access.log must hold a FREEZE line
-whose manifest sha256 matches reports/phase4/freeze/freeze_manifest.json (written by scripts/36g_final_test.py --freeze).
+with --final-test. The gate lets it through only after the freeze: reports/test/test_access.log must hold a FREEZE line
+whose manifest sha256 matches reports/test/freeze/freeze_manifest.json (written by scripts/36g_final_test.py --freeze).
 It then appends an ACCESS line, so every test access is logged, not only the ones made through 36g.
 Before the freeze --final-test is refused, whatever script is used. Review 23.11.: the flag alone was opt-in protection.
 """
@@ -12,8 +12,8 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LOG = ROOT / "reports/phase4/test_access.log"
-MANIFEST = ROOT / "reports/phase4/freeze/freeze_manifest.json"
+LOG = ROOT / "reports/test/test_access.log"
+MANIFEST = ROOT / "reports/test/freeze/freeze_manifest.json"
 
 
 def sha256(path):
@@ -40,6 +40,6 @@ def require(script, detail=""):
     m = frozen_manifest_sha()
     if m is None:
         sys.exit(f"Stopped: {script} --final-test is allowed only after the freeze "
-                 "(scripts/36g_final_test.py --freeze; reports/phase4/test_access.log has no valid FREEZE line)")
+                 "(scripts/36g_final_test.py --freeze; reports/test/test_access.log has no valid FREEZE line)")
     with LOG.open("a") as fh:
         fh.write(f"ACCESS\t{datetime.now().isoformat(timespec='seconds')}\t{script}\t{detail}\tmanifest {m[:16]}\n")

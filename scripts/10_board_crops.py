@@ -1,7 +1,7 @@
 """Phase 2 step 1: full-resolution landing-board crops, contact sheets and short strip clips.
 
 Run:  python scripts/10_board_crops.py
-Output (reports/phase2/, images git-ignored because they are dataset excerpts):
+Output (reports/dataset/exploration/, images git-ignored because they are dataset excerpts):
   crops/rec<r>_seq<s>.jpg        one full-resolution board crop per sequence (middle frame, f900)
   sheet_<rec>_<phase>.jpg        contact sheets per recording and light phase (crops at 50 %)
   clip_<name>.mp4                three 10-s strip clips at full resolution
@@ -21,7 +21,7 @@ from tuersteher import style
 
 ROOT = Path(__file__).resolve().parents[1]
 VID = ROOT / "data/raw/videos"
-OUT = ROOT / "reports/phase2"
+OUT = ROOT / "reports/dataset/exploration"
 
 # y range (top, bottom) in full-resolution pixels, read off a gridded reference frame (05.11.)
 STRIP = {2123: (700, 1100), 2125: (680, 1120)}

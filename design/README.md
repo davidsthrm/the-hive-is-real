@@ -13,7 +13,7 @@ This folder and `config/design_system.json` are the source of truth. Change the 
 | `design/bundle.css` | component styles for HTML visuals, uses only the CSS tokens |
 | `design/components/<Name>/` | `README.md` (rules) and `preview.html` (open in a browser) per component and slide template |
 | `scripts/04_check_style.py` | fails on hard-coded colours or fonts and on a stale `tokens.css` |
-| `docs/design_system.md` | how code uses all this, in short |
+| `design/using_in_code.md` | how code uses all this, in short |
 
 Change routine: edit the tokens or the files here, run `scripts/05_design_css.py`, then `scripts/04_check_style.py`, then re-run the scripts whose pictures should change. Record the change in `docs/decisions.md`.
 

@@ -3,7 +3,7 @@
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 Version: 1.2 (2026-11-15). Rules 1–14 are unchanged from v1.1 (2026-11-10, archived in [`archive/annotation_policy_v1.1.md`](../archive/annotation_policy_v1.1.md); rules 1–11 date back to v1 of 2026-11-05, [`archive/annotation_policy_v1.md`](../archive/annotation_policy_v1.md)); v1.2 adds rule 15 on other insects (decision 60). Labels: `data/labelling_v1.2/` (built by `scripts/26_label_version.py`).
 Tool: X-AnyLabeling 4.3.1 with SAM 2.1 Small (local). Living version with discussion: Notion page "Data & Annotation Policy".
-Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licence forbids redistribution).
+Example close-ups E1–E11: `reports/dataset/exploration/policy/` (local only, dataset licence forbids redistribution).
 
 ## Classes and flags
 

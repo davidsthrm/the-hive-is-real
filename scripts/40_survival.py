@@ -7,14 +7,14 @@ Run:  .venv/bin/python scripts/40_survival.py                         tau fit on
       .venv/bin/python scripts/40_survival.py --final-test               after the one-time test: the FROZEN tau (manifest) on the
                                                                           whole of 2123 (seq 15-89) and 2125 (seq 0-20), no fit:
                                                                           Kaplan-Meier, median, restricted mean, share (a) per
-                                                                          recording -> reports/phase5/survival/<pipeline>__final/
+                                                                          recording -> reports/survival/<pipeline>__final/
 Input:  data/tracks/rec2123_seq<a>-<b>/<pipeline>/stays__<tag>.csv for every contiguous non-test run of splits/split_v1.json
         (2123 seq 15-29, 35-66, 72-89 = 65 sequences, 32.5 min; scripts/32_track.py + scripts/33_stays.py, commands printed
         if a run is missing); data/ground_truth/stays_V1_rec2123_seq063-065.csv (val hand stays, a check only)
-Output: reports/phase5/survival/<pipeline>__<tag>/  numbers only (safe for Git): summary.json, summary.md, fits.csv,
+Output: reports/survival/<pipeline>__<tag>/  numbers only (safe for Git): summary.json, summary.md, fits.csv,
         sensitivity.csv, share_over_tau.csv, km_<set>.csv, boot_fits.csv; figures *.png drawn from these numbers (no dataset
         pixels; PNGs under reports/ are git-ignored anyway). --visuals (slide style "Die Türsteher", German, transparent,
-        drawn at slide size): reports/phase5/visuals/km_tau.png (survival curve with tau, 16 x 9 cm), km_panel.png (the same
+        drawn at slide size): reports/slides/km_tau.png (survival curve with tau, 16 x 9 cm), km_panel.png (the same
         at panel size 10.72 x 19.05 cm) and tau_why.png (probability that a stay of t s belongs to the lingering process: 50 % exactly at tau)
         Test blocks and rec 2125 are never read: tau is fitted before the freeze and applied unchanged (decision 48).
 
@@ -81,8 +81,8 @@ ap.add_argument("--boot", type=int, default=500, help="cluster-bootstrap resampl
 ap.add_argument("--lrt-boot", type=int, default=199, help="parametric-bootstrap resamples of the 1-vs-2 test (default 199)")
 ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
 ap.add_argument("--no-v1", action="store_true", help="skip the V1 hand-stay check")
-ap.add_argument("--visuals", action="store_true", help="also draw slide visuals into reports/phase5/visuals/")
-ap.add_argument("--out", type=Path, default=ROOT / "reports/phase5/survival", help="output root (default reports/phase5/survival)")
+ap.add_argument("--visuals", action="store_true", help="also draw slide visuals into reports/slides/")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/survival", help="output root (default reports/survival)")
 ap.add_argument("--final-test", action="store_true", help="after the one-time test: apply the FROZEN tau (no fit) to the "
                 "whole of 2123 and 2125: Kaplan-Meier, median, restricted mean, share per recording (testgate)")
 a = ap.parse_args()
@@ -107,7 +107,7 @@ if a.final_test:
     OUT = a.out / f"{a.pipeline}__final"; OUT.mkdir(parents=True, exist_ok=True)
     clip_err = {}                                             # the estimator's measured error on the test clips (numbers only)
     for c_, rec_ in (("T1", 2123), ("T3", 2125)):
-        p_ = ROOT / f"reports/phase4/test/{c_}__primary.json"
+        p_ = ROOT / f"reports/test/{c_}__primary.json"
         if p_.exists():
             r_ = json.loads(p_.read_text())
             clip_err[rec_] = dict(clip=c_, diff=r_["km_known_diff"], ci95=r_["ci95"]["km_known_diff"])
@@ -571,7 +571,7 @@ print("figures:", rel(OUT / "km_logsurvivor.png"), rel(OUT / "share_over_tau.png
 if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size
     from tuersteher import style as st_
     st_.use("slide")
-    VIS = ROOT / "reports/phase5/visuals"; VIS.mkdir(parents=True, exist_ok=True)
+    VIS = ROOT / "reports/slides"; VIS.mkdir(parents=True, exist_ok=True)
     pct_fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v * 100:.0f} %")
     tau_txt = f"\u03c4 = {st_.de(tau_round, 1).replace(',0', '')} s"
     K, lo, hi = km_sum["all"]["curve"]

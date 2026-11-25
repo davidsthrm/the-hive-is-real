@@ -5,12 +5,12 @@ Run:  .venv/bin/python scripts/39_detector_story.py --measure            measure
       .venv/bin/python scripts/39_detector_story.py --visuals            also draw the slide visuals (no titles, no footnotes)
 Input:  data/models/<session>/<run>/weights/best.pt (seed-0 run of every fine-tuned candidate)
         data/images_v2/round<N>/<frame>.png, frame list from data/converted/v1.2_round12_img2/coco/{train,val}.json
-        reports/models/**/eval/**/<run>_val.json  (Level-1 scores from scripts/22_eval_masks.py, for the accuracy axis)
-Output: reports/phase4/speed/speed_t<threads>.json + speed.md      latency p50 / p90 / p99 per model (numbers only, safe for Git)
-        reports/phase4/speed/accuracy_vs_speed.png                F1 vs. CPU time per frame (git-ignored)
-        reports/phase4/comparison/selection_path_val.png          the selection story: baseline -> no labels -> few labels
+        reports/detector/**/eval/**/<run>_val.json  (Level-1 scores from scripts/22_eval_masks.py, for the accuracy axis)
+Output: reports/detector/speed/speed_t<threads>.json + speed.md      latency p50 / p90 / p99 per model (numbers only, safe for Git)
+        reports/detector/speed/accuracy_vs_speed.png                F1 vs. CPU time per frame (git-ignored)
+        reports/detector/comparison/selection_path_val.png          the selection story: baseline -> no labels -> few labels
                                                                    -> other designs -> choice, against the human ceiling
-        reports/phase4/visuals/*.png  (--visuals) candidates for the slides, one bee look (honey = our models), English,
+        reports/slides/*.png  (--visuals) candidates for the slides, one bee look (honey = our models), English,
                                       no title or footnote (the slide carries them): selection_path_hex, duel_labels_vs_sam3,
                                       all_models_tied, cost_per_frame, pipeline
 
@@ -35,17 +35,17 @@ ap.add_argument("--measure", action="store_true", help="measure speed (else only
 ap.add_argument("--threads", type=int, default=4, help="CPU threads for torch (default 4). Note: on the M4 Pro, 1 and 4 threads "
                 "gave the same times (18.11.), so this is no small-device proxy")
 ap.add_argument("--repeats", type=int, default=3, help="passes over the 52 frames (default 3)")
-ap.add_argument("--visuals", action="store_true", help="also draw the slide visuals into reports/phase4/visuals/")
+ap.add_argument("--visuals", action="store_true", help="also draw the slide visuals into reports/slides/")
 a = ap.parse_args()
 
 CANDS = [  # key, label, run folder (seed 0), score stems (both seeds)
-    ("26n", "YOLO26n-seg", "session3/y26n_grey_l12_n40_s0", "y26n_grey_l12_n40"),
-    ("26s", "YOLO26s-seg (v1)", "session2/y26s_l12_n40_s0", "y26s_l12_n40"),
-    ("26m", "YOLO26m-seg", "session3/y26m_grey_l12_n40_s0", "y26m_grey_l12_n40"),
-    ("11s", "YOLO11s-seg", "session3/y11s_grey_l12_n40_s0", "y11s_grey_l12_n40"),
-    ("8s", "YOLOv8s-seg", "session3/y8s_grey_l12_n40_s0", "y8s_grey_l12_n40"),
+    ("26n", "YOLO26n-seg", "archive/models/session3/y26n_grey_l12_n40_s0", "y26n_grey_l12_n40"),
+    ("26s", "YOLO26s-seg (v1)", "models/session2/y26s_l12_n40_s0", "y26s_l12_n40"),
+    ("26m", "YOLO26m-seg", "archive/models/session3/y26m_grey_l12_n40_s0", "y26m_grey_l12_n40"),
+    ("11s", "YOLO11s-seg", "archive/models/session3/y11s_grey_l12_n40_s0", "y11s_grey_l12_n40"),
+    ("8s", "YOLOv8s-seg", "archive/models/session3/y8s_grey_l12_n40_s0", "y8s_grey_l12_n40"),
 ]
-OUT = ROOT / "reports/phase4/speed"
+OUT = ROOT / "reports/detector/speed"
 OUT.mkdir(parents=True, exist_ok=True)
 J = lambda p: json.loads(Path(p).read_text())
 q = lambda xs, p: sorted(xs)[min(len(xs) - 1, max(0, int(round(p / 100 * len(xs) + 0.5)) - 1))]   # pq = min{t: #(<=t) >= q/100 n}
@@ -65,7 +65,7 @@ if a.measure:
     assert all(i is not None for i in imgs), "missing frame"
     args = dict(imgsz=1088, conf=0.05, iou=0.7, max_det=300, nms=None, retina_masks=True, agnostic_nms=False,
                 device="cpu", batch=1, verbose=False, save=False)       # = scripts/31_detect_video.py
-    models = {k: YOLO(str(ROOT / "data/models" / run / "weights/best.pt")) for k, _, run, _ in CANDS}
+    models = {k: YOLO(str(ROOT / "data" / run / "weights/best.pt")) for k, _, run, _ in CANDS}
     for m in models.values():                                            # warm-up
         for im in imgs[:3]:
             m.predict(im, **args)
@@ -91,7 +91,7 @@ if a.measure:
     print(json.dumps(res["models"], indent=1))
 
 # ---------- accuracy from the saved score files
-allfound = {p.stem: p for p in (ROOT / "reports/models").glob("**/eval/**/*_val.json") if not any(x.startswith("archive") for x in p.parts)}
+allfound = {p.stem: p for p in (ROOT / "reports/detector").glob("**/eval/**/*_val.json") if not any(x.startswith("archive") for x in p.parts)}
 SUB = "2123 all"
 
 
@@ -235,8 +235,8 @@ fig.text(0.01, 0.01, "Val 2123, 12 frames, 740 bees, labels v1.2. Fine-tuned = m
          "intervals in all_models_val.png. Green band = within 0.01 of the human re-label (2 val frames). Axis starts at 0.70.",
          fontsize=8, color=MUTED, ha="left", va="bottom")
 fig.subplots_adjust(left=0.06, right=0.99, top=0.80, bottom=0.21)
-fig.savefig(ROOT / "reports/phase4/comparison/selection_path_val.png", dpi=200)
-print("wrote reports/phase4/comparison/selection_path_val.png")
+fig.savefig(ROOT / "reports/detector/comparison/selection_path_val.png", dpi=200)
+print("wrote reports/detector/comparison/selection_path_val.png")
 
 
 # ---------- slide visuals (--visuals): one bee look, no titles, footnotes, background or decoration (the slide carries them);
@@ -245,7 +245,7 @@ if a.visuals:
     import math
     import matplotlib.transforms as mt
     from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, Rectangle, RegularPolygon, Wedge
-    V = ROOT / "reports/phase4/visuals"
+    V = ROOT / "reports/slides"
     V.mkdir(parents=True, exist_ok=True)
     # bee scheme for a projector: yellow fills with a black outline and black text (> 10:1); detector v1 = black + yellow.
     # Series colours checked with the dataviz validator (light, all pairs: PASS; aqua < 3:1, so every mark is labelled).

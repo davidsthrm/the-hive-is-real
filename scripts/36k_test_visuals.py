@@ -1,14 +1,14 @@
 """Phase 4 end: visuals of the one-time test (Level 1 frames, Level 3 stays), drawn from the saved result numbers only.
 
 Run:  .venv/bin/python scripts/36k_test_visuals.py
-Input:  reports/models/yolo26/eval/final_test/y26s_l12_n40_s0_test.json, reports/models/baseline/eval/final_test/
-        baseline_l12_test.json (scripts/22_eval_masks.py via 36g --run), reports/phase4/test/<clip>__<variant>.json
+Input:  reports/detector/yolo26/eval/final_test/y26s_l12_n40_s0_test.json, reports/detector/baseline/eval/final_test/
+        baseline_l12_test.json (scripts/22_eval_masks.py via 36g --run), reports/test/<clip>__<variant>.json
         (scripts/36_eval_stays.py via 36g --run; T1, T3 = test, V1 = val side by side). Refuses before RUN END in
-        reports/phase4/test_access.log. Reads no frame, no label and no test stay answer: only the scores 36g wrote.
-Output: reports/phase4/visuals/test_level1.png   slide style: AP50 per subgroup, detector vs. baseline (body size)
-        reports/phase4/visuals/test_share.png    slide style: share of lingering arrivals, hand-clicked vs. predicted,
+        reports/test/test_access.log. Reads no frame, no label and no test stay answer: only the scores 36g wrote.
+Output: reports/slides/test_level1.png   slide style: AP50 per subgroup, detector vs. baseline (body size)
+        reports/slides/test_share.png    slide style: share of lingering arrivals, hand-clicked vs. predicted,
                                                  and lingering F1, per clip (body size)
-        reports/phase4/test/test_overview.png    report style (English): Level 1 AP50 + F1, Level 3 share error per
+        reports/test/test_overview.png    report style (English): Level 1 AP50 + F1, Level 3 share error per
                                                  variant, F1 and mostly tracked per clip
         (numbers only, no dataset pixels; PNGs under reports/ are git-ignored)
 
@@ -27,21 +27,21 @@ sys.path.insert(0, str(ROOT / "src"))
 from tuersteher import style, testgate  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--out", type=Path, default=ROOT / "reports/phase4/visuals", help="slide visuals folder")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/slides", help="slide visuals folder")
 a = ap.parse_args()
 
 log = testgate.LOG.read_text().splitlines() if testgate.LOG.exists() else []
 if not any(l.startswith("RUN END") for l in log):
-    sys.exit("Stopped: the one-time test has not finished (no RUN END in reports/phase4/test_access.log)")
+    sys.exit("Stopped: the one-time test has not finished (no RUN END in reports/test/test_access.log)")
 
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 C = style.C
-L1 = {"det": json.loads((ROOT / "reports/models/yolo26/eval/final_test/y26s_l12_n40_s0_test.json").read_text()),
-      "base": json.loads((ROOT / "reports/models/baseline/eval/final_test/baseline_l12_test.json").read_text())}
-TEST = ROOT / "reports/phase4/test"
+L1 = {"det": json.loads((ROOT / "reports/detector/yolo26/eval/final_test/y26s_l12_n40_s0_test.json").read_text()),
+      "base": json.loads((ROOT / "reports/detector/baseline/eval/final_test/baseline_l12_test.json").read_text())}
+TEST = ROOT / "reports/test"
 L3 = {p.stem: json.loads(p.read_text()) for p in TEST.glob("*__*.json")}
 GROUPS = [("2123 sunny", "2123 sonnig"), ("2123 even", "2123 gleichmäßig"), ("2125", "2125 (neue Aufnahme)")]
 CLIPS = [("V1", "V1 Validierung 2123"), ("T1", "T1 Test 2123"), ("T3", "T3 Test 2125")]

@@ -1,6 +1,6 @@
 # Results tracker – Die Türsteher
 
-The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; one-time test done (§6, [test_results.md](test_results.md)); whole-recording shares follow.
+The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; one-time test done (§6, [test_results.md](test_results.md)); whole-recording shares in [test_results.md](test_results.md) §4.
 
 How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions (AGENTS.md, evaluation protocol).
 
@@ -21,7 +21,7 @@ How long does each bee stay on the landing board, and which share of bees linger
 
 | V1, τ 12 s, stays ≥ 0.25 s | P1 | source |
 |---|---|---|
-| lingering F1 (unit bootstrap, as at the test) | **0.72** [0.64, 0.79], precision 0.77, recall 0.68 | `reports/phase4/final_race/P1.json`, `reports/phase4/level3/cotracker/` |
+| lingering F1 (unit bootstrap, as at the test) | **0.72** [0.64, 0.79], precision 0.77, recall 0.68 | `reports/tracking/final_race/P1.json`, `reports/archive/tracking/cotracker/` |
 | bees followed through ≥ 80 % of their stay by one track (mostly tracked) | 0.44 | same |
 | share of lingering arrivals, predicted − true (headline share, decision 89) | −0.06 [−0.25, 0.15] | decision 89 |
 
@@ -41,8 +41,8 @@ How long does each bee stay on the landing board, and which share of bees linger
 | flight filter | flying bees should not start a stay | speed rule; 0.25 s minimum stay | speed rule finds 0–1 of 3 landings; the minimum stay removes the flight fragments |
 
 ### 3.2 Final race (decision 92 rule, decision 93 result)
-Slide visuals (design system, German): `reports/phase4/visuals/race_final.png` (every candidate vs. P1, paired intervals) and `journey_numberline.png` (all attempts on one scale with the two ceilings), from `scripts/36j_tracking_visuals.py`. Explanations of every method: [tracking.md §0](../method/tracking.md) (incl. §0.7 CoTracker3, §0.8 flying bees, the final method in one paragraph).
-Every remaining candidate against P1 on the same resampled video (paired block bootstrap). Nothing beats P1; ties go to the simpler pipeline. Table: [tracking.md §1c](../method/tracking.md), `reports/phase4/final_race/summary.md`.
+Slide visuals (design system, German): `reports/slides/race_final.png` (every candidate vs. P1, paired intervals) and `journey_numberline.png` (all attempts on one scale with the two ceilings), from `scripts/36j_tracking_visuals.py`. Explanations of every method: [tracking.md §0](../method/tracking.md) (incl. §0.7 CoTracker3, §0.8 flying bees, the final method in one paragraph).
+Every remaining candidate against P1 on the same resampled video (paired block bootstrap). Nothing beats P1; ties go to the simpler pipeline. Table: [tracking.md §1c](../method/tracking.md), `reports/tracking/final_race/summary.md`.
 
 | candidate | lingering F1 | Δ F1 vs P1 [paired 95 %] | headline share error |
 |---|---|---|---|
@@ -56,13 +56,13 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 ## 4. From stays to the answer: τ and the share (Method / Results)
 | number | value | source |
 |---|---|---|
-| τ, where passing turns into lingering (two-process fit, censored) | **12.0 s** [10.1, 14.2] | `reports/phase5/survival/…/summary.json`, [survival.md](../method/survival.md) |
+| τ, where passing turns into lingering (two-process fit, censored) | **12.0 s** [10.1, 14.2] | `reports/survival/…/summary.json`, [survival.md](../method/survival.md) |
 | share of lingering arrivals, non-test 2123 (P1 run over whole recordings) | **0.42** [0.40, 0.45] | decision 89 |
 
 **Why τ from data:** the threshold is fitted where the short "passing" and the long "lingering" stay populations cross, instead of being set by hand (regression + threshold, S.74–75).
 
 ## 5. Human reference (Results / Discussion)
-- Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/models/human_ceiling/`).
+- Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/detector/human_ceiling/`).
 - Stays: **V1b** (blind re-click of V1 0–10 s), David 26.11. evening: how often two passes of the same person agree on lingering; puts the 0.72 into context (annotator variability, S.218).
 
 ## 6. One-time test (run 25.11.2026, decision 98)

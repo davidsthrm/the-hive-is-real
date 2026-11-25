@@ -11,7 +11,7 @@ Input:  data/detections/<detector>/rec<REC>_seq<IDX>.jsonl.gz from scripts/31_de
         tracker config: an Ultralytics name (bytetrack, botsort, tracktrack, ocsort, deepocsort, fasttrack), a yaml path,
         or `centroid` (own tracker, src/tuersteher/tracking.py: mask centroids matched by distance, two-stage, no boxes)
         or `cotracker` (src/tuersteher/cotrack.py: CoTracker3 point tracking predicts each bee's motion, chunks of 16
-        frames; reads the raw video as well; weights data/models/cotracker3/scaled_offline.pth)
+        frames; reads the raw video as well; weights data/archive/models/cotracker3/scaled_offline.pth)
         config/roi.json (ROI v1: on board = mask centroid inside the polygon, policy rule 2)
 Output: data/tracks/<clip or rec_seqs>/<detector>__<tracker>[__<tag>]/tracks.csv.gz   one row per track and frame:
           frame (clip frame, 0 = first frame of the first sequence), seq, seq_frame, track_id, det (index into that

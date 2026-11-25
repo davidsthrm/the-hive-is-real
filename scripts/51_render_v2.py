@@ -14,7 +14,7 @@ Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_s
                                             --start 140 --end 160 ... --final-test
 Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), <tracks>/<stays csv> (scripts/33_stays.py), the detection
         cache the tracking names (masks), data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
-Output: reports/phase6/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all][_full].mp4, H.264
+Output: reports/share/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all][_full].mp4, H.264
         (avc1; opens in Keynote/PowerPoint; mp4v if avc1 is not available, printed).
         Dataset pixels: git-ignored, stays local, never in Git/Notion (licence CC-BY-NC-4.0).
 
@@ -101,7 +101,7 @@ if not 0 <= f0 < f1:
     sys.exit(f"Stopped: empty frame range {f0}-{f1}")
 stays_path = T / a.stays
 tag = stays_path.stem.replace("stays__", "")
-OUT = ROOT / "reports/phase6/render" / (f"{meta['span']}__{T.name}__{tag}__tau{a.tau:g}_{a.start:g}-{f1 / fps:.0f}s"
+OUT = ROOT / "reports/share/render" / (f"{meta['span']}__{T.name}__{tag}__tau{a.tau:g}_{a.start:g}-{f1 / fps:.0f}s"
                                         + (f"_s{a.scale:g}" if a.scale != 1 else "") + ("_all" if a.labels == "all" else "")
                                         + ("_full" if a.full else "") + (f"_hex{a.hex}" if a.hex else "")
                                         + (f"_at{a.hex_at[0]:g}x{a.hex_at[1]:g}" if a.hex and a.hex_at else "")

@@ -1,8 +1,8 @@
 """Phase 2 step 3: example close-ups for the annotation policy draft.
 
 Run:  python scripts/12_policy_examples.py
-Output: reports/phase2/policy/E<n>_<name>.jpg   one close-up per example (3x, ROI border in yellow)
-        reports/phase2/policy/examples_sheet.jpg all examples on one sheet
+Output: reports/dataset/exploration/policy/E<n>_<name>.jpg   one close-up per example (3x, ROI border in yellow)
+        reports/dataset/exploration/policy/examples_sheet.jpg all examples on one sheet
 Sources are the step-1 crops (frame 900 of each sequence); boxes are in crop coordinates.
 """
 import argparse
@@ -15,8 +15,8 @@ import numpy as np
 from tuersteher import style
 
 ROOT = Path(__file__).resolve().parents[1]
-CROPS = ROOT / "reports/phase2/crops"
-OUT = ROOT / "reports/phase2/policy"
+CROPS = ROOT / "reports/dataset/exploration/crops"
+OUT = ROOT / "reports/dataset/exploration/policy"
 STRIP_Y0 = {2123: 700, 2125: 680}          # crop offset from step 1
 ROI = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
 ZOOM = 3

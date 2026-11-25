@@ -4,9 +4,9 @@ Run:  .venv/bin/python scripts/38_external_data.py --limit 20 --out-name externa
       .venv/bin/python scripts/38_external_data.py                                              all labelled v6 frames
       .venv/bin/python scripts/38_external_data.py --ours-boxes                                 our n40 + val as boxes
       .venv/bin/python scripts/38_external_data.py --pack                                       Kaggle upload zips
-Input:  data/external/Labeled dataset for bee detection and direction estimation on beehive landing boards/detection/
+Input:  data/archive/external/Labeled dataset for bee detection and direction estimation on beehive landing boards/detection/
           _bee_<session>/images/*.jpg + labels/*.txt (YOLO boxes, class 0 = bee; Sledevic & Matuzevicius 2024, CC BY 4.0, v6)
-        data/models/sam2/sam2.1_b.pt (box -> mask tool, chosen by the val box test: median IoU 0.879 with our hand masks)
+        data/archive/models/sam2/sam2.1_b.pt (box -> mask tool, chosen by the val box test: median IoU 0.879 with our hand masks)
         --ours-boxes: data/converted/v1.2_round12_img2/yolo/ (greyed train images, seg labels, train_n40.txt, val)
 Output: data/converted/<out-name>/  (default external_v6)
           images/<session>_<file>.jpg     the v6 frames (unchanged, full 1920 x 1080)
@@ -15,9 +15,9 @@ Output: data/converted/<out-name>/  (default external_v6)
           manifest.json                   source, licence, sessions, counts, SAM settings, mask checks
         The notebook copies images/ plus labels_det/ or labels_seg/ (as labels/) into Ultralytics' layout, so the
         frames are uploaded once.
-        --pack: data/kaggle_upload/<out-name>.zip (frames resized to 1088 px wide = the training size) and
-          v1.2_round12_img2_boxes.zip, both entered in data/kaggle_upload/MANIFEST.json
-        --ours-boxes: data/converted/v1.2_round12_img2_boxes/yolo/  same images as v1, each bee polygon -> its box
+        --pack: data/archive/kaggle_upload/<out-name>.zip (frames resized to 1088 px wide = the training size) and
+          v1.2_round12_img2_boxes.zip, both entered in data/archive/kaggle_upload/MANIFEST.json
+        --ours-boxes: data/archive/converted/v1.2_round12_img2_boxes/yolo/  same images as v1, each bee polygon -> its box
           (data.yaml, data_n40.yaml, train_n40.txt), for the box-variant fine-tune and its val score.
 
 Why this way:
@@ -41,11 +41,11 @@ import _bootstrap  # noqa: F401
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "data/external/Labeled dataset for bee detection and direction estimation on beehive landing boards/detection"
+SRC = ROOT / "data/archive/external/Labeled dataset for bee detection and direction estimation on beehive landing boards/detection"
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--out-name", default="external_v6", help="folder under data/converted/ (default external_v6)")
 ap.add_argument("--limit", type=int, help="only N frames (random, seed 20261117), for a quick check")
-ap.add_argument("--sam", default="data/models/sam2/sam2.1_b.pt", help="SAM weights (default SAM 2.1-b)")
+ap.add_argument("--sam", default="data/archive/models/sam2/sam2.1_b.pt", help="SAM weights (default SAM 2.1-b)")
 ap.add_argument("--device", default="mps", help="mps (default; same masks as cpu on the val test) or cpu")
 ap.add_argument("--min-fill", type=float, default=0.2, help="drop masks covering less than this share of their box (default 0.2)")
 ap.add_argument("--ours-boxes", action="store_true", help="only write v1.2_round12_img2_boxes (our labels as boxes)")
@@ -60,8 +60,8 @@ if a.pack:
     import hashlib
     import zipfile
     import cv2
-    UP = ROOT / "data/kaggle_upload"
-    ext, ours = ROOT / "data/converted" / a.out_name, ROOT / "data/converted/v1.2_round12_img2_boxes"
+    UP = ROOT / "data/archive/kaggle_upload"
+    ext, ours = ROOT / "data/archive/converted" / a.out_name, ROOT / "data/archive/converted/v1.2_round12_img2_boxes"
     zips = {UP / f"{a.out_name}.zip": ext, UP / "v1.2_round12_img2_boxes.zip": ours}
     for z in zips:
         if z.exists():
@@ -105,7 +105,7 @@ if a.pack:
     sys.exit()
 
 if a.ours_boxes:
-    src, dst = ROOT / "data/converted/v1.2_round12_img2/yolo", ROOT / "data/converted/v1.2_round12_img2_boxes/yolo"
+    src, dst = ROOT / "data/converted/v1.2_round12_img2/yolo", ROOT / "data/archive/converted/v1.2_round12_img2_boxes/yolo"
     cdst = dst.parent / "coco"
     if not cdst.exists():          # val labels as boxes for the scorer: every bee mask -> its filled box; crowd regions unchanged
         from pycocotools import mask as M
@@ -148,7 +148,7 @@ if a.ours_boxes:
     print(f"Wrote {rel(dst)}: {n} boxes from the polygons of v1.2_round12_img2")
     sys.exit()
 
-OUT = ROOT / "data/converted" / a.out_name
+OUT = ROOT / "data/archive/converted" / a.out_name
 if OUT.exists():
     sys.exit(f"Stopped: {rel(OUT)} exists and is never overwritten")
 frames = []

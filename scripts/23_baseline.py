@@ -3,7 +3,7 @@
 Run:  python scripts/23_baseline.py                         val frames, tuned variant
       python scripts/23_baseline.py --variant naive         plain grey difference + connected components
       python scripts/23_baseline.py --split train
-      then:  python scripts/22_eval_masks.py --pred data/predictions/baseline_val.json --out reports/models/baseline/eval
+      then:  python scripts/22_eval_masks.py --pred data/predictions/baseline_val.json --out reports/detector/baseline/eval
 Input:  data/converted/<gt>/coco/<split>.json   only the list of labelled frames is read, no labels
         data/raw/videos/rec<REC>_seq<SEQ>.mp4, config/roi.json
 Output: data/predictions/baseline[_naive]_<split>.json   masks + scores (format: src/tuersteher/scoring.py);

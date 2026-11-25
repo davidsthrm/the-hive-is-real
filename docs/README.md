@@ -1,48 +1,44 @@
-# docs – what is where
+# docs – what to read
 
-Source of truth for the project (the vault only holds summaries). Sorted by purpose; filenames never change, so `git log --follow` keeps each file's history.
+**docs/ vs. reports/:** `docs/` is written by hand: what we did, why, and what the numbers mean. `reports/` is written by the scripts: the raw scores, tables and figures, never edited by hand. A number in `docs/` always names the `reports/` file it comes from. Source of truth for the project (the vault only holds summaries). Code and its outputs have their own maps: [scripts/README.md](../scripts/README.md), [reports/README.md](../reports/README.md).
 
-## Living documents (updated at the end of every step)
+## To understand the project, read in this order
+1. [../README.md](../README.md): the question, the pipeline and the result in one page.
+2. [STATUS.md](STATUS.md): where it stands now and what is left.
+3. [results/README.md](results/README.md): every headline number with interval, n, source and a plain explanation, step by step (detector → tracking → τ → share → test). [results/test_results.md](results/test_results.md) holds every number of the one-time test.
+4. The method behind each step. Each file first explains how it works in plain words (§0 in models, tracking and evaluation plan), then lists every attempt and why it was kept or dropped:
+
+| step | file |
+|---|---|
+| what "lingering" means, literature, the rules D1–D6 | [research/research_lingering.md](research/research_lingering.md) |
+| how we score (Levels 1–3, bootstrap, mostly tracked, ground truth) | [method/evaluation_plan.md](method/evaluation_plan.md) |
+| seeing bees: every detector tried | [method/models.md](method/models.md) |
+| following bees: every tracker and stitching attempt, why P1 | [method/tracking.md](method/tracking.md) |
+| from stays to τ and the share: censoring, Kaplan–Meier, two-process fit | [method/survival.md](method/survival.md) |
+
+5. Why something was decided: [decisions.md](decisions.md) (numbered, dated, append-only). What is still open: [open-questions.md](open-questions.md).
+
+## Protocols (frozen; a change is a new version)
 | file | for |
 |---|---|
-| [STATUS.md](STATUS.md) | where the project stands, schedule, next steps |
-| [decisions.md](decisions.md) | every decision, numbered and dated, with the reason |
-| [open-questions.md](open-questions.md) | what is still open (incl. metric priorities and targets) |
+| [method/annotation_policy_v1.2.md](method/annotation_policy_v1.2.md) | how bees are labelled (older versions in `archive/`) |
+| [method/stay_protocol_v1.md](method/stay_protocol_v1.md) | how the stay ground truth is clicked |
+| [method/labelling_howto.md](method/labelling_howto.md) | X-AnyLabeling setup and workflow |
 
-## research/ – background and literature
+## Presentation (01.12.2026, three German slides)
 | file | for |
 |---|---|
-| [research_lingering.md](research/research_lingering.md) | what "lingering" means, literature, operational definition, D1–D6 |
-| [research_training.md](research/research_training.md) | training setup research (Ultralytics version, settings, trackers) |
+| [presentation/presentation_brief.md](presentation/presentation_brief.md) | hand-off to the slide chat: frame, story per slide, number ledger |
+| [presentation/slides_v0.md](presentation/slides_v0.md) | German slide text, one figure per point, speaking plan |
+| [presentation/qa_prep.md](presentation/qa_prep.md) | longer German answers for the Q&A |
+| [../design/README.md](../design/README.md) | design system "Die Türsteher" (rules, components); code how-to: [../design/using_in_code.md](../design/using_in_code.md) |
 
-## method/ – how we measure and label (versioned protocols are frozen)
+## Reference
 | file | for |
 |---|---|
-| [evaluation_plan.md](method/evaluation_plan.md) | §0 terms (bootstrap, COCO matching, mostly tracked, HOTA/IDF1, bee-size scaling); Levels 1–3, metrics, ground truth, human ceiling |
-| [models.md](method/models.md) | §0 how the technologies work (CNN, YOLO-seg architecture, YOLO26/11/v8, YOLOE, SAM 2.1/3, baseline); every detector tried: kind, config, Kaggle sessions and GPU time, results, why |
-| [tracking.md](method/tracking.md) | §0 how tracking works (SORT core, ByteTrack, the six other trackers, stitching, censoring); every tracker and stitching method tried, the diagnosis, the product pipeline P1, limits |
-| [results/README.md](results/README.md) | results tracker: every headline number for the slides with interval, n, source and a plain explanation (why we did it, how it works, what it won); final race; one-time test summary (§6) |
-| [results/test_results.md](results/test_results.md) | one-time test (25.11., decision 98): every Level 1 and Level 3 number with interval, n and source file; the sheet the slides are filled from |
-| [survival.md](method/survival.md) | how the survival analysis works and why: censoring, Kaplan–Meier, two-process fit, τ criterion, LR/bootstrap/BIC, cluster bootstrap, share S(τ), known weak points (24.11.) |
-| [annotation_policy_v1.2.md](method/annotation_policy_v1.2.md) | how bees are labelled (current, frozen; older versions in `archive/`) |
-| [labelling_howto.md](method/labelling_howto.md) | X-AnyLabeling setup and workflow |
-| [stay_protocol_v1.md](method/stay_protocol_v1.md) | how the stay ground truth is clicked (frozen 17.11.) |
+| [reference/lecture_rules.md](reference/lecture_rules.md) | binding rules from Prof. Schutera's slides (loaded by `CLAUDE.md`) |
+| [reference/setup.md](reference/setup.md) | environment, Hugging Face, Kaggle sessions and upload lineage |
+| [research/research_training.md](research/research_training.md) | training setup research (Ultralytics version, settings) |
 
-## presentation/ – slides (German)
-| file | for |
-|---|---|
-| [design.md](presentation/design.md) | design rules for figures and slide visuals: analysis style vs. slide style "Die Türsteher" (`src/tuersteher/style.py`), colours and their meaning, chart rules | (superseded for visuals by the repo design system: [../design/README.md](../design/README.md), decision 97)
-| [design_system.md](design_system.md) | how-to for the design system in code: `tuersteher.style`, chart helpers, `scripts/04_check_style.py`; rules in [design/README.md](../design/README.md) (decisions 94–97) |
-| [presentation_brief.md](presentation_brief.md) | hand-off to the slide chat: frame, story, number ledger with slots (decision 94) |
-| [slides_v0.md](presentation/slides_v0.md) | draft of the three slides: text, one figure per point, speaker timing, Q&A prep (23.11.; numbers filled after the test) |
-| [demo_notes.md](presentation/demo_notes.md) | working notes for the demo and presentation days (git commands to run, 24.11.) |
-| [qa_prep.md](presentation/qa_prep.md) | longer Q&A answers to David's questions (split buffer, split unit, masks vs. boxes, naive share, tracker vs. linking, crowds, test expectation), German |
-
-## reference/ – rules and setup
-| file | for |
-|---|---|
-| [lecture_rules.md](reference/lecture_rules.md) | binding rules from Prof. Schutera's slides (loaded by `CLAUDE.md`) |
-| [setup.md](reference/setup.md) | environment, Hugging Face, Kaggle sessions and upload lineage |
-
-## archive/ – superseded versions (kept for lineage, never edited)
-Annotation policies v1 and v1.1; [STATUS log 16.–22.11.](archive/STATUS_log_2026-11-16_to_22.md) (superseded schedule and day logs); [open questions closed 24.11.](archive/open_questions_closed_2026-11-24.md) (verbatim, with what closed each).
+## archive/ – superseded, kept verbatim for lineage
+Annotation policies v1 and v1.1 · STATUS day logs [16.–22.11.](archive/STATUS_log_2026-11-16_to_22.md) and [23.–25.11.](archive/STATUS_log_2026-11-23_to_25.md) (incl. the reviews, fixes and the run-up to the test) · [open questions closed 24.11.](archive/open_questions_closed_2026-11-24.md) · [figure design rules of 25.11.](archive/design_rules_2026-11-25.md) (superseded by `design/`) · [demo notes 24.11.](archive/demo_notes_2026-11-24.md) (git commands of 24.11., done).

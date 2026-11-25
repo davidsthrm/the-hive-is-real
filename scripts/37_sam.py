@@ -1,15 +1,15 @@
 """Phase 4 side track (decision 64): SAM models on the val frames - box->mask quality, and SAM 3 zero-shot detection.
 
-Run:  .venv/bin/python scripts/37_sam.py --mode boxes --model data/models/sam2/sam2.1_b.pt   box prompts from the hand labels
-      .venv/bin/python scripts/37_sam.py --mode boxes --model data/models/sam3/sam3.pt
-      .venv/bin/python scripts/37_sam.py --mode text --model data/models/sam3/sam3.pt   SAM 3 zero-shot, prompt "bee"
-      then:  .venv/bin/python scripts/22_eval_masks.py --pred data/predictions/sam3_text_bee_val.json \
-                 --compare data/predictions/y26s_l12_n40_s0_val.json --out reports/models/sam3/eval/comparison --log
+Run:  .venv/bin/python scripts/37_sam.py --mode boxes --model data/archive/models/sam2/sam2.1_b.pt   box prompts from the hand labels
+      .venv/bin/python scripts/37_sam.py --mode boxes --model data/archive/models/sam3/sam3.pt
+      .venv/bin/python scripts/37_sam.py --mode text --model data/archive/models/sam3/sam3.pt   SAM 3 zero-shot, prompt "bee"
+      then:  .venv/bin/python scripts/22_eval_masks.py --pred data/archive/predictions/sam3_text_bee_val.json \
+                 --compare data/predictions/y26s_l12_n40_s0_val.json --out reports/detector/sam3/eval/comparison --log
 Input:  data/converted/v1.2_round12_img2/coco/val.json (hand labels; boxes and masks), data/images_v2/round<N>/<file>.png
-        SAM weights: data/models/sam2/sam2.1_b.pt (Ultralytics release asset, downloaded 17.11.), data/models/sam3/sam3.pt (gated facebook/sam3, access granted)
-Output: --mode boxes: reports/phase4/sam/box_to_mask_<model>_val.json + .md   mask IoU of the SAM mask with the hand mask
+        SAM weights: data/archive/models/sam2/sam2.1_b.pt (Ultralytics release asset, downloaded 17.11.), data/archive/models/sam3/sam3.pt (gated facebook/sam3, access granted)
+Output: --mode boxes: reports/detector/sam_box_to_mask/box_to_mask_<model>_val.json + .md   mask IoU of the SAM mask with the hand mask
           for every hand-labelled bee (numbers only), median / p10 / p90 and share with IoU >= 0.5 / 0.75, per light phase
-        --mode text: data/predictions/sam3_text_<prompt>_val.json   predictions in the scorer format (src/tuersteher/scoring.py)
+        --mode text: data/archive/predictions/sam3_text_<prompt>_val.json   predictions in the scorer format (src/tuersteher/scoring.py)
 
 Why this way:
 - Box->mask (external data, decision 64): Sledevic (2023) has boxes only, so a SAM model turns each box into a mask
@@ -32,7 +32,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--mode", choices=["boxes", "text"], required=True)
-ap.add_argument("--model", required=True, help="sam2.1_b.pt, sam2.1_l.pt, or data/models/sam3/sam3.pt")
+ap.add_argument("--model", required=True, help="sam2.1_b.pt, sam2.1_l.pt, or data/archive/models/sam3/sam3.pt")
 ap.add_argument("--prompt", default="bee", help="text prompt for --mode text (default bee)")
 ap.add_argument("--conf", type=float, default=0.05, help="--mode text: lowest score kept (default 0.05)")
 ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/")
@@ -89,7 +89,7 @@ if a.mode == "boxes":
             iou = (gt & m).sum() / max((gt | m).sum(), 1)
             rows.append((im["phase"], float(iou)))
         print(f"{im['file_name']}: {len(anns)} boxes, median IoU {np.median([r_[1] for r_ in rows[-len(anns):]]):.3f}, {secs[-1]:.1f} s")
-    out = ROOT / "reports/phase4/sam"
+    out = ROOT / "reports/detector/sam_box_to_mask"
     out.mkdir(parents=True, exist_ok=True)
     res = {"model": a.model, "gt": a.gt, "frames": len(secs), "bees": len(rows), "device": a.device,
            "seconds_per_frame": {"p50": float(np.median(secs)), "max": float(np.max(secs))}, "groups": {}}

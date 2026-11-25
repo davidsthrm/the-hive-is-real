@@ -1,0 +1,31 @@
+# scripts/ – which script does what
+
+Numbered by phase (0x setup, 1x data, 2x labels + detector, 3x tracking + test, 4x survival, 5x share + demo). Every script explains itself: `.venv/bin/python scripts/<name>.py --help` (run command, inputs, outputs, reasoning) and never runs on `--help`. Outputs go to `reports/` ([map](../reports/README.md)); data, tracks and predictions to `data/` (local only).
+
+## The product chain (what produces the reported numbers)
+| step | script | does |
+|---|---|---|
+| detect | `31_detect_video.py` | detector v1 on every frame of whole sequences → detection cache |
+| track | `32_track.py` | ByteTrack over the cache (P1 settings) → tracks |
+| stays | `33_stays.py` | tracks → stays on the board (ROI, tight stitching, censoring) |
+| score | `22_eval_masks.py` (frames, Level 1), `36_eval_stays.py` (stays, Level 3) | against the hand labels / hand clicks, with bootstrap intervals |
+| τ | `40_survival.py` | Kaplan–Meier, two-process fit, τ; `--final-test`: frozen τ on whole recordings |
+| share | `50_share.py` | share of lingering arrivals per 5-min window |
+| test | `36g_final_test.py` | freeze + the one-time test (ran 25.11.; refuses a second run) |
+| demo | `51_render_v2.py` | the video with each bee's dwell time, passing vs. lingering colours; `--hex` = crop for the slide-2 demo hexagon (`--fill`, `--shape mask|box`) |
+
+Shared code: `src/tuersteher/` (`scoring.py`, `tracking.py`, `survival.py`, `testgate.py`, `style.py`, …). `_bootstrap.py` makes it importable.
+
+## By phase
+| phase | scripts |
+|---|---|
+| 0 setup | `00_check_env` (is the machine ready) · `01_inspect_dataset` (dataset overview) · `02_download_sequences` · `03_extract_frames` (frames + contact sheets) · `04_check_style` (visuals use the design system) · `05_design_css` (design tokens → CSS) |
+| 1 data (Phase 2) | `10_board_crops` · `11_roi_proposals` · `12_policy_examples` (annotation policy close-ups) · `13_crowding` · `14_lingering_windows` · `15_make_split` (split v1) · `16_export_labelling_images` |
+| 2 labels + detector (Phase 3) | `20_convert_labels` (→ COCO / YOLO) · `21_check_labels` · `22_eval_masks` (Level-1 scorer) · `23_baseline` (no-learning baseline) · `24_predict` · `25_figures` · `26_label_version` (v1.2) · `27_train_subsets` (learning curve) |
+| 3 tracking + test (Phase 4) | `30_stay_clicker` (+ `.html`: hand-click the stay ground truth) · `31`–`33` (chain above) · `34_render` (debug renderer v1) · `36_eval_stays` (Level-3 scorer) · `36d_track_diagnosis` · `36i_final_race` (the tracker decision) · `36g_final_test` · `36j_tracking_visuals`, `36k_test_visuals` (slides) |
+| 3 tracking – tried and dropped | `36b_tracker_grid` (first grid) · `36c_tracker_search` (search that found P1) · `36e_bee_identity` · `36f_link_model` · `36h_link_questions` (active-learning app) — outputs in `reports/archive/tracking/` or `reports/tracking/search_V1/` |
+| 3 detector side track | `35_compare_detectors` · `37_sam` · `38_external_data` · `39_detector_story` (speed + selection path) |
+| 4 survival (Phase 5) | `40_survival` |
+| 5 share + demo (Phase 6) | `50_share` · `51_render_v2` · `52_slide_collage` (intro slide) |
+
+Kaggle GPU training runs from `notebooks/` (`train_yolo26seg.ipynb` = detector v1).

@@ -1,0 +1,48 @@
+# reports/ – what the scripts produced
+
+Folders follow the pipeline: **dataset → detector → tracking → survival (τ) → share**, plus the one-time **test**, the **slides** visuals, and an **archive** of what was tried and dropped. Everything here is written by a script and never edited by hand; what the numbers mean is in `docs/` (written by hand). Numbers only in Git; every image, video and track file is local (dataset pixels, licence CC-BY-NC-4.0). The headline numbers with intervals and their explanations are in [docs/results/README.md](../docs/results/README.md); this page only says where the files are.
+
+| folder | what is in it | the file to open first | made by |
+|---|---|---|---|
+| `dataset/overview/` | what the 96 clips look like | `dataset_overview.md` | 01, 03 |
+| `dataset/exploration/` | board crops, policy examples, sample clips (local images) | `crops_index.csv` | 10, 12 |
+| `dataset/split/` | crowding per frame and the frozen frame list of split v1 | `frames_v1.csv` | 13–15 |
+| `dataset/roi/` | landing-board border proposals (final ROI: `config/roi.json`) | `roi_candidates.json` | 11 |
+| `dataset/labels/` | label version v1.2, conversion reports, label checks, pre-labelling round 2 | `labels_v1.2.md` | 16, 20, 21, 24, 26, 27 |
+| `detector/<model>/eval/` | Level-1 scores per model (AP50, F1, board count, 95 % intervals); `yolo26/eval/learning_curve/y26s_l12_n40_s0_val.json` = detector v1 on val; `*/eval/final_test/` = the one-time test | `yolo26/eval/learning_curve/` | 22, 23 |
+| `detector/runs.csv` | every training run (config, split, seed, metrics) | | 22 `--log` |
+| `detector/comparison/` | every detector variant against v1 (all tied or worse) | `comparison_val.md` | 35, 39 |
+| `detector/speed/` | CPU time per frame (p50/p90/p99) | `speed.md` | 39 |
+| `detector/sam_box_to_mask/` | can SAM turn boxes into masks? (side test) | `box_to_mask_sam3_val.md` | 37 |
+| `tracking/final_race/` | **the tracker decision:** every candidate vs. P1, paired (P1 wins, decision 93) | `summary.md` | 36i |
+| `tracking/search_V1/` | how P1 was found: tracker tables, the ladder, the race of cuts | `trackers.csv`, `ladder/` | 36c |
+| `tracking/diagnosis/` | why bees get lost (hidden under other bees) | `diagnosis.md` | 36d |
+| `tracking/journey.json` | every tracking attempt in order (input of the journey visual) | | by hand, 36j |
+| `tracking/render_v1/` | debug renderer videos (local) | | 34 |
+| `survival/<P1 tag>/` | τ fit on the non-test 2123 video: two-process model, τ = 11.9 s [10.1, 14.2] → 12 s, sensitivity | `summary.md` | 40 |
+| `survival/…P1__final/` | frozen τ applied to the whole recordings 2123 and 2125 (no refit) | `summary.md` | 40 `--final-test` |
+| `survival/check_V1/` | Level 3 on the val clip at τ 12 s | | 36 |
+| `share/…__tau12/` | share of lingering arrivals per 5-min window, non-test 2123 | `summary.md` | 50 |
+| `share/…__tau12_final/` | the same on the whole recordings 2123 + 2125 (**final**) | `summary.md` | 50 `--final-test` |
+| `share/render/` | renderer v2 demo clip and still (local) | | 51 |
+| `test/` | **one-time test:** Level 3 per clip and variant (T1 = 2123, T3 = 2125, V1 side by side), `freeze/freeze_manifest.json`, `test_access.log` (FREEZE / RUN / ACCESS lines) | `summary.md` | 36g, 36k |
+| `slides/` | every slide visual (local PNGs, design system) | | 36b, 36j, 36k, 39, 40, 50, 52 |
+| `archive/` | dropped or superseded, kept for lineage (see below) | | |
+
+## archive/
+| folder | what | verdict |
+|---|---|---|
+| `archive/tracking/grid_V1/` | 9 tracker settings × 3 censoring rules (36b) | superseded by the search (`tracking/search_V1/`) |
+| `archive/tracking/cotracker/` | CoTracker3, two variants, 21 settings | tie or worse than P1 |
+| `archive/tracking/flight/` | speed rule for flying bees | no gain; the 0.25 s minimum stay does the job |
+| `archive/tracking/identity/` | learned bee identity in the stitching (36e) | tie with P1 |
+| `archive/tracking/linking/` | learned link model (36f) | tie with P1 |
+| `archive/detector/v1.1/` | scores on the old label version v1.1 | superseded by labels v1.2 |
+| `archive/dataset/labels_v1.1/` | conversion reports of labels v1.1 | superseded by labels v1.2 |
+| `archive/dataset/tooltest/`, `_work/` | labelling-tool test, Phase-2 scratch (local, can't be regenerated) | kept |
+
+## Old paths (before 26.11.2026, decision 100)
+Older decisions and logs may name the phase folders. Old → new:
+`phase0/` → `dataset/overview/` · `phase2/split|roi/` → `dataset/split|roi/` · rest of `phase2/` → `dataset/exploration/` · `phase3/` → `dataset/labels/` · `models/` → `detector/` · `phase4/comparison|speed/` → `detector/…` · `phase4/sam/` → `detector/sam_box_to_mask/` · `phase4/level3/search_V1|diagnosis|journey.json` and `phase4/final_race/` → `tracking/` · `phase4/level3/grid_V1|flight|cotracker`, `phase4/identity|linking/` → `archive/tracking/` · `phase4/render/` → `tracking/render_v1/` · `phase4/test/`, `freeze/`, `test_access.log` → `test/` · `phase5/survival/` → `survival/` · `phase5/level3_V1/` → `survival/check_V1/` · `phase6/share/` → `share/` · `phase6/render/` → `share/render/` · `phase4|5|6/visuals/` → `slides/` · `models/*/eval/archive_v1.1/` → `archive/detector/v1.1/`.
+
+The test ran at commit `2c62c3d` with the old paths; `test/freeze/freeze_manifest.json` and `test/test_access.log` keep them as written then.

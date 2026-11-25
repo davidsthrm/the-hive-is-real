@@ -1,15 +1,15 @@
 """Phase 4 side track: summary of the detector comparison (decision 64) on val - one table, one chart.
 
 Run:  .venv/bin/python scripts/35_compare_detectors.py
-Input:  reports/models/<model>/eval/comparison|external/<run>_val.json  (scripts/22_eval_masks.py --compare <v1 of the same seed>)
-        reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s<seed>_val.json  (detector v1, both seeds)
-        data/models/session3|session4/<run>/run_info.json  (training minutes, epochs; session 4 = external pretraining)
-Output: reports/phase4/comparison/comparison_val.md   table (numbers only, safe for Git)
-        reports/phase4/comparison/comparison_val.png  paired difference to v1 per variant and seed (git-ignored, rebuilt here)
-        reports/phase4/comparison/all_models_val.png        every model, AP50 / F1 / AP50:95 with intervals (dot chart)
-        reports/phase4/comparison/all_models_table_val.png  every model, every Level-1 metric + cost (shaded table)
-        reports/phase4/comparison/scoreboard_f1_val.png     easy read: F1 bars on a full 0-1 axis, colour = kind of model
-        reports/phase4/comparison/labels_vs_ap50_val.png    easy read: hand-labelled frames vs. AP50 (labels vs. zero-shot)
+Input:  reports/detector/<model>/eval/comparison|external/<run>_val.json  (scripts/22_eval_masks.py --compare <v1 of the same seed>)
+        reports/detector/yolo26/eval/learning_curve/y26s_l12_n40_s<seed>_val.json  (detector v1, both seeds)
+        data/archive/models/session3|session4/<run>/run_info.json  (training minutes, epochs; session 4 = external pretraining)
+Output: reports/detector/comparison/comparison_val.md   table (numbers only, safe for Git)
+        reports/detector/comparison/comparison_val.png  paired difference to v1 per variant and seed (git-ignored, rebuilt here)
+        reports/detector/comparison/all_models_val.png        every model, AP50 / F1 / AP50:95 with intervals (dot chart)
+        reports/detector/comparison/all_models_table_val.png  every model, every Level-1 metric + cost (shaded table)
+        reports/detector/comparison/scoreboard_f1_val.png     easy read: F1 bars on a full 0-1 axis, colour = kind of model
+        reports/detector/comparison/labels_vs_ap50_val.png    easy read: hand-labelled frames vs. AP50 (labels vs. zero-shot)
 
 Why this way:
 - Paired differences (same resampled frames for both models) are much tighter than comparing two separate intervals.
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--out", type=Path, default=ROOT / "reports/phase4/comparison", help="output folder")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/detector/comparison", help="output folder")
 a = ap.parse_args()
 
 import matplotlib  # noqa: E402
@@ -42,10 +42,11 @@ VARIANTS = [  # run prefix, label, what it tests
 ]
 SUB = "2123 all"
 J = lambda p: json.loads(p.read_text())
-v1 = {s: J(ROOT / f"reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s{s}_val.json")["groups"][SUB] for s in (0, 1)}
+v1 = {s: J(ROOT / f"reports/detector/yolo26/eval/learning_curve/y26s_l12_n40_s{s}_val.json")["groups"][SUB] for s in (0, 1)}
 v1_info = {s: J(ROOT / f"data/models/session2/y26s_l12_n40_s{s}/run_info.json") for s in (0, 1)}
-found = {p.stem: p for sub in ("comparison", "external") for p in (ROOT / "reports/models").glob(f"*/eval/{sub}/*_val.json")}
-RUNDIR = {p.parent.name: p.parent for p in (ROOT / "data/models").glob("**/run_info.json")}
+found = {p.stem: p for sub in ("comparison", "external") for p in (ROOT / "reports/detector").glob(f"*/eval/{sub}/*_val.json")}
+MODEL_ROOTS = (ROOT / "data/models", ROOT / "data/archive/models")   # detector v1 + the archived comparison sessions
+RUNDIR = {p.parent.name: p.parent for r in MODEL_ROOTS for p in r.glob("**/run_info.json")}
 PRE_MIN = {J(p / "run_info.json")["best_sha256"]: J(p / "run_info.json")["train_minutes"] for p in RUNDIR.values()
            if J(p / "run_info.json").get("stage", "").startswith("stage 1")}
 
@@ -164,7 +165,7 @@ ALL = [  # (group, label, run prefix or file stem without seed, colour)
     ("zero-shot (text prompt 'bee')", "SAM 3, 1008 px (native)", "sam3_text_bee_i1008", "#b8860b"),
 ]
 SINGLE = {"baseline_l12", "yoloe26s_text_bee", "sam3_text_bee", "sam3_text_bee_i1008", "y26s_seg_pre_ext_s0"}   # no seeds
-allfound = {p.stem: p for p in (ROOT / "reports/models").glob("**/eval/**/*_val.json") if not any(x.startswith("archive") for x in p.parts)}
+allfound = {p.stem: p for p in (ROOT / "reports/detector").glob("**/eval/**/*_val.json") if not any(x.startswith("archive") for x in p.parts)}
 human = J(allfound["human_ceiling_selfcheck_l12_val"])["groups"][SUB]
 series = []
 for grp, label, pre, col in ALL:
@@ -260,7 +261,7 @@ for label, stems, nf, par, spf in TAB:
         for k in ("AP50", "AP50:95", "iou_median"):
             r[k] = None if k != "iou_median" else r[k]       # hand labels have no scores -> no AP
     if isinstance(par, str):
-        d = RUNDIR.get(par) or next((q for q in (ROOT / "data/models").glob(f"**/{par}") if (q / "weights/best.pt").exists()), None)
+        d = RUNDIR.get(par) or next((q for r in MODEL_ROOTS for q in r.glob(f"**/{par}") if (q / "weights/best.pt").exists()), None)
         r["params"] = params_m(d / "weights/best.pt") if d else None
         infos = [json.loads((RUNDIR[s.replace("_val", "")] / "run_info.json").read_text()) for s in stems if s.replace("_val", "") in RUNDIR]
         r["train_min"] = float(_np.mean([train_min(i) for i in infos])) if infos else None

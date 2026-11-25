@@ -5,7 +5,7 @@
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 Version: 1.1 (2026-11-10). Labelling rules 1–11 are unchanged from v1 (2026-11-05, archived in [`annotation_policy_v1.md`](annotation_policy_v1.md)); v1.1 adds how the converter turns the labels into training and scoring data (decisions 31, 40, 41).
 Tool: X-AnyLabeling 4.3.1 with SAM 2.1 Small (local). Living version with discussion: Notion page "Data & Annotation Policy".
-Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licence forbids redistribution).
+Example close-ups E1–E11: `reports/dataset/exploration/policy/` (local only, dataset licence forbids redistribution).
 
 ## Classes and flags
 

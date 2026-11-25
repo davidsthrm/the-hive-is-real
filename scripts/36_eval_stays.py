@@ -64,7 +64,7 @@ ap.add_argument("--paired-block-s", type=float, default=0.0, help="paired compar
                 "length (s) instead of units; with the same seed every run draws the identical blocks, so per-draw differences "
                 "between two runs are paired (0 = off, the default unit bootstrap)")
 ap.add_argument("--save-boot", type=Path, help="write the per-draw bootstrap values (F1, P, R, km_share_diff, ...) to this JSON")
-ap.add_argument("--out", type=Path, help="write <name>.json/.md here (e.g. reports/phase4/level3)")
+ap.add_argument("--out", type=Path, help="write <name>.json/.md here (e.g. reports/tracking)")
 ap.add_argument("--name", help="report name (default: clip + pred file name)")
 ap.add_argument("--eval-until-s", type=float, help="score only the first N s of the clip window (overrides the registry; the "
                 "T1 fallback of decision 81: fixed in the freeze manifest by clicking effort, before any test scoring)")

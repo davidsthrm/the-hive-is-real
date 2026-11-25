@@ -34,7 +34,7 @@ ap.add_argument("--dets", type=Path, default=ROOT / "data/detections/y26s_l12_n4
 ap.add_argument("--radius", type=float, default=15, help="px: a detection or track is 'on the bee' within this distance (default 15)")
 ap.add_argument("--click-lag", type=int, default=15, help="frames: playback waypoints are shifted back by this (default 15)")
 ap.add_argument("--lag-only", action="store_true", help="only estimate the hand-click lag")
-ap.add_argument("--out", type=Path, help="write diagnosis.json/.md here (e.g. reports/phase4/level3/diagnosis)")
+ap.add_argument("--out", type=Path, help="write diagnosis.json/.md here (e.g. reports/tracking/diagnosis)")
 a = ap.parse_args()
 
 

@@ -12,7 +12,7 @@ Input:  <--labels>/round<N>/<file>.json (source of truth, only read; default dat
         images: <--images>/round<N>/<file>.png (default data/labelling, next to the labels; data/images_v2 = re-export)
 Output: data/converted/<name>/coco/{train,val,test}.json   masks as compressed RLE, flags kept
         data/converted/<name>/yolo/{images,labels}/{train,val}/ + data.yaml   (= the Kaggle upload, no test)
-        reports/phase3/convert_report_<name>.md               numbers only, safe for Git
+        reports/dataset/labels/convert_report_<name>.md               numbers only, safe for Git
         <name> defaults to <policy>_round<rounds>, e.g. v1.2_round12. An existing output folder is never overwritten.
 
 Why this way (annotation policy v1.1 rules 12-14, unchanged in v1.2; decisions 40-41):
@@ -66,7 +66,7 @@ images_rel = str(IMAGES.resolve().relative_to(ROOT.resolve()))
 rounds = a.rounds or sorted(int(p.name[5:]) for p in LABELLING.glob("round*") if p.is_dir() and any(p.glob("*.json")))
 name = a.name or f"{POL}_round{''.join(map(str, rounds))}" + ("" if a.kernel == 5 and a.crowd == "grey" else f"_k{a.kernel}_{a.crowd}")
 OUT = ROOT / "data/converted" / name
-REPORT = ROOT / "reports/phase3" / f"convert_report_{name}.md"
+REPORT = ROOT / "reports/dataset/labels" / f"convert_report_{name}.md"
 if not a.dry_run and OUT.exists():
     sys.exit(f"Stopped: {OUT.relative_to(ROOT)} exists and is never overwritten. Use --name for a new folder.")
 

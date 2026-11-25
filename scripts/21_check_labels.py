@@ -3,9 +3,9 @@
 Run:  python scripts/21_check_labels.py --rounds 2 --name label_check_round2      current labels (data/labelling_v1.2)
       python scripts/21_check_labels.py --labels data/archive/labelling_v1.1 --rounds 1   (the round-1 check of 10.11., report label_check.md)
 Input:  <--labels>/round<N>/*.json + .png (only read; default data/labelling_v1.2), splits/split_v1.json
-Output: reports/phase3/<name>/review_overlaps_<k>.png   one tile per flagged pair (local only, git-ignored)
-        reports/phase3/<name>/review_small.png          bees shorter than 1/3 of a bee (policy rule 3)
-        reports/phase3/<name>.md                        numbers and the list to work through (safe for Git); never
+Output: reports/dataset/labels/<name>/review_overlaps_<k>.png   one tile per flagged pair (local only, git-ignored)
+        reports/dataset/labels/<name>/review_small.png          bees shorter than 1/3 of a bee (policy rule 3)
+        reports/dataset/labels/<name>.md                        numbers and the list to work through (safe for Git); never
                                                         overwritten, because David writes his verdicts into it
 
 What is flagged and why:
@@ -36,10 +36,10 @@ TILE, PER_SHEET = 320, 12
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--rounds", nargs="+", type=int, help="rounds to check (default: every round folder with label files)")
 ap.add_argument("--labels", type=Path, default=ROOT / "data/labelling_v1.2", help="root of round<N>/ label folders (default data/labelling_v1.2)")
-ap.add_argument("--name", default="label_check", help="report name under reports/phase3/ (default label_check)")
+ap.add_argument("--name", default="label_check", help="report name under reports/dataset/labels/ (default label_check)")
 a = ap.parse_args()
 LABELLING = a.labels if a.labels.is_absolute() else ROOT / a.labels
-OUT, REPORT = ROOT / "reports/phase3" / a.name, ROOT / "reports/phase3" / f"{a.name}.md"
+OUT, REPORT = ROOT / "reports/dataset/labels" / a.name, ROOT / "reports/dataset/labels" / f"{a.name}.md"
 if REPORT.exists():
     sys.exit(f"Stopped: {REPORT.relative_to(ROOT)} exists (it may hold David's verdicts) and is never overwritten. Use --name.")
 

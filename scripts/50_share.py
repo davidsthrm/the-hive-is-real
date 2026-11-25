@@ -8,9 +8,9 @@ Input:  stays of the P1 pipeline (scripts/32_track.py + scripts/33_stays.py --be
         comes from 33_stays.py --print-tag): before the freeze the contiguous non-test 2123 runs (seq 15-29, 35-66, 72-89);
         with --final-test the full runs data/tracks/rec2123_seq015-089/ and data/tracks/rec2125_seq000-020/ (commands
         printed if missing); data/raw/metadata.csv (start time of every sequence in its recording)
-Output: reports/phase6/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
+Output: reports/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
         (numbers only; the PNG is drawn from them, no dataset pixels); --visuals (slide style, src/tuersteher/style.py):
-        reports/phase6/visuals/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm)
+        reports/slides/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm)
 
 What is computed (docs/research/research_lingering.md section 4 rule 8 = D6, decisions 15, 48, 83):
 - Windows of 5 min on the recording clock (start_time_s from the dataset metadata, windows [0, 300), [300, 600), ...);
@@ -64,7 +64,7 @@ ap.add_argument("--window-s", type=float, default=300, help="window length in s,
 ap.add_argument("--boot", type=int, default=1000, help="cluster-bootstrap resamples (default 1000)")
 ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
 ap.add_argument("--final-test", action="store_true", help="after the one-time test: whole 2123 + 2125 (decision 48)")
-ap.add_argument("--visuals", action="store_true", help="also a slide visual (bee look, transparent) in reports/phase6/visuals/")
+ap.add_argument("--visuals", action="store_true", help="also a slide visual (bee look, transparent) in reports/slides/")
 a = ap.parse_args()
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
@@ -195,7 +195,7 @@ for (rec, w), ss in sorted(covered.items()):
         r[f"share_{est}_lo"], r[f"share_{est}_hi"] = boot(sub, est, rng)
     final.append(r)
 
-OUT = ROOT / "reports/phase6/share" / f"{a.pipeline}__tau{a.tau:g}{'_final' if a.final_test else ''}"
+OUT = ROOT / "reports/share" / f"{a.pipeline}__tau{a.tau:g}{'_final' if a.final_test else ''}"
 OUT.mkdir(parents=True, exist_ok=True)
 with open(OUT / "windows.csv", "w", newline="") as fh:
     w_ = csv.DictWriter(fh, fieldnames=list(final[0])); w_.writeheader()
@@ -210,7 +210,7 @@ for rec in sorted({x["rec"] for x in rows}):
 fmt = lambda v, lo, hi: f"{v:.2f} [{lo:.2f}, {hi:.2f}]" if np.isfinite(lo) else f"{v:.2f}"
 err_txt = "The estimator's own error of (a) on the hand-clicked val clip V1: -0.06 [-0.26, 0.15]."
 if a.final_test:                                    # after the test: the error measured once per recording (decision 98)
-    E_ = {c: json.loads((ROOT / f"reports/phase4/test/{c}__primary.json").read_text()) for c in ("T1", "T3")}
+    E_ = {c: json.loads((ROOT / f"reports/test/{c}__primary.json").read_text()) for c in ("T1", "T3")}
     err_txt = ("The estimator's own error of (a), measured once on a hand-clicked 60-s test clip (decision 98): "
                + "; ".join(f"{rec_} ({c}) {E_[c]['km_known_diff']:+.2f} [{E_[c]['ci95']['km_known_diff'][0]:+.2f}, "
                            f"{E_[c]['ci95']['km_known_diff'][1]:+.2f}]" for c, rec_ in (("T1", 2123), ("T3", 2125)))
@@ -281,7 +281,7 @@ print("wrote", rel(OUT))
 
 if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size
     st_.use("slide")
-    VIS = ROOT / "reports/phase6/visuals"; VIS.mkdir(parents=True, exist_ok=True)
+    VIS = ROOT / "reports/slides"; VIS.mkdir(parents=True, exist_ok=True)
     sfx = "_final" if a.final_test else ""
     pct_fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v * 100:.0f} %")
     tau_txt = f"\u03c4 = {st_.de(a.tau, 1).replace(',0', '')} s"

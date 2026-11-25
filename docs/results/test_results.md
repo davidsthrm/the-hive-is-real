@@ -1,11 +1,11 @@
 # One-time test – results sheet (25.11.2026)
 
-Every number of the one-time test with its 95 % interval, n and source file: the sheet the slides are filled from. The test ran once (`scripts/36g_final_test.py --run`, RUN START 20:49:30, RUN END 21:15:13 on 25.11.2026, `reports/phase4/test_access.log`), on the settings frozen at commit `2c62c3d` (`reports/phase4/freeze/freeze_manifest.json`, freeze commit `1c6d6a9`): detector v1 `y26s_l12_n40_s0`, tracker P1 (decision 93), τ = 12 s (decision 88), predicted stays > 0.25 s, T1 scored over 60 s, scorer gate 40 px, tIoU 0.1, click lag 15, bee scale, lost = censored (decision 83). Nothing was tuned after the freeze. Overview: [README.md](README.md) (results tracker); visuals: `scripts/36k_test_visuals.py`.
+Every number of the one-time test with its 95 % interval, n and source file: the sheet the slides are filled from. The test ran once (`scripts/36g_final_test.py --run`, RUN START 20:49:30, RUN END 21:15:13 on 25.11.2026, `reports/test/test_access.log`), on the settings frozen at commit `2c62c3d` (`reports/test/freeze/freeze_manifest.json`, freeze commit `1c6d6a9`): detector v1 `y26s_l12_n40_s0`, tracker P1 (decision 93), τ = 12 s (decision 88), predicted stays > 0.25 s, T1 scored over 60 s, scorer gate 40 px, tIoU 0.1, click lag 15, bee scale, lost = censored (decision 83). Nothing was tuned after the freeze. Overview: [README.md](README.md) (results tracker); visuals: `scripts/36k_test_visuals.py`.
 
 How to read: value [95 % interval] (n). Positive class for precision/recall/F1 at Level 3 = **lingering** (stay longer than τ). T1 = 2123 seq 070–071 (test block, 60 s), T3 = 2125 seq 007–008 (unseen setup, 60 s), V1 = 2123 seq 063–065 (val, 30 s; scored side by side with the same frozen settings). Generalisation = the gap between 2123 and 2125: **one unseen setup only, never a claim of general robustness.**
 
 ## 1. Level 1 – finding bees on the 40 test frames
-Labels v1.2 by hand; operating confidence from val (detector 0.559, baseline 0.179; [what that is](../method/models.md)); intervals: bootstrap over frames inside each light phase, 2,000 resamples; sequence resampling as a sensitivity. Source: `reports/models/yolo26/eval/final_test/y26s_l12_n40_s0_test.{md,json}`, `reports/models/baseline/eval/final_test/baseline_l12_test.{md,json}`.
+Labels v1.2 by hand; operating confidence from val (detector 0.559, baseline 0.179; [what that is](../method/models.md)); intervals: bootstrap over frames inside each light phase, 2,000 resamples; sequence resampling as a sensitivity. Source: `reports/detector/yolo26/eval/final_test/y26s_l12_n40_s0_test.{md,json}`, `reports/detector/baseline/eval/final_test/baseline_l12_test.{md,json}`.
 
 | subgroup | frames (seq) | bees | detector AP50 | detector F1 (P / R) | baseline AP50 | baseline F1 |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ Labels v1.2 by hand; operating confidence from val (detector 0.559, baseline 0.1
 - Ignore regions (crowd, unsure): 533 detector and 343 baseline detections there count neither way.
 
 ## 2. Level 3 – stays and the share of lingering bees on the hand-clicked clips
-Source: `reports/phase4/test/summary.md` and `reports/phase4/test/<clip>__<variant>.json` (`scripts/36_eval_stays.py`). Intervals: cluster bootstrap over stays, 2,000 resamples, one clip each: **optimistic** (neighbouring bees share crowds; the block bootstrap of the race gave wider intervals on V1). n true / predicted = arrivals (stays with an observed start, > 0.25 s) that enter the share.
+Source: `reports/test/summary.md` and `reports/test/<clip>__<variant>.json` (`scripts/36_eval_stays.py`). Intervals: cluster bootstrap over stays, 2,000 resamples, one clip each: **optimistic** (neighbouring bees share crowds; the block bootstrap of the race gave wider intervals on V1). n true / predicted = arrivals (stays with an observed start, > 0.25 s) that enter the share.
 
 ### 2.1 Headline: share of lingering arrivals (Kaplan–Meier S(τ), lost = censored; decision 89)
 | clip | hand-clicked | predicted | **error predicted − true** | n true / pred |
@@ -73,7 +73,7 @@ Source: `reports/phase4/test/summary.md` and `reports/phase4/test/<clip>__<varia
 5. Limits: one 60-s test clip per recording; cluster-bootstrap intervals over stays are optimistic; one unseen setup.
 
 ## 4. Whole recordings: share per 5-min window and per recording (steps 7–8, 25.11.2026)
-Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test blocks) and 2125 (seq 0–20, 10.3 min without the 10-s camera set-up): `32_track.py` / `33_stays.py --final-test`, then `scripts/50_share.py --final-test --visuals` (per window, D6) and `scripts/40_survival.py --final-test` (per recording; τ and t0 from the manifest, **no refit**, decision 48). Share (a) = Kaplan–Meier S(τ = 12 s) on arrivals (observed start) longer than 0.25 s, lost = censored. n lingering = arrivals seen on the board longer than τ (a stay censored before τ enters the share through Kaplan–Meier, not this count). Intervals: cluster bootstrap over sequences (B 1,000 for windows, 500 per recording); **they cover sampling only, not the estimator error of §2.1.** Sources: `reports/phase6/share/y26s_l12_n40_s0__bytetrack_b1s__P1__tau12_final/{summary.md,windows.csv,summary.json}`, `reports/phase5/survival/y26s_l12_n40_s0__bytetrack_b1s__P1__final/{summary.md,summary.json,km_2123.csv,km_2125.csv}`.
+Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test blocks) and 2125 (seq 0–20, 10.3 min without the 10-s camera set-up): `32_track.py` / `33_stays.py --final-test`, then `scripts/50_share.py --final-test --visuals` (per window, D6) and `scripts/40_survival.py --final-test` (per recording; τ and t0 from the manifest, **no refit**, decision 48). Share (a) = Kaplan–Meier S(τ = 12 s) on arrivals (observed start) longer than 0.25 s, lost = censored. n lingering = arrivals seen on the board longer than τ (a stay censored before τ enters the share through Kaplan–Meier, not this count). Intervals: cluster bootstrap over sequences (B 1,000 for windows, 500 per recording); **they cover sampling only, not the estimator error of §2.1.** Sources: `reports/share/y26s_l12_n40_s0__bytetrack_b1s__P1__tau12_final/{summary.md,windows.csv,summary.json}`, `reports/survival/y26s_l12_n40_s0__bytetrack_b1s__P1__final/{summary.md,summary.json,km_2123.csv,km_2125.csv}`.
 
 ### 4.1 Per recording
 | recording | minutes | stays | arrivals > 0.25 s (observed ends) | n lingering | **share (a)** | (a0) all arrivals | (a) lost = ended | median dwell (s) | restricted mean to 30 s (s) | estimator error on the test clip |
@@ -104,12 +104,12 @@ Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test bloc
 - **What a window number can and cannot say:** its interval is sampling only; the estimator's error measured on a 60-s clip of the same recording (§2.1) is of the order of ±0.25 and was never measured on a 5-min window. Changes between windows of one recording are read as "no clear change", not as a trend.
 
 ### 4.3 Visuals (local PNG, drawn from the numbers above)
-Slide style: `reports/phase6/visuals/share_windows_final.png` (share per window, both recordings, whole-recording share with interval and n), `reports/phase6/visuals/km_panel_final.png` (results panel: Kaplan–Meier per recording with τ and censoring ticks). Report style: `reports/phase6/share/…_final/share_over_time.png` (share (a) and (a0) per window, traffic), `reports/phase5/survival/…__final/km_final.png` (Kaplan–Meier with 95 % band per recording).
+Slide style: `reports/slides/share_windows_final.png` (share per window, both recordings, whole-recording share with interval and n), `reports/slides/km_panel_final.png` (results panel: Kaplan–Meier per recording with τ and censoring ticks). Report style: `reports/share/…_final/share_over_time.png` (share (a) and (a0) per window, traffic), `reports/survival/…__final/km_final.png` (Kaplan–Meier with 95 % band per recording).
 
 ## 5. Files
 | what | file |
 |---|---|
-| freeze manifest, access log | `reports/phase4/freeze/freeze_manifest.json`, `reports/phase4/test_access.log` |
-| Level 1 | `reports/models/yolo26/eval/final_test/`, `reports/models/baseline/eval/final_test/` |
-| Level 3 | `reports/phase4/test/summary.md`, `reports/phase4/test/<clip>__<variant>.json` |
-| visuals (local PNG) | `reports/phase4/visuals/test_level1.png`, `test_share.png` (slide style); `reports/phase4/test/test_overview.png` (report style) |
+| freeze manifest, access log | `reports/test/freeze/freeze_manifest.json`, `reports/test/test_access.log` |
+| Level 1 | `reports/detector/yolo26/eval/final_test/`, `reports/detector/baseline/eval/final_test/` |
+| Level 3 | `reports/test/summary.md`, `reports/test/<clip>__<variant>.json` |
+| visuals (local PNG) | `reports/slides/test_level1.png`, `test_share.png` (slide style); `reports/test/test_overview.png` (report style) |

@@ -1,7 +1,7 @@
 """Phase 2 step 5: crowding per frame, as a basis for a stratified frame sample.
 
 Run:  python scripts/13_crowding.py [--recs 2123 2125] [--seqs FROM TO]
-Output: reports/phase2/split/crowding.csv  (one row per sequence and candidate frame)
+Output: reports/dataset/split/crowding.csv  (one row per sequence and candidate frame)
 
 Crowding proxy = share of ROI pixels that differ clearly from the sequence's bee-free background
 (median of 15 frames of the same sequence, so moving shadows and light are absorbed).
@@ -14,7 +14,7 @@ import cv2, numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 VID = ROOT / "data/raw/videos"
-OUT = ROOT / "reports/phase2/split"
+OUT = ROOT / "reports/dataset/split"
 ROI = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
 CAND = [300, 900, 1500]   # candidate frames: 5 s, 15 s, 25 s into each sequence (10 s apart)
 THR = 25                  # grey-level difference counted as "not background"

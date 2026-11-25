@@ -1,9 +1,9 @@
 """Phase 4 slide visuals for tracking, in the design system "Die Türsteher" (design/README.md, decisions 94-97).
 
 Run:  .venv/bin/python scripts/36j_tracking_visuals.py
-Input:  reports/phase4/final_race/*.json + boot/*.json (scripts/36i_final_race.py), reports/phase4/level3/journey.json
-Output: reports/phase4/visuals/race_final.png        final race: every candidate against P1 (paired), body size
-        reports/phase4/visuals/journey_numberline.png  all tracking attempts on one number line, body size
+Input:  reports/tracking/final_race/*.json + boot/*.json (scripts/36i_final_race.py), reports/tracking/journey.json
+Output: reports/slides/race_final.png        final race: every candidate against P1 (paired), body size
+        reports/slides/journey_numberline.png  all tracking attempts on one number line, body size
         (numbers only, no dataset pixels; PNGs under reports/ are git-ignored)
 
 Why these two: the Results slide needs one picture that says "nothing beats P1, and by how little" with honest intervals
@@ -23,13 +23,13 @@ sys.path.insert(0, str(ROOT / "src"))
 from tuersteher import style  # noqa: E402
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--out", type=Path, default=ROOT / "reports/phase4/visuals")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/slides")
 a = ap.parse_args()
 
 import matplotlib.pyplot as plt  # noqa: E402
 
 style.use("slide")
-RACE = ROOT / "reports/phase4/final_race"
+RACE = ROOT / "reports/tracking/final_race"
 C = style.C
 
 
@@ -91,7 +91,7 @@ save(fig, "race_final.png")
 plt.close(fig)
 
 # ---------------------------------------------------------------- (2) the journey as one dot chart
-J = json.loads((ROOT / "reports/phase4/level3/journey.json").read_text())
+J = json.loads((ROOT / "reports/tracking/journey.json").read_text())
 M = J["milestones"]; ce = J["ceilings"]
 val = {m["step"]: m["value"] for m in M}
 other = [m["value"] for m in M if m["kind"] in ("dead", "side")]
