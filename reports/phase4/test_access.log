@@ -1,1 +1,24 @@
 FREEZE	2026-11-25T20:48:16	commit 2c62c3d0cbedd94a5622397939c456be5543f443	manifest sha256 7dac480c90d61f9e6a33c6b1f266abdbbebe23b767c02a59697a22b91c67d8de	tau 12	T1 scored 60 s	min stay 0.25 s
+RUN START	2026-11-25T20:49:30	commit 1c6d6a9611244526af78b45836ca8bee23b2b183	manifest sha256 7dac480c90d61f9e6a33c6b1f266abdbbebe23b767c02a59697a22b91c67d8de	gt T1 b094cf3bff8219cc/fe14f091ed2cedeb T3 427a40dcd5411fd4/e4eef80380ccab5f
+ACCESS	2026-11-25T20:49:31	24_predict.py	run data/models/session2/y26s_l12_n40_s0	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T20:49:39	23_baseline.py	variant tuned rec 2123	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T20:50:13	23_baseline.py	variant tuned rec 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T20:51:14	22_eval_masks.py	y26s_l12_n40_s0 rec all	manifest 7dac480c90d61f9e
+2026-11-25T20:51:14	y26s_l12_n40_s0	conf 0.5592458844184875	pred sha256 551a4c2f611494acea07483e2f52f49ab7c378eae717d6bd3f3f129d2628833d	labels sha256 c8ff0ffba41c6d93d9956dfda5991b7559037ee66df3fc3cedb3268d80dbccde
+ACCESS	2026-11-25T20:51:28	22_eval_masks.py	baseline_l12 rec all	manifest 7dac480c90d61f9e
+2026-11-25T20:51:28	baseline_l12	conf 0.1787405785807798	pred sha256 15cff92d37de83eb1dbda3e40e1aeb2feb44f6ade94a18432dac063b9333c49c	labels sha256 c8ff0ffba41c6d93d9956dfda5991b7559037ee66df3fc3cedb3268d80dbccde
+ACCESS	2026-11-25T20:51:36	31_detect_video.py	rec 2123 seq [70, 71]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:04:34	32_track.py	rec 2123 seq [70, 71]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:04:48	36_eval_stays.py	clip T1 pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:04:57	36_eval_stays.py	clip T1 pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:05:05	36_eval_stays.py	clip T1 pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:05:14	31_detect_video.py	rec 2125 seq [7, 8]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:14:18	32_track.py	rec 2125 seq [7, 8]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:14:28	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:14:31	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:14:34	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T21:14:36	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0.csv tau 12	manifest 7dac480c90d61f9e
+RUN END	2026-11-25T21:15:13	reports/models/yolo26/eval/final_test/y26s_l12_n40_s0_test.json 0e3f8a988e25ed99	reports/models/baseline/eval/final_test/baseline_l12_test.json 550405802e97e853	reports/phase4/test/T1__primary.json a76f7f83dc99f9f1	reports/phase4/test/T1__no_click_lag.json fc2f46491848a05f	reports/phase4/test/T1__lost_ended.json 3e52f8c58e3a1248	reports/phase4/test/T3__primary.json 50eec865ec83bf4b	reports/phase4/test/T3__no_click_lag.json 2eef2e6c135b05f4	reports/phase4/test/T3__lost_ended.json 2e954bc3d63bcf8a	reports/phase4/test/T3__no_bee_scale.json f49bddb14daf63f8	reports/phase4/test/V1__primary.json 6d750ab09732374a	reports/phase4/test/V1__no_click_lag.json 8ab74bd679232c36	reports/phase4/test/V1__lost_ended.json 7168ddf72b27bc8d
+ACCESS	2026-11-25T21:15:13	31_detect_video.py	rec 2123 seq [30, 31, 32, 33, 34, 67, 68, 69, 70, 71]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T22:03:04	31_detect_video.py	rec 2125 seq [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:02:17	32_track.py	rec 2123 seq [30, 31, 32, 33, 34, 67, 68, 69, 70, 71]	manifest 7dac480c90d61f9e

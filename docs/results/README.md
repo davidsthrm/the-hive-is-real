@@ -1,6 +1,6 @@
 # Results tracker – Die Türsteher
 
-The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; the one-time test (T1 2123, T3 2125) runs after the freeze and is filled in §6.
+The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; one-time test done (§6, [test_results.md](test_results.md)); whole-recording shares follow.
 
 How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions (AGENTS.md, evaluation protocol).
 
@@ -65,8 +65,18 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 - Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/models/human_ceiling/`).
 - Stays: **V1b** (blind re-click of V1 0–10 s), David 26.11. evening: how often two passes of the same person agree on lingering; puts the 0.72 into context (annotator variability, S.218).
 
-## 6. One-time test (filled after the run)
-T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generalisation = the gap between T1 and T3, one unseen setup only. Results: `reports/phase4/test/summary.md`.
+## 6. One-time test (run 25.11.2026, decision 98)
+T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generalisation = the gap between 2123 and 2125, one unseen setup only. Every number with interval, n and source: **[test_results.md](test_results.md)**.
+
+| number | 2123 test | 2125 test | gap / note |
+|---|---|---|---|
+| detector AP50 (40 frames) | **0.983** [0.972, 0.986] (1,313 bees) | **0.974** [0.960, 0.982] (606 bees) | +0.009 [−0.006, +0.023] |
+| baseline AP50 | 0.687 [0.641, 0.739] | 0.303 [0.263, 0.350] | +0.384 [+0.316, +0.449] |
+| lingering F1 (T1 / T3) | **0.58** [0.51, 0.64] (288 stays) | **0.65** [0.55, 0.73] (159 stays) | val V1 0.72 |
+| share of lingering arrivals, predicted − true | **−0.24** [−0.38, −0.09] (0.46 vs 0.70) | **+0.14** [−0.09, 0.37] (0.61 vs 0.47) | val V1 −0.06; signs differ: clip noise and setup can't be separated |
+| mostly tracked | 0.30 | 0.36 | val V1 0.44 |
+
+**The story in one line:** finding bees transfers to the new setup (the baseline does not); per bee the lingering verdict is right about 6 times in 10; the share on a single 60-s clip is off by up to a quarter, so window shares carry that error next to their sampling interval.
 
 ## 7. Limits (Discussion)
 - One 30-s val clip (167 stays); block-bootstrap intervals are wide ([0.51, 0.83] for P1's F1) because neighbouring bees share crowds and errors.
