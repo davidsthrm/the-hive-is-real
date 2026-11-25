@@ -1,6 +1,6 @@
 # Final tracker race on V1 (val)
 
-Rule fixed beforehand (decision 91). Lingering F1 at τ 12 s, stays ≥ 0.25 s, click lag 15, bee scale; paired block bootstrap (3-s blocks, 2000 draws, seed 0): each difference compares the candidate with P1 on the same resampled video.
+Rule fixed beforehand (decision 92). Lingering F1 at τ 12 s, stays ≥ 0.25 s, click lag 15, bee scale; paired block bootstrap (3-s blocks, 2000 draws, seed 0): each difference compares the candidate with P1 on the same resampled video.
 
 | candidate | lingering F1 [95 %] | Δ F1 vs P1 [paired 95 %] | share error | Δ abs. share error vs P1 [paired 95 %] | mostly tracked | verdict |
 |---|---|---|---|---|---|---|

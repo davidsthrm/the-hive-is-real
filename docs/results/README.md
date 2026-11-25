@@ -40,7 +40,7 @@ How long does each bee stay on the landing board, and which share of bees linger
 | CoTracker3 (two variants, 21 settings) | a state-of-the-art point tracker, a colleague's tip | carry a point per bee through the video | excellent motion (1.7 px after 16 frames) but no better verdict: bees don't move too fast, they hide |
 | flight filter | flying bees should not start a stay | speed rule; 0.25 s minimum stay | speed rule finds 0–1 of 3 landings; the minimum stay removes the flight fragments |
 
-### 3.2 Final race (decision 91 rule, decision 92 result)
+### 3.2 Final race (decision 92 rule, decision 93 result)
 Every remaining candidate against P1 on the same resampled video (paired block bootstrap). Nothing beats P1; ties go to the simpler pipeline. Table: [tracking.md §1c](../method/tracking.md), `reports/phase4/final_race/summary.md`.
 
 | candidate | lingering F1 | Δ F1 vs P1 [paired 95 %] | headline share error |

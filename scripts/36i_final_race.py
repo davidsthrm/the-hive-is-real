@@ -1,4 +1,4 @@
-"""Phase 4 step 3i: the final tracker race on V1 (val), decided by the rule fixed beforehand in decision 91.
+"""Phase 4 step 3i: the final tracker race on V1 (val), decided by the rule fixed beforehand in decision 92.
 
 Run:  .venv/bin/python scripts/36i_final_race.py            stays + scores of every candidate, paired comparison with P1
 Input:  track folders under data/tracks/V1_rec2123_seq063-065/ (made by 32_track.py; see CANDIDATES), the V1 stay GT
@@ -11,7 +11,7 @@ How the comparison is paired: 36_eval_stays.py --paired-block-s 3 resamples 3-se
 candidate; so draw k of P1 and draw k of a candidate score the same stretch of video, and the per-draw difference is a
 paired difference. Blocks instead of single stays, because neighbouring stays share crowds and errors.
 
-Rule (decision 91): (1) lingering F1 at tau 12 s decides if a candidate beats P1 beyond the paired 95 % interval;
+Rule (decision 92): (1) lingering F1 at tau 12 s decides if a candidate beats P1 beyond the paired 95 % interval;
 (2) on a tie the smaller absolute share error (Kaplan-Meier, all stays) wins beyond its paired interval; (3) on a tie
 the simpler pipeline wins: P1.
 """
@@ -109,13 +109,13 @@ winners = [n for n, v in verdicts.items() if v.startswith("beats")]
 if not winners:
     winners = [n for n, v in verdicts.items() if v.startswith("F1 tie, smaller")]
 winner = max(winners, key=lambda n: res[n]["F1"]) if winners else "P1"
-(OUT / "race.json").write_text(json.dumps({"rule": "decision 91", "tau": a.tau, "block_s": a.block_s, "boot": a.boot, "rows": rows,
+(OUT / "race.json").write_text(json.dumps({"rule": "decision 92", "tau": a.tau, "block_s": a.block_s, "boot": a.boot, "rows": rows,
                                            "winner": winner}, indent=1))
 with open(OUT / "race.csv", "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=[k for k in rows[0] if k not in ("adds",)] + ["verdict"], extrasaction="ignore")
     w.writeheader(); w.writerows(rows)
 L = ["# Final tracker race on V1 (val)", "",
-     f"Rule fixed beforehand (decision 91). Lingering F1 at τ {a.tau:g} s, stays ≥ 0.25 s, click lag 15, bee scale; paired block bootstrap "
+     f"Rule fixed beforehand (decision 92). Lingering F1 at τ {a.tau:g} s, stays ≥ 0.25 s, click lag 15, bee scale; paired block bootstrap "
      f"({a.block_s:g}-s blocks, {a.boot} draws, seed 0): each difference compares the candidate with P1 on the same resampled video.", "",
      "| candidate | lingering F1 [95 %] | Δ F1 vs P1 [paired 95 %] | share error | Δ abs. share error vs P1 [paired 95 %] | mostly tracked | verdict |",
      "|---|---|---|---|---|---|---|"]

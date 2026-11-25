@@ -30,7 +30,7 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 ## presentation/ – slides (German)
 | file | for |
 |---|---|
-| [design.md](presentation/design.md) | design rules for figures and slide visuals: analysis style vs. "bee look", colours and their meaning, chart rules |
+| [design.md](presentation/design.md) | design rules for figures and slide visuals: analysis style vs. slide style "Die Türsteher" (`src/tuersteher/style.py`), colours and their meaning, chart rules |
 | [slides_v0.md](presentation/slides_v0.md) | draft of the three slides: text, one figure per point, speaker timing, Q&A prep (23.11.; numbers filled after the test) |
 | [demo_notes.md](presentation/demo_notes.md) | working notes for the demo and presentation days (git commands to run, 24.11.) |
 | [qa_prep.md](presentation/qa_prep.md) | longer Q&A answers to David's questions (split buffer, split unit, masks vs. boxes, naive share, tracker vs. linking, crowds, test expectation), German |

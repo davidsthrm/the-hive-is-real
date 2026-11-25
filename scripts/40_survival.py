@@ -3,14 +3,15 @@
 Run:  .venv/bin/python scripts/40_survival.py                         tau fit on the P1 stays of the non-test 2123 runs
       .venv/bin/python scripts/40_survival.py --boot 1000 --lrt-boot 499       more resamples (default 500 / 199)
       .venv/bin/python scripts/40_survival.py --pipeline <tracks name> --stays-tag <tag>   another pipeline (e.g. a link model)
-      .venv/bin/python scripts/40_survival.py --visuals                  plus slide visuals (bee look, transparent)
+      .venv/bin/python scripts/40_survival.py --visuals                  plus slide visuals (slide style, src/tuersteher/style.py)
 Input:  data/tracks/rec2123_seq<a>-<b>/<pipeline>/stays__<tag>.csv for every contiguous non-test run of splits/split_v1.json
         (2123 seq 15-29, 35-66, 72-89 = 65 sequences, 32.5 min; scripts/32_track.py + scripts/33_stays.py, commands printed
         if a run is missing); data/ground_truth/stays_V1_rec2123_seq063-065.csv (val hand stays, a check only)
 Output: reports/phase5/survival/<pipeline>__<tag>/  numbers only (safe for Git): summary.json, summary.md, fits.csv,
         sensitivity.csv, share_over_tau.csv, km_<set>.csv, boot_fits.csv; figures *.png drawn from these numbers (no dataset
-        pixels; PNGs under reports/ are git-ignored anyway). --visuals: reports/phase5/visuals/km_tau.png (survival curve with
-        tau) and tau_why.png (probability that a stay of t s belongs to the lingering process: 50 % exactly at tau)
+        pixels; PNGs under reports/ are git-ignored anyway). --visuals (slide style "Die Türsteher", German, transparent,
+        drawn at slide size): reports/phase5/visuals/km_tau.png (survival curve with tau, 16 x 9 cm), km_panel.png (the same
+        at panel size 10.72 x 19.05 cm) and tau_why.png (probability that a stay of t s belongs to the lingering process: 50 % exactly at tau)
         Test blocks and rec 2125 are never read: tau is fitted before the freeze and applied unchanged (decision 48).
 
 What is computed (docs/research/research_lingering.md sections 3-4, decisions 10-15, 48, 83; maths in src/tuersteher/survival.py):
@@ -449,61 +450,55 @@ ax.legend(frameon=False, fontsize=8.5)
 fig.tight_layout(); fig.savefig(OUT / "share_over_tau.png", dpi=200); plt.close(fig)
 print("figures:", rel(OUT / "km_logsurvivor.png"), rel(OUT / "share_over_tau.png"))
 
-if a.visuals:   # slide look of scripts/36b_tracker_grid.py: transparent, no title, honey for lingering
-    B_INK, B_INK2, B_GRID, HONEY, B_BLUE = "#1f1a14", "#57514a", "#ece6d9", "#f5b700", "#2a78d6"
+if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size
+    from tuersteher import style as st_
+    st_.use("slide")
     VIS = ROOT / "reports/phase5/visuals"; VIS.mkdir(parents=True, exist_ok=True)
-    fig, ax = plt.subplots(figsize=(6.4, 3.6))
-    fig.patch.set_alpha(0); ax.set_facecolor("none")
+    pct_fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v * 100:.0f} %")
+    tau_txt = f"\u03c4 = {st_.de(tau_round, 1).replace(',0', '')} s"
     K, lo, hi = km_sum["all"]["curve"]
-    u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]]); keep = u <= 90
-    ax.fill_between(u[keep & (u <= tau)], 0, S[keep & (u <= tau)], step="post", color=B_BLUE, alpha=0.18, lw=0)
-    ax.fill_between(u[keep & (u >= tau)], 0, S[keep & (u >= tau)], step="post", color=HONEY, alpha=0.45, lw=0)
-    ax.step(u[keep], S[keep], where="post", color=B_INK, lw=2)
-    ax.axvline(tau, color=B_INK, lw=1.2, ls="--")
+    u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]]); keep = u <= 75
     s_tau = share_tau["arrivals_t0"][0]
-    ax.text(tau + 1.5, 0.92, f"τ = {tau_round:g} s", color=B_INK, fontsize=12, fontweight="bold")
-    ax.text(tau + 1.5, s_tau + 0.04, f"lingering: {s_tau:.0%} of arrivals", color=B_INK, fontsize=11)
-    ax.text(1, 0.06, "passing", color=B_INK2, fontsize=11)
-    ax.set_xlim(0, 75); ax.set_ylim(0, 1.02)
-    ax.set_xlabel("time on the landing board (s)", color=B_INK2); ax.set_ylabel("still on the board", color=B_INK2)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    ax.tick_params(colors=B_INK2); ax.grid(color=B_GRID)
-    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-    fig.tight_layout(); fig.savefig(VIS / "km_tau.png", dpi=250, transparent=True); plt.close(fig)
-    print("visual:", rel(VIS / "km_tau.png"))
+    # km_tau.png = body size (landscape), km_panel.png = the full-height panel (10.72 x 19.05 cm, 9:16)
+    for name, size in (("km_tau.png", (16.0, 9.0)), ("km_panel.png", st_.PANEL_CM)):
+        fig, ax = plt.subplots(figsize=st_.figsize(size))
+        ax.fill_between(u[keep & (u <= tau)], 0, S[keep & (u <= tau)], step="post", color=st_.PASS, lw=0)
+        ax.fill_between(u[keep & (u >= tau)], 0, S[keep & (u >= tau)], step="post", color=st_.LINGER, lw=0)
+        ax.step(u[keep], S[keep], where="post", color=st_.INK, lw=1.5)
+        ax.axvline(tau, color=st_.INK, lw=st_.TAU_PT)
+        ax.text(tau + 1.5, 0.95, tau_txt, color=st_.INK, fontweight=600, va="top")
+        ax.text(tau + 1.5, min(s_tau + 0.06, 0.85), f"verweilen: {st_.pct(s_tau)}", color=st_.LINGER, fontweight=600)
+        ax.text(1, 0.04 + S[keep & (u <= tau)].min(), "passiert", color=st_.GREEN, fontweight=600, rotation=90, va="bottom")
+        ax.set_xlim(0, 75); ax.set_ylim(0, 1.02)
+        ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
+        ax.yaxis.set_major_formatter(pct_fmt)
+        fig.tight_layout(); fig.savefig(VIS / name); plt.close(fig)
+        print("visual:", rel(VIS / name))
 
     # why tau: probability that a stay of t s belongs to the lingering process; 50 % exactly at tau
-    fig, ax = plt.subplots(figsize=(6.4, 3.6))
-    fig.patch.set_alpha(0); ax.set_facecolor("none")
+    fig, ax = plt.subplots(figsize=st_.figsize((16.0, 9.0)))
     tg = np.geomspace(max(a.t0, 0.3), 120, 400)
     for bf in boot_fits[:200]:
         if np.isfinite(bf["tc"]):
             fb = dict(w=np.array([bf["w_fast"], bf["w_slow"]]), lam=1 / np.array([bf["mean_fast_s"], bf["mean_slow_s"]]))
-            ax.plot(tg, p_lingering(fb, tg), color=HONEY, lw=0.6, alpha=0.12, zorder=1)
+            ax.plot(tg, p_lingering(fb, tg), color=st_.RULE, lw=0.6, zorder=1)
     pl = p_lingering(f2, tg)
-    ax.fill_between(tg, 0, pl, color=HONEY, alpha=0.35, lw=0, zorder=2)
-    ax.fill_between(tg, pl, 1, color=B_BLUE, alpha=0.12, lw=0, zorder=2)
-    ax.plot(tg, pl, color=B_INK, lw=2.2, zorder=4)
-    ax.axhline(0.5, color=B_INK2, lw=1, ls=":", zorder=3)
-    ax.axvspan(*tau_ci, color=B_INK2, alpha=0.10, lw=0, zorder=1)
-    ax.axvline(tau, color=B_INK, lw=1.2, ls="--", zorder=3)
-    ax.scatter([tau], [0.5], s=170, marker="h", c=HONEY, edgecolors=B_INK, linewidths=1.4, zorder=5)
-    ax.text(tau * 1.12, 0.44, f"\u03c4 = {tau_round:g} s", color=B_INK, fontsize=12, fontweight="bold", va="top")
-    ax.text(tau * 1.12, 0.34, f"95 % interval {tau_ci[0]:.0f}-{tau_ci[1]:.0f} s", color=B_INK2, fontsize=9, va="top")
-    ax.text(0.45, 0.86, "passing", color=B_INK2, fontsize=11)
-    ax.text(45, 0.08, "lingering", color=B_INK, fontsize=11, ha="center")
-    st = [x["tau"] for x in sens if np.isfinite(x["tau"]) and x["t0"] >= a.t0]          # strip above the plot
-    ax.scatter(st, np.full(len(st), 1.07), s=45, marker="h", c="#c9c4ba", edgecolors=B_INK2, linewidths=0.6, clip_on=False, zorder=5)
-    ax.scatter([tau], [1.07], s=60, marker="h", c=HONEY, edgecolors=B_INK, linewidths=0.8, clip_on=False, zorder=6)
-    ax.text(0.33, 1.07, "\u03c4 with other fit settings", color=B_INK2, fontsize=8, va="center", ha="left")
+    ax.fill_between(tg, 0, pl, color=st_.LINGER, lw=0, zorder=2)
+    ax.fill_between(tg, pl, 1, color=st_.PASS, lw=0, zorder=2)
+    ax.plot(tg, pl, color=st_.INK, lw=2, zorder=4)
+    ax.axhline(0.5, color=st_.PAPER, lw=1, ls=":", zorder=3)
+    ax.axvline(tau, color=st_.INK, lw=st_.TAU_PT, zorder=3)
+    ax.scatter([tau], [0.5], s=220, marker="h", c=st_.PAPER, edgecolors=st_.INK, linewidths=1.6, zorder=5)
+    ax.text(tau * 1.12, 0.44, tau_txt, color=st_.PAPER, fontweight=600, va="top", zorder=6)
+    ax.text(tau * 1.12, 0.32, f"95-%-Intervall {tau_ci[0]:.0f}\u2013{tau_ci[1]:.0f} s", color=st_.PAPER, va="top", zorder=6)
+    ax.text(0.45, 0.86, "passiert", color=st_.PAPER, fontweight=600)
+    ax.text(45, 0.08, "verweilt", color=st_.PAPER, fontweight=600, ha="center")
+    sx = [x["tau"] for x in sens if np.isfinite(x["tau"]) and x["t0"] >= a.t0]          # strip above the plot
+    ax.scatter(sx, np.full(len(sx), 1.07), s=60, marker="h", c=st_.RULE, edgecolors=st_.INK_2, linewidths=0.6, clip_on=False, zorder=5)
+    ax.scatter([tau], [1.07], s=80, marker="h", c=st_.LINGER, edgecolors=st_.INK, linewidths=0.8, clip_on=False, zorder=6)
     ax.set_xscale("log"); ax.set_xlim(tg[0], 120); ax.set_ylim(0, 1)
-    ax.set_xticks([0.5, 1, 2, 5, 10, 20, 50, 100]); ax.set_xticklabels(["0.5", "1", "2", "5", "10", "20", "50", "100"])
-    ax.set_xlabel("time on the landing board when the bee leaves (s)", color=B_INK2)
-    ax.set_ylabel("belongs to the lingering group", color=B_INK2)
-    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    ax.tick_params(colors=B_INK2); ax.grid(color=B_GRID)
-    fig.tight_layout(); fig.savefig(VIS / "tau_why.png", dpi=250, transparent=True, bbox_inches="tight"); plt.close(fig)
+    ax.set_xticks([0.5, 1, 2, 5, 10, 20, 50, 100]); ax.set_xticklabels(["0,5", "1", "2", "5", "10", "20", "50", "100"])
+    ax.set_xlabel("Aufenthalt beim Abflug (s) \u2192"); ax.set_ylabel("gehört zu den Verweilern")
+    ax.yaxis.set_major_formatter(pct_fmt)
+    fig.tight_layout(); fig.savefig(VIS / "tau_why.png", bbox_inches="tight"); plt.close(fig)
     print("visual:", rel(VIS / "tau_why.png"))
