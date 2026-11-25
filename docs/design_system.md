@@ -1,6 +1,6 @@
 # Design system – how visuals use it
 
-Every visual this repo makes (charts, error overlays, contact sheets, label checks, the renderer, slide charts) follows the design system "Die Türsteher" (decisions 64–67). The full rules, the HTML components and the slide templates live in [design/](../design/README.md), the tokens in `config/design_system.json`; both are the source of truth. The claude.ai artifact of the same name is only a viewer for quick looks, never the place to edit. This page says how the code reaches the system.
+Every visual this repo makes (charts, error overlays, contact sheets, label checks, the renderer, slide charts) follows the design system "Die Türsteher" (decisions 94–97). The full rules, the HTML components and the slide templates live in [design/](../design/README.md), the tokens in `config/design_system.json`; both are the source of truth. The claude.ai artifact of the same name is only a viewer for quick looks, never the place to edit. This page says how the code reaches the system.
 
 ## One source, one module
 - **`config/design_system.json`**: the tokens (colours, type sizes, spacing, panel, strokes) with a `meta` block. Named without "token" on purpose: `.gitignore` drops every `*token*` file as a possible secret.
@@ -49,11 +49,11 @@ cv2.polylines(img, [roi], True, style.bgr("paper"), 2)     # ROI = paper hairlin
 
 No middle dots (·) as separators in any visual text; spacing, commas or semicolons instead.
 
-## Hexagons (decision 66)
+## Hexagons (decision 96)
 The comb is the second motif next to the τ line, in a fixed dose: the story bar as a row of 3 × 3 cells, two large flat-top hexagons in `paper-2` behind every slide (same place on all three), the Intro panel cut as a comb tip (true 120° angle), and up to three bee close-ups per slide as hexagons (`style.hex_crop`). Never hexagons around numbers, icons or text, never as wallpaper. Exact positions and PowerPoint sizes: [design/README.md](../design/README.md), section "Hexagons".
 
 ## When the design system changes
 Change it here: tokens in `config/design_system.json` (bump `meta.synced`), rules and components in `design/`. Then run `scripts/05_design_css.py` and `scripts/04_check_style.py`, re-run the scripts whose pictures should change, and record the change in `docs/decisions.md`. The PNGs under `reports/` are git-ignored and rebuilt by their scripts. Mirroring a change to the claude.ai viewer is optional.
 
 ## Font
-IBM Plex Sans must be installed for matplotlib and for text on images (see [setup.md](setup.md)). Without it, `style` warns and falls back to the default font, so a missing font is visible, never silent.
+IBM Plex Sans must be installed for matplotlib and for text on images (see [setup.md](reference/setup.md)). Without it, `style` warns and falls back to the default font, so a missing font is visible, never silent.

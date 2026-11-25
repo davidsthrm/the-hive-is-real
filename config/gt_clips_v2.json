@@ -1,0 +1,21 @@
+{
+ "version": 2,
+ "date": "2026-11-18",
+ "decision": 78,
+ "supersedes": "config/gt_clips_v1.json (decision 69; kept unchanged for lineage)",
+ "status": "approved by David (18.11.2026): val 30 s, test 60 s; never edit, a change becomes gt_clips_v3.json",
+ "protocol": "docs/method/stay_protocol_v1.md (frozen from 17.11.2026)",
+ "split": "splits/split_v1.json: every clip lies inside one block of its role; checked by scripts/30_stay_clicker.py",
+ "outputs": "val -> data/ground_truth/, test -> data/ground_truth/test/ (read by no script or agent before the freeze, only by the one-time test scoring)",
+ "fields": "window_s = the part of the clip that is clicked (default: the whole clip); eval_until_s = only the first N s of the window are scored (stays still running then count as right-censored at that point; bees may be followed further)",
+ "clips": [
+  {"id": "V1", "role": "val", "rec": 2123, "seqs": [63, 64, 65], "light": "even", "order": 1, "eval_until_s": 30,
+   "why": "even val block, clicked as in v1 (same file); scored on 0-30 s: 148 bees, 28 fully observed stays at ~4 min of clicking per video second"},
+  {"id": "T1", "role": "test", "rec": 2123, "seqs": [70, 71], "light": "even", "order": 2,
+   "why": "the test clip of decision 21 (60 s, many cells occupied >= 30 s: judgment sample), inside the even test block"},
+  {"id": "T3", "role": "test", "rec": 2125, "seqs": [7, 8], "light": "2125", "order": 3,
+   "why": "the test clip of decision 21 (60 s); the unseen setup, fewer bees"},
+  {"id": "V1b", "role": "val", "rec": 2123, "seqs": [63, 64, 65], "pass": 2, "window_s": [0, 10], "light": "even", "order": 4,
+   "after": "V1", "why": "blind second click of V1 seconds 0-10 (random draw of one of the three 10-s windows of 0-30 s, seed 20261116): human ceiling for stays (S.206-212); opens after V1 is marked done, on another day"}
+ ]
+}

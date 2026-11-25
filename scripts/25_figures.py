@@ -20,7 +20,7 @@ Why this way:
 - Charts read the saved score files, never the model: re-drawing never changes a number (same idea as the renderer).
 - Overlays use the scorer's own matching (scoring.match), so a green outline is exactly a "right" in the report.
 - Only the val split: test stays locked until the end of Phase 4.
-- Colours, font and sizes come from the design system via tuersteher.style (config/design_system.json, decision 64):
+- Colours, font and sizes come from the design system via tuersteher.style (config/design_system.json, decision 94):
   green = our model (grey variant), violet = crowd-class variant, baseline grey = baselines, seq-1/2/3 = 10/20/40 train
   frames; seed 1 is dashed / hollow, so colour never carries identity alone. Right / false / missed use the status
   tokens plus a legend; text on frames is IBM Plex Sans on a paper strip, never on the pixels.
@@ -58,7 +58,7 @@ from pycocotools import mask as M  # noqa: E402
 from tuersteher import style  # noqa: E402
 from tuersteher.scoring import BEE, load_predictions, match, roi_in_strip  # noqa: E402
 
-style.use("report")                                       # design system (decision 64): paper, ink, IBM Plex Sans
+style.use("report")                                       # design system (decision 94): paper, ink, IBM Plex Sans
 C = style.C
 SURF, INK, INK2, MUTED = C["paper"], C["ink"], C["ink-2"], C["muted"]
 MODEL, VARIANT, NEUTRAL = C["green"], C["violet"], C["baseline"]

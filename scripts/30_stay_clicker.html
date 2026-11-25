@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stay clicker</title>
+<!-- Served by scripts/30_stay_clicker.py on 127.0.0.1 only. Frames come from the server (pinned decoder), never from a video tag. -->
+<style>
+  :root {
+    --bg: #0f1216; --panel: #181d24; --panel-2: #20262f; --line: #2c343f;
+    --text: #e8ecf1; --muted: #9aa5b3; --accent: #f5b83d; --accent-ink: #1b1405;
+    --logged: #37d1b4; --roi: #4aa3ff; --path: #a8dcff; --danger: #ff6b6b; --ok: #6bdc8a;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100vh; overflow: hidden; }
+  main { display: flex; flex-direction: column; padding: 14px 14px 10px 16px; gap: 10px; min-width: 0; }
+  header { display: flex; align-items: baseline; gap: 12px; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .save { color: var(--muted); font-size: 12px; }
+  header .save b { color: var(--ok); font-weight: 600; }
+  .stage { position: relative; flex: 0 1 auto; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+  canvas#view { max-width: 100%; max-height: 100%; border-radius: 8px; background: #000; cursor: crosshair;
+    box-shadow: 0 0 0 1px var(--line); }
+  .controls { display: grid; grid-template-columns: auto auto auto 1fr; gap: 10px; align-items: center; }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .time b { color: var(--text); font-weight: 600; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  button, select { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+  button:hover { border-color: #3d4856; background: #262d37; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+  button.primary:hover { filter: brightness(1.06); }
+  button.danger { color: var(--danger); }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  kbd { font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; padding: 2px 5px; border-radius: 4px;
+    background: #0c0f13; border: 1px solid var(--line); color: var(--muted); }
+  aside { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column;
+    gap: 12px; overflow-y: auto; }
+  .card { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 13px; }
+  .step-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent); font-weight: 650; }
+  .card h2 { font-size: 17px; margin: 3px 0 6px; font-weight: 650; }
+  .card p { margin: 0 0 8px; color: var(--muted); }
+  .card p b { color: var(--text); font-weight: 600; }
+  .btns { display: grid; gap: 6px; margin-top: 8px; }
+  .btns.two { grid-template-columns: 1fr 1fr; }
+  .btns button { text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .stat .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  canvas#mag { width: 100%; aspect-ratio: 5 / 3; border-radius: 8px; background: #000; display: block; }
+  .small { font-size: 12px; color: var(--muted); }
+  .keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12px; color: var(--muted); align-items: center; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #10151b; border: 1px solid var(--line);
+    padding: 9px 14px; border-radius: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.4); opacity: 0; transition: opacity .2s;
+    pointer-events: none; max-width: 70vw; }
+  .toast.show { opacity: 1; }
+  .toast.err { border-color: var(--danger); color: var(--danger); }
+  .detail { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .detail span:nth-child(odd) { color: var(--muted); }
+  .phase { display: flex; gap: 6px; margin: 2px 0 8px; }
+  .phase div { flex: 1; font-size: 12px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+  .phase div.cur { border-color: var(--accent); color: var(--text); }
+  .badge { font-size: 11px; font-weight: 700; letter-spacing: .6px; padding: 2px 7px; border-radius: 5px; text-transform: uppercase; }
+  .badge.val { background: #1f3a33; color: var(--logged); }
+  .badge.test { background: #44222a; color: #ff9aa8; }
+  .badge.train { background: #2a3150; color: #a9b8ff; }
+  #home h2 { font-size: 16px; margin: 26px 0 4px; }
+  #home h2 + .lead { margin-bottom: 12px; }
+  header a { color: var(--muted); text-decoration: none; font-size: 13px; }
+  header a:hover { color: var(--text); }
+  header .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  /* start page */
+  body.home { display: block; overflow: auto; }
+  body.home main, body.home aside { display: none; }
+  #home { display: none; max-width: 980px; margin: 0 auto; padding: 32px 24px 48px; }
+  body.home #home { display: block; }
+  #home h1 { font-size: 24px; margin: 0 0 4px; }
+  #home .lead { color: var(--muted); margin: 0 0 22px; max-width: 720px; }
+  .clip-list { display: grid; gap: 10px; }
+  .clip { display: grid; grid-template-columns: 92px 1fr 280px 150px; gap: 16px; align-items: center; padding: 14px 16px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .clip.locked { opacity: .55; }
+  .clip .cid { font-size: 20px; font-weight: 700; }
+  .clip .what { font-weight: 600; }
+  .clip .why { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin: 6px 0 4px; }
+  .bar div { height: 100%; background: var(--logged); }
+  .bar.thin { height: 4px; }
+  .clip .nums b { color: var(--text); }
+  #count b { color: var(--text); }
+  #count { line-height: 1.6; }
+  .clip .nums { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .done-tag { color: var(--ok); font-weight: 650; }
+  .hint { margin-top: 22px; color: var(--muted); font-size: 13px; }
+  @media (max-width: 760px) { .clip { grid-template-columns: 1fr; } }
+  .ends { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .ends button { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 9px 10px; text-align: left; }
+  .ends button.wide { grid-column: 1 / -1; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .row button { flex: 1; justify-content: center; white-space: nowrap; }
+  .sec { font-size: 12px; color: var(--text); font-weight: 650; margin: 12px 0 0; }
+  .sec span { color: var(--muted); font-weight: 400; }
+  .log #log div { padding: 3px 0; cursor: pointer; border-top: 1px solid var(--line); }
+  .log #log div:first-child { border-top: 0; }
+  .log #log div:hover { color: var(--text); }
+  header .load { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<section id="home">
+  <h1>Stay clicker</h1>
+  <p class="lead">The stay ground truth (config/gt_clips_v2.json): every bee in the clip, newcomers included. Test answers stay locked until the one-time test; the blind pass V1b opens after V1 is marked done, best on another day.</p>
+  <div class="clip-list" id="clipList"></div>
+  <div id="trainPart" hidden>
+    <h2>Train windows (config/train_tracks_v1.json, decision 84)</h2>
+    <p class="lead">10 s each, top to bottom. <b>Only the bees on the board in the first frame:</b> click them all, then follow each one to its end, or to the last frame (“Still there at the end”). <b>Do not search for newcomers.</b> A bee that disappears in a crowd and comes out again: click it and answer “Is this #n again?” with OK. These labels train the link model only; they never score anything.</p>
+    <div class="clip-list" id="trainList"></div>
+  </div>
+  <p class="hint">Each clip has its own file and every click is saved at once, so you can stop and switch any time. Stop the tool with Ctrl+C in the terminal.</p>
+</section>
+<main>
+  <header>
+    <a href="/" title="all clips">← All clips</a>
+    <h1 id="title">Stay clicker</h1>
+    <span class="badge" id="role"></span>
+    <span class="sub" id="sub"></span>
+    <span class="right"><span class="load" id="load"></span><span class="save" id="save"></span><button id="bDone">Mark clip done</button></span>
+  </header>
+  <div class="stage"><canvas id="view"></canvas></div>
+  <div class="controls">
+    <button id="bPlay" title="Space">▶ Play</button>
+    <select id="speed" title="playback speed">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option>
+    </select>
+    <span class="time" id="time"></span>
+    <input type="range" id="slider" min="0" max="1" value="0">
+  </div>
+</main>
+
+<aside>
+  <div class="card" id="task"></div>
+  <canvas id="mag" width="500" height="300" title="3× around the mouse pointer"></canvas>
+  <div class="small" id="count"></div>
+  <div class="card log"><div class="sec" style="margin:0 0 4px">Last actions</div><div id="log" class="small">–</div></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const view = $("view"), ctx = view.getContext("2d");
+const mag = $("mag"), mctx = mag.getContext("2d");
+const CLIP = new URLSearchParams(location.search).get("clip");
+
+const START_LABEL = { landed: "Landed (flew in)", from_hive: "Came out of the hive", climbed_on_front: "Climbed on from below",
+  image_border: "Walked in from the side", from_crowd: "Came out of a crowd", clip_start: "Already there at clip start" };
+const END_LABEL = { flew_off: "Flew off", entered_hive: "Into the hive", walked_off_front: "Walked off the front",
+  image_border: "Left at the side", into_crowd: "Into a crowd", lost: "Lost it (no crowd)", clip_end: "Still there at clip end" };
+const START_KEYS = ["landed", "from_hive", "climbed_on_front", "image_border", "from_crowd"];
+const END_KEYS = ["flew_off", "entered_hive", "walked_off_front", "image_border", "into_crowd", "lost"];
+
+let S = null;                 // clip state from the server (stays include open ones)
+let g = 0, playing = false, speed = 1, showDots = true;
+let mode = "mark";            // mark | find (new bee: find its first frame) | arrival (choose how it came) | follow
+let focus = null;             // stay_id being followed
+let queueMode = false;        // true: after a bee, go on with the next marked bee; false: back to marking
+let returnFrame = 0;          // where marking continues after following
+let Z = 1, OX = 0, OY = 0;    // zoom (1-4) and top-left of the visible part, in strip pixels
+function colView() {
+  const ys = S.roi.map((p) => p[1] - Y0), midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  Z = 2; OX = (COLX[col] + COLX[col + 1]) / 2 - W / (2 * Z); OY = midY - H / (2 * Z); clampView();
+}
+function clampView() { Z = Math.max(1, Math.min(4, Z)); OX = Math.max(0, Math.min(W - W / Z, OX)); OY = Math.max(0, Math.min(H - H / Z, OY)); }
+function zoomAt(px, py, f) { const z0 = Z; Z = Math.max(1, Math.min(4, Z * f)); OX = px - (px - OX) * z0 / Z; OY = py - (py - OY) * z0 / Z; clampView(); }
+let nb = null;               // new bee: {anchor: {frame, x, y} where you first clicked it, start: {frame, x, y} or null}
+let selected = null;          // stay_id shown in the sidebar (mark mode)
+let drag = null;              // marking: dragging a dot onto its bee adds a correction point for this frame
+let ignoreClick = false;
+let showNums = false;         // N: numbers on all followed bees (otherwise only on hover / selection)
+let showPaths = false;        // T: recorded paths of all bees on the board
+let colMode = false, col = 0;   // column mode: search the board column by column (4 strips)
+let COLX = [0, 270, 405, 540, 675, 810, 1080], NCOL = 6;   // from the server (decision 80)
+let scannedCols = null;       // searched up to this frame, per column
+let scannedTo = 0;            // searched for new bees up to this frame: only playing or stepping while marking counts
+let mouse = null;
+let tracking = false, lastTrackFrame = -1;   // follow with the mouse: hold the button on the bee while playing
+const TRACK_EVERY = 10;                     // record the pointer every 10 frames (6 per second)
+let H = 1, W = 1080, Y0 = 0;
+const frames = new Map();
+
+// ---------------------------------------------------------------- server
+async function api(path, body) {
+  if (path.startsWith("/api/") && path !== "/api/clips") path += "?clip=" + encodeURIComponent(CLIP);
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+async function reload() { S = await api("/api/state"); }
+const stay = (id) => S.stays.find((s) => s.stay_id === id);
+const openStays = () => S.stays.filter((s) => s.status === "open").sort((a, b) => a.start_frame - b.start_frame || a.stay_id - b.stay_id);
+function bodyOf(s, end) {
+  const b = { stay_id: s.stay_id, flags: s.flags, waypoints: s.waypoints,
+    start: { frame: s.start_frame, x: s.start_x, y: s.start_y, type: s.start_type } };
+  if (end) b.end = end;
+  else if (s.status === "done") b.end = { frame: s.end_frame, x: s.end_x, y: s.end_y, type: s.end_type };
+  return b;
+}
+async function save(s, end) {
+  try { const r = await api("/api/stay", bodyOf(s, end)); await reload(); markSaved(); return r; }
+  catch (err) { toast("Not saved: " + err.message, true); await reload(); return null; }
+}
+const ACT = { resume: "continues (came back)", mark: "marked", end: "ended", fix_end: "end fixed", delete: "deleted", done: "clip marked done", reopen: "clip reopened" };
+async function refreshLog() {
+  let lg; try { lg = await api("/api/log"); } catch { return; }
+  const shown = lg.filter((e) => e.action !== "update").slice(-6).reverse();
+  const el = $("log"); el.innerHTML = shown.length ? "" : "–";
+  for (const e of shown) {
+    const d = document.createElement("div");
+    const t = new Date(e.utc).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const what = e.stay_id ? `#${e.stay_id} ${ACT[e.action] || e.action}` + (e.action === "end" || e.action === "fix_end" ? ` · ${(END_LABEL[e.end_type] || e.end_type).toLowerCase()} · ${Number(e.duration_s).toFixed(1)} s` : "") : ACT[e.action] || e.action;
+    d.textContent = `${t}  ${what}`;
+    d.onclick = () => { const s = e.stay_id && stay(e.stay_id); if (!s || mode !== "mark") return; selected = s.stay_id; seek(s.status === "done" ? s.end_frame : s.start_frame); };
+    el.appendChild(d);
+  }
+}
+function markSaved() { refreshLog(); $("save").innerHTML = `<b>●</b> saved ${new Date().toLocaleTimeString()}`; }
+
+// ---------------------------------------------------------------- frames
+function frameImg(i) {
+  let im = frames.get(i);
+  if (!im) {
+    im = new Image(); im.decoding = "async"; im.src = `/frame/${encodeURIComponent(CLIP)}/${i}`;
+    im.onload = () => { if (i === g) draw(); };
+    frames.set(i, im);
+    if (frames.size > 1500) frames.delete(frames.keys().next().value);
+  }
+  return im;
+}
+function prefetch(from, n) { for (let i = from; i <= Math.min(S.last, from + n); i++) frameImg(i); }
+
+// ---------------------------------------------------------------- geometry
+function pathOf(s) {
+  const pts = [[s.start_frame, s.start_x, s.start_y], ...(s.waypoints || [])];
+  if (s.status === "done") pts.push([s.end_frame, s.end_x, s.end_y]);
+  return pts.sort((a, b) => a[0] - b[0]);
+}
+function posAt(pts, f) {
+  if (f <= pts[0][0]) return [pts[0][1], pts[0][2]];
+  for (let i = 1; i < pts.length; i++) {
+    const [f1, x1, y1] = pts[i - 1], [f2, x2, y2] = pts[i];
+    if (f <= f2) { const u = f2 === f1 ? 1 : (f - f1) / (f2 - f1); return [x1 + u * (x2 - x1), y1 + u * (y2 - y1)]; }
+  }
+  const l = pts[pts.length - 1]; return [l[1], l[2]];
+}
+const lastKnown = (s) => { const p = pathOf(s); return p[p.length - 1][0]; };
+const onBoard = (s, f) => s.start_frame <= f && (s.status === "open" || f <= s.end_frame);
+const toImg = (e) => { const r = view.getBoundingClientRect(); return [OX + (e.clientX - r.left) * W / r.width / Z, OY + (e.clientY - r.top) * H / r.height / Z]; };
+function nearest(x, y, maxD = 9) {   // only a click on the ring itself selects a mark
+  let best = null, bd = maxD;
+  for (const s of S.stays) if (onBoard(s, g)) { const [sx, sy] = posAt(pathOf(s), g); const d = Math.hypot(sx - x, sy - y); if (d < bd) { bd = d; best = s; } }
+  return best;
+}
+
+// ---------------------------------------------------------------- drawing
+const cssCache = {};
+function css(v) { return cssCache[v] ??= getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function draw() {
+  if (!S) return;
+  const im = frameImg(g);
+  if (!im.complete || !im.naturalWidth) return;
+  if (mode === "follow" && Z > 1 && !tracking) {        // zoomed while following: keep the bee in the middle part of the view
+    const fs = stay(focus);
+    if (fs) {
+      const [fx, fy] = posAt(pathOf(fs), g), sy = fy - Y0, vw = W / Z, vh = H / Z;
+      if (fx < OX + 0.25 * vw || fx > OX + 0.75 * vw || sy < OY + 0.25 * vh || sy > OY + 0.75 * vh) { OX = fx - vw / 2; OY = sy - vh / 2; clampView(); }
+    }
+  }
+  ctx.setTransform(Z, 0, 0, Z, -OX * Z, -OY * Z);
+  ctx.drawImage(im, 0, 0);
+  ctx.save(); ctx.strokeStyle = css("--roi"); ctx.lineWidth = 2 / Z; ctx.setLineDash([8 / Z, 6 / Z]); ctx.beginPath();
+  S.roi.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.closePath(); ctx.stroke(); ctx.restore();
+  const f = mode === "follow" ? stay(focus) : null;
+  if (mode !== "follow") {
+    if (showPaths) for (const s of S.stays) if (onBoard(s, g)) path(pathOf(s), css("--path"), 0.3, 1);
+    const sel = selected !== null && stay(selected);
+    if (sel) path(pathOf(sel), css("--path"), 0.45, 1.5);
+  }
+  if (showDots && mode !== "follow") for (const s of S.stays) {   // while following one bee, the others are hidden
+    if (!onBoard(s, g) || (f && s.stay_id === f.stay_id)) continue;
+    const [x, y] = drag && drag.moved && drag.id === s.stay_id && mouse ? [mouse[0], mouse[1] + Y0] : posAt(pathOf(s), g);
+    const sel = s.stay_id === selected;
+    if (s.status === "done") {
+      const hover = mouse && Math.hypot(mouse[0] - x, mouse[1] + Y0 - y) < 12;
+      doneDot(x, y - Y0, sel ? css("--accent") : css("--logged"), showNums || sel || hover ? s.stay_id : null, s.flags.includes("wasp"));
+    }
+    else openDot(x, y - Y0, sel, s.stay_id);
+  }
+  if (colMode && mode === "mark") {
+    const x0 = COLX[col] - 12, x1 = COLX[col + 1] + 12;
+    ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.6)"; ctx.fillRect(0, 0, Math.max(0, x0), H); ctx.fillRect(x1, 0, W - x1, H);
+    ctx.strokeStyle = css("--path"); ctx.lineWidth = 1.5 / Z; ctx.setLineDash([6 / Z, 6 / Z]);
+    ctx.strokeRect(Math.max(0, x0), 0, Math.min(W, x1) - Math.max(0, x0), H); ctx.restore();
+  }
+  if (nb) {                                   // new bee: spotlight on where you saw it, so it is not lost while stepping back
+    const a = nb.anchor;
+    if (mode === "find" && Math.abs(g - a.frame) <= 2 * S.fps) {   // near the click only: further back the bee may be elsewhere
+      ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.45)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
+      ctx.arc(a.x, a.y - Y0, 110, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
+    }
+    ctx.save(); ctx.setLineDash([4, 4]); ring(a.x, a.y - Y0, "#c9d1db"); ctx.restore();
+    label(a.x + 20 / Z, a.y - Y0 - 16 / Z, g === a.frame ? "new" : `new · seen at ${((a.frame - S.first) / S.fps).toFixed(1)} s`, "#c9d1db");
+    if (nb.start) ring(nb.start.x, nb.start.y - Y0, css("--accent"));
+  }
+  if (f) {
+    const [x, y] = tracking && mouse ? [mouse[0], mouse[1] + Y0] : posAt(pathOf(f), g);
+    ctx.save(); ctx.fillStyle = "rgba(5,8,12,0.55)"; ctx.beginPath(); ctx.rect(0, 0, W, H);
+    ctx.arc(x, y - Y0, 120, 0, Math.PI * 2, true); ctx.fill("evenodd"); ctx.restore();
+    ctx.save(); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 2.5 / Z; ctx.setLineDash([6 / Z, 5 / Z]);
+    ctx.beginPath(); ctx.arc(x, y - Y0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    label(x + 30 / Z, y - Y0 - 22 / Z, "#" + f.stay_id, css("--accent"));
+    path([...pathOf(f).filter((p) => p[0] <= g), [g, x, y]], css("--path"), 0.65, 2);
+    if (tracking) label(x - 26 / Z, y - Y0 + 40 / Z, "● rec", "#ff6b6b");   // trail up to now
+  }
+  drawMag(); updateText();
+}
+function dot(x, y, col, n, wasp) {
+  ctx.save(); ctx.lineWidth = 2 / Z; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, 5 / Z, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  label(x + 7 / Z, y - 7 / Z, n + (wasp ? " W" : ""), col); ctx.restore();
+}
+function doneDot(x, y, col, n, wasp) {   // a followed bee: small dot, number only on hover / selection / N
+  ctx.save(); ctx.lineWidth = 1.5 / Z; ctx.strokeStyle = "rgba(0,0,0,.75)"; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x, y, 4 / Z, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+  if (n !== null) label(x + 6 / Z, y - 6 / Z, n + (wasp ? " W" : ""), col);
+  else if (wasp) label(x + 6 / Z, y - 6 / Z, "W", col);
+}
+function openDot(x, y, sel, n) {
+  ctx.save(); ctx.lineWidth = (sel ? 3 : 2) / Z; ctx.strokeStyle = css("--accent");
+  ctx.beginPath(); ctx.arc(x, y, 7 / Z, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(x, y, 2 / Z, 0, Math.PI * 2); ctx.fill();
+  label(x + 9 / Z, y - 8 / Z, n, css("--accent")); ctx.restore();
+}
+function path(pts, col, alpha = 0.85, width = 2) {   // a bee's recorded path (start, your clicks, end)
+  if (pts.length < 2) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = col; ctx.lineWidth = width / Z; ctx.lineJoin = "round"; ctx.beginPath();
+  pts.forEach(([, x, y], i) => (i ? ctx.lineTo(x, y - Y0) : ctx.moveTo(x, y - Y0))); ctx.stroke();
+  ctx.fillStyle = col; for (const [, x, y] of pts) { ctx.beginPath(); ctx.arc(x, y - Y0, 1.5 / Z, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+function ring(x, y, col) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2.5 / Z; ctx.beginPath(); ctx.arc(x, y, 18, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+function label(x, y, txt, col) {
+  ctx.save(); ctx.font = `600 ${14 / Z}px system-ui, -apple-system, sans-serif`; ctx.lineWidth = 4 / Z; ctx.strokeStyle = "rgba(0,0,0,.75)";
+  ctx.strokeText(String(txt), x, y); ctx.fillStyle = col; ctx.fillText(String(txt), x, y); ctx.restore();
+}
+function drawMag() {
+  mctx.fillStyle = "#000"; mctx.fillRect(0, 0, mag.width, mag.height);
+  if (!mouse) return;
+  const m = Math.max(3, 1.5 * Z), w = mag.width / m * Z, h = mag.height / m * Z;   // source size in canvas pixels
+  mctx.imageSmoothingEnabled = false;
+  const cx0 = (mouse[0] - OX) * Z, cy0 = (mouse[1] - OY) * Z;   // canvas pixels under the pointer
+  mctx.drawImage(view, cx0 - w / 2, cy0 - h / 2, w, h, 0, 0, mag.width, mag.height);
+  mctx.strokeStyle = css("--accent"); mctx.lineWidth = 1.5; const cx = mag.width / 2, cy = mag.height / 2;
+  mctx.beginPath(); mctx.moveTo(cx - 12, cy); mctx.lineTo(cx + 12, cy); mctx.moveTo(cx, cy - 12); mctx.lineTo(cx, cy + 12); mctx.stroke();
+}
+function searched() { return Math.max(scannedTo, Math.min(...scannedCols)); }
+const colDone = (c) => scannedCols[c] >= S.eval_end - 1;
+function updateText() {
+  const seqI = Math.floor(g / 1800), local = g % 1800;
+  $("time").innerHTML = `<b>${((g - S.first) / S.fps).toFixed(2)} s</b> · frame ${g - S.first} / ${S.last - S.first} · seq ${String(S.seqs[seqI]).padStart(3, "0")} f${local}`;
+  $("slider").value = g - S.first;
+  if (Z > 1.01) $("time").innerHTML += ` · <b>zoom ${Z.toFixed(1)}×</b> (R reset)`;
+  const nO = openStays().length;
+  const nD = S.stays.length - nO, mins = (S.active_s + totalSec) / 60, rate = mins > 1 ? nD / mins : 0;
+  const clipS = (S.eval_end - S.first + 1) / S.fps, scanS = Math.min(clipS, (searched() - S.first) / S.fps);
+  $("count").innerHTML = `<b>${nD}</b> of ${S.stays.length} bees followed · ${nO} to go<br>searched for new bees: <b>${scanS.toFixed(0)}</b> of ${clipS.toFixed(0)} s<br>`
+    + `${mins.toFixed(0)} min clicked` + (rate ? ` · ${rate.toFixed(1)} bees/min` + (nO ? ` · ~${Math.ceil(nO / rate)} min left for the open ones` : "") : "");
+  $("bPlay").textContent = playing ? "❚❚ Pause" : "▶ Play";
+}
+
+// ---------------------------------------------------------------- sidebar
+function btn(text, key, fn, cls = "") {
+  const b = document.createElement("button"); b.className = cls;
+  b.innerHTML = `<span>${text}</span>` + (key ? `<kbd>${key}</kbd>` : ""); b.onclick = fn; return b;
+}
+function renderTask() {
+  const t = $("task"); t.innerHTML = "";
+  const add = (html) => { const d = document.createElement("div"); d.innerHTML = html; t.appendChild(d); return d; };
+  const box = (cls) => { const d = document.createElement("div"); d.className = cls; t.appendChild(d); return d; };
+  const nOpen = openStays().length;
+
+  if (mode === "find") {
+    add(`<h2>New bee: find its first frame</h2><p>Step back with <kbd>←</kbd> (<kbd>Shift</kbd> 10 frames, <kbd>[</kbd> 1 s) until it is not on the board yet. Then click it in its <b>first frame</b> on the board. At frame 0 it counts as already there.</p>`);
+    const b = box("btns");
+    b.append(btn("This is its first frame (where I clicked)", "Enter", () => pickStart(nb.anchor.frame, nb.anchor.x, nb.anchor.y), "primary"),
+      btn("It was there from frame 0", "0", () => seek(S.first)));
+    box("btns").append(btn("Cancel", "Esc", cancelNew));
+    return;
+  }
+  if (mode === "arrival") {
+    add(`<h2>How did it come?</h2>`);
+    const b = box("btns"); START_KEYS.forEach((k, i) => b.append(btn(START_LABEL[k], String(i + 1), () => setArrival(k))));
+    box("btns").append(btn("Back", "Esc", () => { nb.start = null; mode = "find"; renderTask(); draw(); }));
+    return;
+  }
+  if (mode === "follow") {
+    const s = stay(focus);
+    if (g === S.last) {
+      add(`<h2>Bee #${s.stay_id}: still there?</h2><p>Last frame. Click it if it moved.</p>`);
+      box("btns").append(btn("Yes, still there", "1", () => endAs("clip_end"), "primary"));
+    } else {
+      add(`<h2>Bee #${s.stay_id}</h2><p>Hold the mouse on the bee and press <kbd>Space</kbd>. When it is gone, step back with <kbd>←</kbd> and choose:</p>`);
+      const e = box("ends");
+      END_KEYS.forEach((k, i) => e.append(btn(END_LABEL[k], String(i + 1), () => endAs(k))));
+      e.append(btn("Still there at the end", "", () => seek(S.last), "wide"));
+    }
+    const r = box("row");
+    r.append(btn("+5 s", "F", () => jump(5)));
+    if (queueMode) r.append(btn("Later", "S", skip));
+    r.append(btn("Back", "Esc", backToMark));
+    const r2 = box("row");
+    r2.append(btn("Wasp", "W", () => toggleFlag("wasp"), s.flags.includes("wasp") ? "on" : ""),
+      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""),
+      btn("Delete", "", () => del(s), "danger"));
+    return;
+  }
+  if (selected !== null && stay(selected)) {
+    const s = stay(selected);
+    add(`<h2>Bee #${s.stay_id}</h2><p>${s.status === "open" ? "Marked, not followed yet." : `${END_LABEL[s.end_type]} · ${s.duration_s} s`}</p>`);
+    const b = box("btns");
+    b.append(btn(s.status === "open" ? "Follow it" : "Fix its end", "", () => startFollow(s.stay_id, false), "primary"));
+    const r = box("row");
+    r.append(btn("Wasp", "W", () => toggleFlag("wasp"), s.flags.includes("wasp") ? "on" : ""),
+      btn("Unsure", "U", () => toggleFlag("unsure"), s.flags.includes("unsure") ? "on" : ""),
+      btn("Delete", "", () => del(s), "danger"));
+    box("row").append(btn("Close", "Esc", () => { selected = null; renderTask(); draw(); }));
+    return;
+  }
+  if (colMode) {
+    const secs = (f) => ((Math.min(f, S.eval_end) - S.first) / S.fps).toFixed(0), total = ((S.eval_end - S.first + 1) / S.fps).toFixed(0);
+    add(`<h2>Column ${col + 1} of ${NCOL}</h2><p>Play (<kbd>Space</kbd>) and watch only this column. A bee without a dot: <b>click it</b>, find its first frame, then it is marked. Searched here: <b>${secs(scannedCols[col])} of ${total} s</b>.</p>`);
+    if (nOpen) box("btns").append(btn(`Follow ${nOpen} marked bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
+    else if (colDone(col)) {
+      const nxt = [...Array(NCOL).keys()].find((c) => !colDone(c));
+      if (nxt === undefined) add(`<p><b>All columns searched.</b> Exit column mode, then <b>Mark clip done</b>.</p>`);
+      else box("btns").append(btn(`Column ${col + 1} done → column ${nxt + 1} ▶`, "", () => goCol(nxt), "primary"));
+    } else box("btns").append(btn(playing ? "Pause" : "Play ▶", "Space", togglePlay, "primary"));
+    const r = box("row");
+    for (let c = 0; c < NCOL; c++) { const b = btn(`${c + 1}${colDone(c) ? " ✓" : ""}`, "", () => goCol(c), c === col ? "on" : ""); b.title = `${secs(scannedCols[c])} of ${total} s searched`; r.append(b); }
+    box("btns").append(btn("Exit column mode", "", () => { colMode = false; Z = 1; OX = 0; OY = 0; renderTask(); draw(); }));
+    return;
+  }
+  if (S.search_new === false) {          // train window (decision 84): first-frame bees only
+    if (g === S.first) add(`<h2>Train window: the bees of this frame</h2><p>Click <b>every bee on the board in this first frame</b> (inside the blue line). Then follow each one. Newcomers are not marked.</p>`);
+    else add(`<h2>Train window</h2><p>Only the bees of the first frame count. A bee you missed there: press <kbd>0</kbd> and click it in frame 0. A followed bee that comes back out of a crowd: click it, then OK at “Is this #n again?”.</p>`);
+    if (nOpen) box("btns").append(btn(`Follow ${nOpen} bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
+    else if (S.stays.length) add(`<p><b>All first-frame bees followed.</b> Check frame 0 once more for a missed bee, then <b>Mark clip done</b> (top right).</p>`);
+    if (g !== S.first) box("btns").append(btn("Back to frame 0", "0", () => seek(S.first)));
+    return;
+  }
+  if (g === S.first && !S.stays.length) {
+    add(`<h2>1. Click the bees you see</h2><p>One click per bee inside the blue line. Skip bees you cannot tell apart in a crowd. Missed ones you add later.</p>`);
+  } else if (g >= S.eval_end && !nOpen) {
+    add(`<h2>4. Check</h2><p>Play the clip again (1–2×). Every bee should have a dot; click any bee without one. Then <b>Mark clip done</b> (top right).</p>`);
+    box("btns").append(btn("Check from the start ▶", "", () => { seek(S.first); togglePlay(); }, "primary"));
+    return;
+  } else {
+    add(`<h2>3. Play on, click new bees</h2><p>A bee without a dot: <b>click it right where you see it</b>, then find its first frame. Follow the marked ones every ~10 s, so their dots move along. A dot next to its bee: <b>drag it onto the bee</b>.</p>`);
+  }
+  if (nOpen) box("btns").append(btn(`2. Follow ${nOpen} bee${nOpen === 1 ? "" : "s"} ▶`, "", () => startQueue(), "primary"));
+  else if (S.stays.length) box("btns").append(btn(playing ? "Pause" : "Play on ▶", "Space", togglePlay, "primary"));
+  if (S.stays.length) box("btns").append(btn("Search column by column (recommended)", "", () => goCol([...Array(NCOL).keys()].find((c) => !colDone(c)) ?? 0)));
+}
+function goCol(c) {           // a column continues where it was searched last
+  colMode = true; col = c; selected = null; playing = false; colView();
+  seek(Math.min(scannedCols[c], S.eval_end));
+}
+
+// ---------------------------------------------------------------- actions
+let toastTimer = null;
+function toast(msg, err = false) {
+  const t = $("toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.className = "toast"), err ? 5000 : 2400);
+}
+function scanStep(prev) {       // a jump (slider, "still there at the end", back from a batch) never counts as searched
+  if (mode !== "mark" || !S) return;
+  if (colMode) { if (g > prev && g - prev <= 61 && prev <= scannedCols[col] + 61) scannedCols[col] = Math.max(scannedCols[col], g); return; }
+  if (g > prev && g - prev <= 61 && prev <= scannedTo + 61) scannedTo = Math.max(scannedTo, g);
+}
+function seek(f) { g = Math.max(S.first, Math.min(S.last, Math.round(f))); prefetch(g, 30); trackTick(true); draw(); renderTask(); }
+function jump(sec) { const prev = g; playing = false; seek(g + sec * Math.round(S.fps)); scanStep(prev); updateText(); }
+function togglePlay() { playing = !playing; if (playing && g >= S.last) g = S.first; lastStep = performance.now(); updateText(); renderTask(); }
+
+async function onClick(e) {
+  const [x, iy] = toImg(e), y = iy + Y0;
+  if (mode === "find") { pickStart(g, x, y); return; }
+  if (mode === "arrival") { nb.start = { frame: g, x, y }; draw(); return; }
+  if (mode === "follow") {
+    const s = stay(focus);
+    if (g <= s.start_frame) { toast("Go forward first: clicks before the bee's start are ignored."); return; }
+    s.waypoints = s.waypoints.filter((w) => w[0] !== g); s.waypoints.push([g, Math.round(x), Math.round(y)]);
+    draw(); queueSave(s); return;   // (after a drag this only refreshes the point of the current frame)
+  }
+  // mark mode
+  if (!e.altKey && showDots) { const near = nearest(x, y); if (near) { selected = near.stay_id; toast(`Bee #${near.stay_id} selected · Alt+click sets a new mark right here`); renderTask(); draw(); return; } }
+  selected = null; playing = false;
+  if (g === S.first) {
+    const r = await save({ stay_id: undefined, flags: [], waypoints: [], start_frame: g, start_x: x, start_y: y, start_type: "clip_start", status: "open" });
+    if (r) toast(`Bee #${r.stay_id} marked`);
+    renderTask(); draw();
+  } else {
+    const back = S.stays.filter((s) => s.status === "done" && (s.end_type === "into_crowd" || s.end_type === "lost")
+        && g > s.end_frame && g - s.end_frame <= 3 * S.fps && Math.hypot(s.end_x - x, s.end_y - y) <= 60)
+      .sort((a, b) => Math.hypot(a.end_x - x, a.end_y - y) - Math.hypot(b.end_x - x, b.end_y - y))[0];
+    if (back && confirm(`Is this bee #${back.stay_id} again?\nIt went ${END_LABEL[back.end_type].toLowerCase()} ${((g - back.end_frame) / S.fps).toFixed(1)} s ago, ${Math.round(Math.hypot(back.end_x - x, back.end_y - y))} px from here.\n\nOK = same bee, continue it as one stay\nCancel = a new bee`)) {
+      return resume(back, x, y);
+    }
+    if (S.search_new === false) { toast("Train window: newcomers are not marked. A bee you missed in the first frame: press 0 and click it there."); return; }
+    nb = { anchor: { frame: g, x: Math.round(x), y: Math.round(y) }, start: null }; mode = "find"; renderTask(); draw();
+  }
+}
+async function pickStart(f, x, y) {      // the bee's first frame on the board
+  if (f > nb.anchor.frame) { toast("Go back: its first frame is before or at the frame where you clicked it.", true); return; }
+  nb.start = { frame: f, x: Math.round(x), y: Math.round(y) };
+  if (f === S.first) return setArrival("clip_start");   // already there at frame 0: no question needed
+  mode = "arrival"; seek(f);
+}
+async function setArrival(k) {
+  const a = nb.anchor, st = nb.start;
+  const wps = a.frame > st.frame ? [[a.frame, a.x, a.y]] : [];      // your first click stays as a point of its path
+  const r = await save({ stay_id: undefined, flags: [], waypoints: wps, start_frame: st.frame, start_x: st.x, start_y: st.y, start_type: k, status: "open" });
+  nb = null; mode = "mark";
+  if (r) toast(`Bee #${r.stay_id} marked · ${START_LABEL[k].toLowerCase()} at ${((st.frame - S.first) / S.fps).toFixed(1)} s`);
+  if (colMode) colView();
+  seek(a.frame);                           // back to where you were searching
+}
+async function resume(s, x, y) {   // the bee came back out of the crowd: its "into a crowd" end is removed, follow it on
+  const body = { stay_id: s.stay_id, flags: s.flags, start: { frame: s.start_frame, x: s.start_x, y: s.start_y, type: s.start_type },
+    waypoints: [...s.waypoints.filter((w) => w[0] < s.end_frame), [s.end_frame, s.end_x, s.end_y], [g, Math.round(x), Math.round(y)]] };
+  try { await api("/api/stay", body); await reload(); markSaved(); toast(`Bee #${s.stay_id} continues`); } catch (err) { toast(err.message, true); return; }
+  startFollow(s.stay_id, false);
+}
+function cancelNew() { const f = nb.anchor.frame; nb = null; mode = "mark"; if (colMode) colView(); seek(f); }
+function startQueue() { const q = openStays(); if (!q.length) return; startFollow(q[0].stay_id, true); }
+function startFollow(id, queue) {
+  if (mode !== "follow") returnFrame = g;   // from marking or from a new arrival: come back here
+  focus = id; queueMode = queue; mode = "follow"; selected = null; playing = false;
+  const s = stay(id); seek(s.status === "done" ? s.end_frame : lastKnown(s));
+}
+let saveTimer = null;
+function trackTick(force = false) {
+  if (!tracking || mode !== "follow" || !mouse) return;
+  const s = stay(focus);
+  if (!s || g <= s.start_frame) return;
+  if (!force && Math.abs(g - lastTrackFrame) < TRACK_EVERY) return;
+  const x = Math.round(mouse[0]), y = Math.round(mouse[1] + Y0);
+  s.waypoints = s.waypoints.filter((w) => w[0] !== g); s.waypoints.push([g, x, y]); lastTrackFrame = g;
+}
+function queueSave(s) { clearTimeout(saveTimer); saveTimer = setTimeout(() => save(s), 400); }
+async function endAs(type) {
+  const s = stay(focus);
+  if (type === "clip_end" && g !== S.last) { seek(S.last); return; }
+  if (g === S.last && type !== "clip_end") { toast("This is the last frame of the clip: use “Still there in the last frame”.", true); return; }
+  if (g < s.start_frame) { toast("This frame is before the bee's start.", true); return; }
+  clearTimeout(saveTimer);
+  const wp = s.waypoints.find((w) => w[0] === g);
+  const [x, y] = wp ? [wp[1], wp[2]] : posAt(pathOf({ ...s, status: "open" }), g);
+  s.waypoints = s.waypoints.filter((w) => w[0] < g);
+  const r = await save(s, { frame: g, x, y, type });
+  if (!r) return;
+  toast(`Bee #${r.stay_id}: ${END_LABEL[type].toLowerCase()} · ${r.duration_s} s`);
+  next();
+}
+function next() {
+  const q = openStays();
+  if (queueMode && q.length) {
+    const after = q.find((x) => x.stay_id > focus) || q[0];
+    return startFollow(after.stay_id, true);
+  }
+  if (queueMode && !q.length) toast("All marked bees are followed. Now step 3: play on and add new arrivals.");
+  backToMark();
+}
+function skip() {
+  const q = openStays().filter((x) => x.stay_id !== focus);
+  if (!q.length) { toast("No other open bee."); return; }
+  startFollow((q.find((x) => x.stay_id > focus) || q[0]).stay_id, true);
+}
+function backToMark() { if (colMode) colView(); clearTimeout(saveTimer); const s = stay(focus); if (s && s.status === "open") save(s); focus = null; mode = "mark"; playing = false; seek(returnFrame); }
+async function toggleFlag(f) {
+  const s = stay(mode === "follow" ? focus : selected); if (!s) return;
+  s.flags = s.flags.includes(f) ? s.flags.filter((x) => x !== f) : [...s.flags, f];
+  await save(s); renderTask(); draw();
+}
+async function del(s) {
+  if (!confirm(`Delete bee #${s.stay_id}?`)) return;
+  try { await api("/api/delete", { stay_id: s.stay_id }); await reload(); markSaved(); toast(`Bee #${s.stay_id} deleted`); }
+  catch (err) { toast(err.message, true); }
+  selected = null;
+  if (mode === "follow") next(); else { renderTask(); draw(); }
+}
+
+// ---------------------------------------------------------------- playback
+let lastStep = 0;
+function loop(now) {
+  if (playing && S) {
+    const step = Math.max(1, Math.round(S.fps * speed / 60)), dt = 1000 * step / (S.fps * speed);
+    const nxt = Math.min(S.last, g + step);
+    prefetch(nxt, 90);
+    const im = frameImg(nxt);
+    if (now - lastStep >= dt - 3 && im.complete && im.naturalWidth) {   // 3 ms tolerance: the screen refresh is ~1/60 s too
+      const prev = g; g = nxt; lastStep = Math.max(lastStep + dt, now - dt); scanStep(prev); trackTick(); draw();
+      if (g >= S.last) { playing = false; updateText(); renderTask(); }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+async function pollPreload() {
+  try {
+    const p = await api("/api/preload");
+    if (p.total && p.done < p.total) { $("load").textContent = `loading frames ${Math.round(100 * p.done / p.total)} %`; setTimeout(pollPreload, 1000); }
+    else $("load").textContent = "frames ready";
+  } catch { setTimeout(pollPreload, 3000); }
+}
+
+// ---------------------------------------------------------------- clicking time (gaps over 60 s are breaks)
+let lastInput = performance.now(), pendingSec = 0, totalSec = 0;
+function touch() { if (!S) return; const now = performance.now(); const d = (now - lastInput) / 1000; if (d < 60) { pendingSec += d; totalSec += d; } lastInput = now; }
+function beat() { if (!S) return; api("/api/time", { seconds: pendingSec, frame: g, scanned: scannedTo, scanned_cols: scannedCols }).catch(() => {}); pendingSec = 0; }
+setInterval(beat, 20000);
+window.addEventListener("beforeunload", () => { if (S) navigator.sendBeacon(`/api/time?clip=${encodeURIComponent(CLIP)}`, JSON.stringify({ seconds: pendingSec, frame: g, scanned: scannedTo, scanned_cols: scannedCols })); });
+
+// ---------------------------------------------------------------- input
+view.addEventListener("click", (e) => { touch(); if (ignoreClick) return; onClick(e); });
+view.addEventListener("mousemove", (e) => {
+  mouse = toImg(e);
+  if (drag) { if (Math.hypot(mouse[0] - drag.x0, mouse[1] - drag.y0) > 3) drag.moved = true; draw(); return; }
+  if (tracking || (mode === "mark" && !playing)) draw(); else drawMag();
+});
+view.addEventListener("mousedown", (e) => {
+  if (mode !== "mark" || e.button !== 0 || e.altKey || !showDots) return;
+  const [x, iy] = toImg(e), near = nearest(x, iy + Y0);
+  if (near) drag = { id: near.stay_id, x0: x, y0: iy, moved: false };
+});
+window.addEventListener("mouseup", async () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved || !mouse) { draw(); return; }
+  ignoreClick = true; setTimeout(() => (ignoreClick = false), 0);
+  const s = stay(d.id), x = Math.round(mouse[0]), y = Math.round(mouse[1] + Y0);
+  if (!onBoard(s, g)) { toast(`Bee #${s.stay_id} is not on the board in this frame`, true); draw(); return; }
+  if (g === s.start_frame) { s.start_x = x; s.start_y = y; }
+  else if (s.status === "done" && g === s.end_frame) { s.end_x = x; s.end_y = y; }
+  else { s.waypoints = s.waypoints.filter((w) => w[0] !== g); s.waypoints.push([g, x, y]); }
+  const r = await save(s, s.status === "done" ? { frame: s.end_frame, x: s.end_x, y: s.end_y, type: s.end_type } : undefined);
+  if (r) toast(`Bee #${s.stay_id} corrected at ${((g - S.first) / S.fps).toFixed(2)} s`);
+  selected = null; renderTask(); draw();
+});
+view.addEventListener("mousedown", (e) => { if (mode !== "follow" || e.button !== 0) return; mouse = toImg(e); tracking = true; lastTrackFrame = -1; trackTick(true); draw(); });
+const stopTracking = () => {   // letting go pauses the video: choose how the bee left (1-6), or press again / Space to go on
+  if (!tracking) return;
+  tracking = false; playing = false;
+  const s = stay(focus); if (s) queueSave(s);
+  draw(); renderTask();
+};
+window.addEventListener("mouseup", stopTracking);
+view.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const r = view.getBoundingClientRect(), k = W / r.width / Z;   // screen px -> strip px
+  if (e.shiftKey) { OY += (e.deltaY || e.deltaX) * k; clampView(); draw(); return; }
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { OX += e.deltaX * k; clampView(); draw(); return; }
+  const [px, py] = toImg(e);
+  zoomAt(px, py, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.003)));
+  mouse = toImg(e); draw(); updateText();
+}, { passive: false });
+view.addEventListener("mouseleave", () => { stopTracking(); mouse = null; drawMag(); });
+$("bPlay").onclick = () => { touch(); togglePlay(); };
+$("speed").onchange = (e) => { speed = parseFloat(e.target.value); e.target.blur(); };
+$("slider").oninput = (e) => { touch(); playing = false; seek(S.first + parseInt(e.target.value, 10)); };
+function toggleDots() { showDots = !showDots; toast(showDots ? "Dots shown" : "Dots hidden (H)"); draw(); }
+window.addEventListener("keydown", (e) => {
+  if (!S || e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey) return;
+  touch();
+  const k = e.key;
+  if (k === " ") { e.preventDefault(); if (mode !== "find" && mode !== "arrival") togglePlay(); return; }
+  if (k === "Enter" && mode === "find") { e.preventDefault(); pickStart(nb.anchor.frame, nb.anchor.x, nb.anchor.y); return; }
+  if (k === "0" && (mode === "find" || (mode === "mark" && S.search_new === false))) { seek(S.first); return; }
+  if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); playing = false; const prev = g; seek(g + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 10 : 1)); scanStep(prev); updateText(); return; }
+  if (k === "]" || k === "[") { jump(k === "]" ? 1 : -1); return; }
+  if (k === "f" || k === "F") { jump(5); return; }
+  if (k === "h" || k === "H") { toggleDots(); return; }
+  if (k === "r" || k === "R") { Z = 1; OX = 0; OY = 0; draw(); updateText(); toast("Zoom reset"); return; }
+  if (k === "n" || k === "N") { showNums = !showNums; toast(showNums ? "Numbers shown (N)" : "Numbers only on hover"); draw(); return; }
+  if (k === "t" || k === "T") { showPaths = !showPaths; toast(showPaths ? "Paths of all bees shown (T)" : "Paths hidden"); draw(); return; }
+  if (/^[1-6]$/.test(k)) {
+    const i = parseInt(k, 10) - 1;
+    if (mode === "arrival") { if (i < START_KEYS.length) setArrival(START_KEYS[i]); }
+    else if (mode === "follow") endAs(g === S.last ? "clip_end" : END_KEYS[i]);
+    return;
+  }
+  if ((k === "s" || k === "S") && mode === "follow" && queueMode) { skip(); return; }
+  if (k === "w" || k === "W") { toggleFlag("wasp"); return; }
+  if (k === "u" || k === "U") { toggleFlag("unsure"); return; }
+  if (k === "Escape") {
+    if (mode === "find") return cancelNew();
+    if (mode === "arrival") { nb.start = null; mode = "find"; }
+    else if (mode === "follow") return backToMark();
+    else selected = null;
+    renderTask(); draw();
+  }
+});
+
+// ---------------------------------------------------------------- start page
+const LIGHT = { even: "even light", sunny: "sunny", "2125": "other setup (2125)" };
+const rate = (c) => (c.active_s > 60 ? (c.n_stays - c.n_open) / (c.active_s / 60) : 0);
+async function home() {
+  document.body.classList.add("home");
+  const { clips } = await api("/api/clips");
+  for (const c of clips) {
+    const list = c.role === "train" ? $("trainList") : $("clipList");
+    if (c.role === "train") $("trainPart").hidden = false;
+    const seq = (s) => String(s).padStart(3, "0");
+    const span = c.window_seqs ? `seq ${seq(c.window_seqs[0])} of ${seq(c.seqs[0])}–${seq(c.seqs[c.seqs.length - 1])}` : `seq ${seq(c.seqs[0])}–${seq(c.seqs[c.seqs.length - 1])}`;
+    const done = c.n_stays - c.n_open;
+    const el = document.createElement("div"); el.className = "clip" + (c.available ? "" : " locked");
+    el.innerHTML = `<div class="cid">${c.id}</div>
+      <div><div class="what"><span class="badge ${c.role}">${c.role}</span> rec ${c.rec} · ${span} · ${c.seconds} s · ${LIGHT[c.light] || c.light}${c.pass === 2 ? " · blind pass" : ""}</div>
+        <div class="why">${c.available ? c.why : c.locked_why}</div></div>
+      <div><div class="nums"><b>${done}</b> of ${c.n_stays} bees followed${c.n_open ? ` · ${c.n_open} to go` : ""}${c.done ? ' · <span class="done-tag">done ✓</span>' : ""}</div>
+        <div class="bar"><div style="width:${c.n_stays ? Math.round(100 * done / c.n_stays) : 0}%"></div></div>
+        ${c.search_new ? `<div class="nums">searched for new bees: ${c.scanned_s.toFixed(0)} of ${c.seconds.toFixed(0)} s</div>
+        <div class="bar thin"><div style="width:${Math.round(c.scanned * 100)}%; background: var(--path)"></div></div>` : `<div class="nums">first-frame bees only, no search for newcomers</div>`}
+        <div class="nums">${c.active_min} min clicked${rate(c) ? ` · ${rate(c).toFixed(1)} bees/min` + (c.n_open ? ` · ~${Math.ceil(c.n_open / rate(c))} min left for the open ones` : "") : ""}</div></div>
+      <div></div>`;
+    const b = document.createElement("button"); b.className = c.done ? "" : "primary"; b.disabled = !c.available;
+    b.textContent = !c.available ? "Locked" : c.done ? "Open again" : c.n_stays ? "Continue" : "Start";
+    b.onclick = () => (location.href = `/?clip=${encodeURIComponent(c.id)}`);
+    el.lastElementChild.appendChild(b); list.appendChild(el);
+  }
+}
+
+// ---------------------------------------------------------------- start
+(async () => {
+  if (!CLIP) return home();
+  try { await reload(); } catch (err) { S = null; await home(); toast(err.message, true); return; }
+  Y0 = S.crop[0]; H = S.crop[1] - S.crop[0]; W = S.width;
+  view.width = W; view.height = H;
+  mag.height = Math.round(mag.width * 3 / 5);
+  $("slider").max = S.last - S.first;
+  document.title = `${S.id} · Stay clicker`;
+  $("title").textContent = S.id;
+  $("role").textContent = S.role; $("role").className = "badge " + S.role;
+  const seq = (s) => String(s).padStart(3, "0");
+  $("sub").textContent = `rec ${S.rec} · seq ${seq(S.seqs[0])}–${seq(S.seqs[S.seqs.length - 1])}` +
+    (S.pass === 2 ? ` · blind pass, seq ${seq(S.seqs[Math.floor(S.first / 1800)])} only` : "") + ` · ${((S.last - S.first + 1) / S.fps).toFixed(1)} s · ${LIGHT[S.light] || S.light}`;
+  const doneBtn = () => { $("bDone").textContent = S.done ? "Done ✓ (undo)" : "Mark clip done"; $("bDone").className = S.done ? "" : "primary"; };
+  doneBtn();
+  $("bDone").onclick = async () => {
+    if (!S.done) {
+      let ck;
+      try { ck = await api("/api/check"); } catch (err) { toast(err.message, true); return; }
+      if (ck.blocking.length) { toast("Not done yet: " + ck.blocking.join(" · "), true); return; }
+      const msg = ck.warnings.length ? "Please check first:\n\n• " + ck.warnings.join("\n• ") + "\n\nMark done anyway?"
+                                     : `Mark ${S.id} as done? ${ck.n_stays} bees, no warnings.`;
+      if (!confirm(msg)) return;
+    }
+    try { const r = await api("/api/done", { done: !S.done }); S.done = r.done; doneBtn(); refreshLog(); toast(S.done ? `${S.id} marked done` : `${S.id} reopened`); }
+    catch (err) { toast(err.message, true); }
+  };
+  scannedTo = S.scanned_frame ?? S.first;
+  if (S.col_x) { COLX = S.col_x; NCOL = COLX.length - 1; }
+  scannedCols = S.scanned_cols || Array(NCOL).fill(S.first);
+  g = S.first; prefetch(g, 60); renderTask(); draw(); pollPreload(); refreshLog();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

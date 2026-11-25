@@ -1,0 +1,84 @@
+# Results tracker – Die Türsteher
+
+The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; one-time test done (§6, [test_results.md](test_results.md)); whole-recording shares follow.
+
+How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions (AGENTS.md, evaluation protocol).
+
+## 1. The question (Intro)
+How long does each bee stay on the landing board, and which share of bees lingers instead of passing? We measure *how long*, never *what* a bee does. Output for the beekeeper: the share of lingering bees over the day. Literature and definition: [research_lingering.md](../research/research_lingering.md).
+
+## 2. Seeing the bees: detector v1 (Method / Results)
+| number | value | source |
+|---|---|---|
+| val AP50, YOLO26s-seg, 40 hand-labelled train frames | **0.984** [0.980, 0.989] | [models.md](../method/models.md) §top |
+| non-learning baseline (background median + blobs) | 0.64 | [models.md](../method/models.md) |
+| speed on the Mac CPU | 0.102 s per frame (p50, batch 1) | [models.md](../method/models.md) |
+
+**Why:** every later step needs one mask per bee; the baseline shows what no learning gives (S.30). **What we won:** sitting bees and touching bees are found, which the baseline misses.
+
+## 3. Following the bees: tracking (Method / Results / Discussion)
+**Product pipeline P1** = ByteTrack (start 0.7, follow down to 0.6, keep a lost bee 1 s) + tight stitching (join pieces ≤ 1 s and ≤ 20 px apart, never across the hive slit) + stay rules (on board = mask centre in the ROI; a bee lost in a crowd is censored, "stayed at least this long"; stays < 0.25 s dropped). Why ByteTrack: [tracking.md §1b](../method/tracking.md).
+
+| V1, τ 12 s, stays ≥ 0.25 s | P1 | source |
+|---|---|---|
+| lingering F1 (unit bootstrap, as at the test) | **0.72** [0.64, 0.79], precision 0.77, recall 0.68 | `reports/phase4/final_race/P1.json`, `reports/phase4/level3/cotracker/` |
+| bees followed through ≥ 80 % of their stay by one track (mostly tracked) | 0.44 | same |
+| share of lingering arrivals, predicted − true (headline share, decision 89) | −0.06 [−0.25, 0.15] | decision 89 |
+
+**The story in one line:** per bee we follow only 44 % through their whole stay, yet 72 % of the lingering verdicts are right and the share is off by a few points, because a break inside a long stay rarely moves a bee across τ.
+
+### 3.1 What we tried, why, and what it gave (all on V1; full table in [tracking.md §3](../method/tracking.md))
+| step | why we did it | how it works | what it won |
+|---|---|---|---|
+| fair scorer | the first scorer drew long stays as straight lines past the window | cut each stay at its real position | 0.26 → 0.34 mostly tracked: a measuring error, not a tracker gain |
+| 456 settings of 7 trackers | find the best off-the-shelf tracker | thresholds × buffers on V1 | top five within 0.03; ByteTrack keeps the share right (§1b) |
+| tight stitching (P1) | tracks break when one bee covers another | join a piece that ends with one that starts close by | 0.37 → 0.44 |
+| diagnosis | why bees get lost | check detections, tracks, deaths | the detector sees the bee in 84 % of stays; the limit is bees hidden under bees |
+| click-lag correction | the hand trails a moving bee by ~0.25 s | shift playback clicks back 15 frames | ±0.01: our clicks are accurate enough |
+| ~300 yes/no answers (active learning) | following a bee takes minutes, a yes/no seconds | the app asks about the joins the model is least sure of | a link model, but no gain on V1 |
+| 255 hand-followed train bees (TR01–TR03, 36 bee-minutes) | clean examples of "same bee" vs "neighbour" | train the link model and an identity network on them | identity network now tells a bee from its neighbour better than raw pixels (AUC 0.80–0.83 vs 0.74 after 0.5 s); lingering verdict unchanged |
+| CoTracker3 (two variants, 21 settings) | a state-of-the-art point tracker, a colleague's tip | carry a point per bee through the video | excellent motion (1.7 px after 16 frames) but no better verdict: bees don't move too fast, they hide |
+| flight filter | flying bees should not start a stay | speed rule; 0.25 s minimum stay | speed rule finds 0–1 of 3 landings; the minimum stay removes the flight fragments |
+
+### 3.2 Final race (decision 92 rule, decision 93 result)
+Slide visuals (design system, German): `reports/phase4/visuals/race_final.png` (every candidate vs. P1, paired intervals) and `journey_numberline.png` (all attempts on one scale with the two ceilings), from `scripts/36j_tracking_visuals.py`. Explanations of every method: [tracking.md §0](../method/tracking.md) (incl. §0.7 CoTracker3, §0.8 flying bees, the final method in one paragraph).
+Every remaining candidate against P1 on the same resampled video (paired block bootstrap). Nothing beats P1; ties go to the simpler pipeline. Table: [tracking.md §1c](../method/tracking.md), `reports/phase4/final_race/summary.md`.
+
+| candidate | lingering F1 | Δ F1 vs P1 [paired 95 %] | headline share error |
+|---|---|---|---|
+| **P1** | **0.72** | – | **−0.06** |
+| P1 + link model | 0.72 | +0.004 [+0.000, +0.014] | −0.05 |
+| P1 + identity network (seed 0 / 1) | 0.72 | +0.004 / +0.000 | −0.06 / −0.07 |
+| CoTracker3, point owns the identity | 0.72 | +0.002 [−0.045, +0.101] | −0.28 |
+| CoTracker3 as motion model | 0.70 | −0.022 [−0.102, −0.005] | −0.16 |
+| own centroid tracker + stitching | 0.59 | −0.131 [−0.197, −0.054] | −0.35 |
+
+## 4. From stays to the answer: τ and the share (Method / Results)
+| number | value | source |
+|---|---|---|
+| τ, where passing turns into lingering (two-process fit, censored) | **12.0 s** [10.1, 14.2] | `reports/phase5/survival/…/summary.json`, [survival.md](../method/survival.md) |
+| share of lingering arrivals, non-test 2123 (P1 run over whole recordings) | **0.42** [0.40, 0.45] | decision 89 |
+
+**Why τ from data:** the threshold is fitted where the short "passing" and the long "lingering" stay populations cross, instead of being set by hand (regression + threshold, S.74–75).
+
+## 5. Human reference (Results / Discussion)
+- Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/models/human_ceiling/`).
+- Stays: **V1b** (blind re-click of V1 0–10 s), David 26.11. evening: how often two passes of the same person agree on lingering; puts the 0.72 into context (annotator variability, S.218).
+
+## 6. One-time test (run 25.11.2026, decision 98)
+T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generalisation = the gap between 2123 and 2125, one unseen setup only. Every number with interval, n and source: **[test_results.md](test_results.md)**.
+
+| number | 2123 test | 2125 test | gap / note |
+|---|---|---|---|
+| detector AP50 (40 frames) | **0.983** [0.972, 0.986] (1,313 bees) | **0.974** [0.960, 0.982] (606 bees) | +0.009 [−0.006, +0.023] |
+| baseline AP50 | 0.687 [0.641, 0.739] | 0.303 [0.263, 0.350] | +0.384 [+0.316, +0.449] |
+| lingering F1 (T1 / T3) | **0.58** [0.51, 0.64] (288 stays) | **0.65** [0.55, 0.73] (159 stays) | val V1 0.72 |
+| share of lingering arrivals, predicted − true | **−0.24** [−0.38, −0.09] (0.46 vs 0.70) | **+0.14** [−0.09, 0.37] (0.61 vs 0.47) | val V1 −0.06; signs differ: clip noise and setup can't be separated |
+| mostly tracked | 0.30 | 0.36 | val V1 0.44 |
+
+**The story in one line:** finding bees transfers to the new setup (the baseline does not); per bee the lingering verdict is right about 6 times in 10; the share on a single 60-s clip is off by up to a quarter, so window shares carry that error next to their sampling interval.
+
+## 7. Limits (Discussion)
+- One 30-s val clip (167 stays); block-bootstrap intervals are wide ([0.51, 0.83] for P1's F1) because neighbouring bees share crowds and errors.
+- The tracking limit is hidden bees; no tracker or learned linking recovers them. Next: crowd instance labels for the detector, a `flying` class (only 18 flagged train bees so far), a steeper camera angle.
+- 2125 is one unseen setup; no general robustness claim.

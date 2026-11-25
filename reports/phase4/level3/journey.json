@@ -1,0 +1,171 @@
+{
+ "metric": "mostly tracked: hand-clicked V1 stays followed >= 80 % by one predicted stay (not over-merged where available)",
+ "milestones": [
+  {
+   "step": "ByteTrack, defaults",
+   "note": "first scorer",
+   "value": 0.2634730538922156,
+   "kind": "path",
+   "source": "grid_V1/V1__bytetrack_b1s__all_censored.json (mostly_tracked, 21.11.)"
+  },
+  {
+   "step": "Fair scorer",
+   "note": "stays cut where they really are",
+   "value": 0.33532934131736525,
+   "kind": "path",
+   "source": "search_V1/race/0_bytetrack_defaults__lag15.json"
+  },
+  {
+   "step": "152 tracker settings",
+   "note": "7 trackers, thresholds",
+   "value": 0.3712574850299401,
+   "kind": "path",
+   "source": "search_V1/trackers.csv (best without stitching)"
+  },
+  {
+   "step": "Own mask tracker",
+   "note": "mask overlap",
+   "value": 0.3413173652694611,
+   "kind": "dead",
+   "source": "search_V1/trackers.csv"
+  },
+  {
+   "step": "Merge-aware tracker",
+   "note": "F1 drops to 0.47",
+   "value": 0.35,
+   "kind": "dead",
+   "source": "STATUS 22.11. (run lost in restart)"
+  },
+  {
+   "step": "Loose stitching",
+   "note": "links across the slit",
+   "value": 0.33532934131736525,
+   "kind": "dead",
+   "source": "search_V1/trackers.csv"
+  },
+  {
+   "step": "Detector NMS 0.8 / 0.9 / none",
+   "note": "duplicates",
+   "value": 0.41,
+   "kind": "dead",
+   "source": "docs/method/models.md (predict settings checked)"
+  },
+  {
+   "step": "Tight stitching",
+   "note": "1 s, 20 px, never at the slit",
+   "value": 0.437125748502994,
+   "kind": "best",
+   "share": -0.020013806457171213,
+   "source": "search_V1/ladder/3_bytetrack06_tight_stitching.json"
+  },
+  {
+   "step": "Own centroid tracker",
+   "note": "+ stitching, false long stays",
+   "value": 0.46706586826347307,
+   "kind": "side",
+   "share": -0.2417495197604267,
+   "source": "search_V1/ladder/3_centroid8_tight_stitching.json"
+  },
+  {
+   "step": "Cut and re-stitch",
+   "note": "share goes wrong",
+   "value": 0.49101796407185627,
+   "kind": "side",
+   "share": -0.5805871758555894,
+   "source": "search_V1/cuts.csv (P2_j0_sa_t1)"
+  },
+  {
+   "step": "Two trackers agree",
+   "note": "precision 0.88",
+   "value": 0.42,
+   "kind": "dead",
+   "source": "STATUS 22.11. (consensus run lost in restart)"
+  },
+  {
+   "step": "Learned identity",
+   "note": "appearance, no real gain",
+   "value": 0.4550898203592814,
+   "kind": "dead",
+   "share": -0.0206229771180908,
+   "source": "identity/stitch_P1_raw_pixels_w1.json (trained embedding 0.44: identity/stitch_P1_trained_embedding_w1.json)"
+  },
+  {
+   "step": "Hidden-bee witness",
+   "note": "same neighbour at both ends",
+   "value": 0.41317365269461076,
+   "kind": "dead",
+   "share": -0.02658727016328133,
+   "source": "search_V1/more/occlusion_witness_g2_w25_d60.json"
+  },
+  {
+   "step": "Forward x backward",
+   "note": "track the video both ways",
+   "value": 0.4311377245508982,
+   "kind": "dead",
+   "share": -0.0759833028868403,
+   "source": "search_V1/more/forward_x_backward_g1_d20.json"
+  },
+  {
+   "step": "Split merged masks",
+   "note": "creates false bees",
+   "value": 0.40718562874251496,
+   "kind": "dead",
+   "share": -0.021671392990411653,
+   "source": "search_V1/more/mask_split_1p6_g1_d20.json"
+  },
+  {
+   "step": "Flight speed rule",
+   "note": "stays start at landing",
+   "value": 0.449,
+   "kind": "dead",
+   "source": "reports/phase4/level3/flight/ (best of 150-600 px/s)"
+  },
+  {
+   "step": "Yes/no link answers",
+   "note": "active learning, 300 answers",
+   "value": 0.455,
+   "kind": "dead",
+   "source": "reports/phase4/linking/V1_P1tight_link_lr_v1_p0.2.json"
+  },
+  {
+   "step": "CoTracker3 motion",
+   "note": "point tracker predicts motion",
+   "value": 0.365,
+   "kind": "dead",
+   "source": "reports/phase4/level3/cotracker/ (best mostly tracked)"
+  },
+  {
+   "step": "CoTracker3 point",
+   "note": "point owns the identity",
+   "value": 0.377,
+   "kind": "dead",
+   "source": "reports/phase4/level3/cotracker/ (best mostly tracked)"
+  },
+  {
+   "step": "Hand-tracked links",
+   "note": "255 train bees, link model",
+   "value": 0.455,
+   "kind": "dead",
+   "source": "reports/phase4/final_race/P1_link.json"
+  },
+  {
+   "step": "Clean-pair identity",
+   "note": "255 train bees, 2 seeds",
+   "value": 0.449,
+   "kind": "dead",
+   "source": "reports/phase4/final_race/P1_id_s0.json"
+  }
+ ],
+ "ceilings": {
+  "perfect_stitching": [
+   0.30538922155688625,
+   0.5029940119760479
+  ],
+  "some_track_on_bee": [
+   0.7784431137724551,
+   0.9101796407185628
+  ]
+ },
+ "goal": 0.75,
+ "literature": "Bozek et al. 2021: ~79 % of trajectories over 5 min, inside the hive, trained identity network (other metric)"
+}

@@ -1,0 +1,735 @@
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/24_predict.py --run data/models/session2/y26s_l12_n40_s0 --split test --name y26s_l12_n40_s0 --final-test
+rec2123_seq030_f0100.png: 192 detections
+rec2123_seq030_f0900.png: 163 detections
+rec2123_seq031_f0900.png: 179 detections
+rec2123_seq031_f1700.png: 150 detections
+rec2123_seq032_f0100.png: 161 detections
+rec2123_seq032_f0900.png: 204 detections
+rec2123_seq033_f0900.png: 176 detections
+rec2123_seq033_f1700.png: 191 detections
+rec2123_seq034_f0100.png: 176 detections
+rec2123_seq034_f0900.png: 174 detections
+rec2123_seq067_f0900.png: 195 detections
+rec2123_seq067_f1700.png: 190 detections
+rec2123_seq068_f0100.png: 186 detections
+rec2123_seq068_f0900.png: 191 detections
+rec2123_seq069_f0900.png: 178 detections
+rec2123_seq069_f1700.png: 196 detections
+rec2123_seq070_f0100.png: 212 detections
+rec2123_seq070_f0900.png: 203 detections
+rec2123_seq071_f0900.png: 187 detections
+rec2123_seq071_f1700.png: 211 detections
+rec2125_seq001_f0900.png: 148 detections
+rec2125_seq002_f0900.png: 117 detections
+rec2125_seq003_f0900.png: 131 detections
+rec2125_seq004_f0900.png: 106 detections
+rec2125_seq005_f0900.png: 139 detections
+rec2125_seq006_f0900.png: 141 detections
+rec2125_seq007_f0900.png: 158 detections
+rec2125_seq008_f0900.png: 123 detections
+rec2125_seq009_f0900.png: 115 detections
+rec2125_seq010_f0900.png: 109 detections
+rec2125_seq011_f0900.png: 101 detections
+rec2125_seq012_f0900.png: 91 detections
+rec2125_seq013_f0900.png: 115 detections
+rec2125_seq014_f0900.png: 130 detections
+rec2125_seq015_f0900.png: 104 detections
+rec2125_seq016_f0900.png: 70 detections
+rec2125_seq017_f0900.png: 117 detections
+rec2125_seq018_f0900.png: 114 detections
+rec2125_seq019_f0900.png: 128 detections
+rec2125_seq020_f0900.png: 136 detections
+
+Wrote data/predictions/y26s_l12_n40_s0_test.json (6108 detections on 40 frames)
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/23_baseline.py --split test --rec 2123 --name baseline_rec2123 --final-test
+rec2123_seq030_f0100.png: 73 detections
+rec2123_seq030_f0900.png: 70 detections
+rec2123_seq031_f0900.png: 73 detections
+rec2123_seq031_f1700.png: 68 detections
+rec2123_seq032_f0100.png: 74 detections
+rec2123_seq032_f0900.png: 77 detections
+rec2123_seq033_f0900.png: 75 detections
+rec2123_seq033_f1700.png: 81 detections
+rec2123_seq034_f0100.png: 84 detections
+rec2123_seq034_f0900.png: 77 detections
+rec2123_seq067_f0900.png: 80 detections
+rec2123_seq067_f1700.png: 89 detections
+rec2123_seq068_f0100.png: 85 detections
+rec2123_seq068_f0900.png: 84 detections
+rec2123_seq069_f0900.png: 86 detections
+rec2123_seq069_f1700.png: 93 detections
+rec2123_seq070_f0100.png: 88 detections
+rec2123_seq070_f0900.png: 85 detections
+rec2123_seq071_f0900.png: 86 detections
+rec2123_seq071_f1700.png: 92 detections
+
+Wrote data/predictions/baseline_rec2123_test.json (1620 detections on 20 frames)
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/23_baseline.py --split test --rec 2125 --name baseline_rec2125 --final-test --bee-scale
+rec2125_seq001_f0900.png: 54 detections
+rec2125_seq002_f0900.png: 51 detections
+rec2125_seq003_f0900.png: 53 detections
+rec2125_seq004_f0900.png: 54 detections
+rec2125_seq005_f0900.png: 50 detections
+rec2125_seq006_f0900.png: 56 detections
+rec2125_seq007_f0900.png: 60 detections
+rec2125_seq008_f0900.png: 54 detections
+rec2125_seq009_f0900.png: 34 detections
+rec2125_seq010_f0900.png: 42 detections
+rec2125_seq011_f0900.png: 40 detections
+rec2125_seq012_f0900.png: 47 detections
+rec2125_seq013_f0900.png: 47 detections
+rec2125_seq014_f0900.png: 49 detections
+rec2125_seq015_f0900.png: 39 detections
+rec2125_seq016_f0900.png: 28 detections
+rec2125_seq017_f0900.png: 42 detections
+rec2125_seq018_f0900.png: 49 detections
+rec2125_seq019_f0900.png: 44 detections
+rec2125_seq020_f0900.png: 55 detections
+
+Wrote data/predictions/baseline_rec2125_test.json (948 detections on 20 frames)
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/22_eval_masks.py --pred data/predictions/y26s_l12_n40_s0_test.json --split test --conf 0.5592458844184875 --out reports/models/yolo26/eval/final_test --name y26s_l12_n40_s0 --final-test
+Test access recorded in reports/phase4/test_access.log
+# Level-1 mask scores - y26s_l12_n40_s0 on test
+
+Written by `scripts/22_eval_masks.py` on 25.11.2026. Predictions: `data/predictions/y26s_l12_n40_s0_test.json` ({"model": "y26s_l12_n40_s0", "script": "scripts/24_predict.py", "ultralytics": "8.4.208", "weights_sha256": "bb6e4d770ea173351d27837f54146b94c2ce1256baf35d8660521c2f775c912e", "images": "data/images_v2", "predict_args": {"imgsz": 1088, "conf": 0.001, "iou": 0.7, "max_det": 300, "nms": null, "retina_masks": true, "agnostic_nms": false, "device": "cpu", "batch": 1, "verbose": false, "save": false}, "run_info": {"name": "y26s_l12_n40_s0", "date": "2026-11-16T13:05:58", "model": "yolo26s-seg.pt", "variant": "grey", "subset": "n40", "dataset": "v1.2_round12_img2", "train_list_sha256": "02c873f170bf893c2ef2e61554c29a32fd444c07226efa14eda3791d54a67ce4", "split": "split_v1", "n_train": 40, "n_val": 12, "train_args": {"imgsz": 1088, "epochs": 300, "patience": 100, "batch": 4, "nbs": 4, "optimizer": "AdamW", "lr0": 0.001, "deterministic": true, "mask_ratio": 4, "overlap_mask": true, "rect": false, "mosaic": 0.5, "close_mosaic": 10, "mixup": 0.0, "cutmix": 0.0, "copy_paste": 0.0, "fliplr": 0.5, "flipud": 0.0, "degrees": 0.0, "translate": 0.1, "scale": 0.5, "hsv_h": 0.015, "hsv_s": 0.7, "hsv_v": 0.4, "conf": 0.001, "iou": 0.7, "max_det": 300, "nms": null, "cache": false, "amp": true, "plots": true, "val": true, "workers": 2, "device": 0, "seed": 0}, "batch_requested": 4, "accumulate": 1, "epochs_run": 207, "best_fitness": 1.27662, "ultralytics_val_best": {"metrics/precision(B)": 0.9496463914505269, "metrics/recall(B)": 0.9667553191489362, "metrics/mAP50(B)": 0.9862040871119953, "metrics/mAP50-95(B)": 0.6690434182188103, "metrics/precision(M)": 0.947228828734974, "metrics/recall(M)": 0.9786428627208769, "metrics/mAP50(M)": 0.989472887169628, "metrics/mAP50-95(M)": 0.6073873688723316}, "ultralytics": "8.4.208", "torch": "2.11.0+cu130", "cuda": "13.0", "gpu": "Tesla T4", "gpu_mem_peak_gb": 11.9, "train_minutes": 31.7, "best_sha256": "bb6e4d770ea173351d27837f54146b94c2ce1256baf35d8660521c2f775c912e", "data_yaml_sha256": "5b26432171f07869e0f602d568d18a300692914034a019358b0c438988517707"}}). Labels: `data/converted/v1.2_round12_img2/coco/test.json`.
+Positive class = bee. Values are `score [95 % bootstrap interval]`: 2000 resamples of whole frames inside each light phase, seed 0. With only a few frames per phase such intervals come out somewhat too narrow.
+Operating point: confidence >= 0.5592458844184875 (given); a detection is right if its mask overlaps a labelled bee with IoU >= 0.5.
+Ignore regions (bee_crowd, unsure): 533 detections there count neither right nor wrong.
+
+## Detection quality
+
+| subgroup | frames (sequences) | scored bees | AP50 | AP50:95 |
+|---|---|---|---|---|
+| 2123 all | 20 (10) | 1313 | 0.983 [0.972, 0.986] | 0.641 [0.628, 0.655] |
+| 2123 even | 10 (5) | 720 | 0.974 [0.961, 0.988] | 0.650 [0.636, 0.666] |
+| 2123 sunny | 10 (5) | 593 | 0.985 [0.982, 0.991] | 0.631 [0.610, 0.652] |
+| 2125 | 20 (20) | 606 | 0.974 [0.960, 0.982] | 0.601 [0.580, 0.623] |
+
+## At the operating point
+
+| subgroup | precision | recall | F1 | right / false alarms / missed | IoU of right masks: median (p10) |
+|---|---|---|---|---|---|
+| 2123 all | 0.954 [0.936, 0.969] | 0.971 [0.958, 0.982] | 0.962 [0.953, 0.971] | 1275 / 62 / 38 | 0.84 (0.73) |
+| 2123 even | 0.954 [0.922, 0.980] | 0.961 [0.939, 0.983] | 0.958 [0.941, 0.973] | 692 / 33 / 28 | 0.84 (0.74) |
+| 2123 sunny | 0.953 [0.941, 0.965] | 0.983 [0.977, 0.989] | 0.968 [0.962, 0.973] | 583 / 29 / 10 | 0.84 (0.72) |
+| 2125 | 0.915 [0.898, 0.933] | 0.941 [0.920, 0.960] | 0.928 [0.912, 0.942] | 570 / 53 / 36 | 0.83 (0.69) |
+
+## Bees on the board per frame (mask centroid in the ROI, ignore regions left out)
+
+| subgroup | labelled, median | error predicted - labelled, median | absolute error, median | absolute error, max |
+|---|---|---|---|---|
+| 2123 all | 66 | +1.0 [+0.0, +3.0] | 2.5 [1.5, 3.5] | 12 |
+| 2123 even | 70 | +0.0 [-4.0, +5.0] | 3.0 [0.0, 6.0] | 12 |
+| 2123 sunny | 59 | +2.5 [+0.0, +3.0] | 2.5 [0.5, 3.0] | 4 |
+| 2125 | 30 | +0.5 [+0.0, +3.0] | 2.0 [0.0, 3.0] | 3 |
+
+## Sensitivity: resampling whole sequences instead of frames
+
+Frames of one sequence are 10 or 20 s apart and not independent. With only a few sequences per subgroup these intervals are coarse.
+
+| subgroup | sequences | AP50 interval | F1 interval |
+|---|---|---|---|
+| 2123 all | 10 | [0.972, 0.987] | [0.951, 0.972] |
+| 2123 even | 5 | [0.963, 0.988] | [0.937, 0.974] |
+| 2123 sunny | 5 | [0.984, 0.987] | [0.962, 0.974] |
+| 2125 | 20 | [0.961, 0.982] | [0.912, 0.942] |
+
+## Gap between recordings (2123 all minus 2125)
+
+AP50 +0.009 [-0.006, +0.023] (sequences resampled: [-0.005, +0.023]), F1 +0.035 [+0.018, +0.053] (sequences resampled: [+0.017, +0.054]). One unseen setup only: no claim about robustness in general.
+
+Wrote reports/models/yolo26/eval/final_test/y26s_l12_n40_s0_test.md, .json and _pr.csv
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/22_eval_masks.py --pred data/predictions/baseline_test.json --split test --conf 0.1787405785807798 --out reports/models/baseline/eval/final_test --name baseline_l12 --final-test
+/Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/scripts/22_eval_masks.py:262: RuntimeWarning: invalid value encountered in scalar divide
+  pr_rows.append([label, f"{P['score'][j]:.5f}", f"{ctp[j] / P['npos'].sum():.5f}", f"{ctp[j] / (ctp[j] + cfp[j]):.5f}"])
+Test access recorded in reports/phase4/test_access.log
+# Level-1 mask scores - baseline_l12 on test
+
+Written by `scripts/22_eval_masks.py` on 25.11.2026. Predictions: `data/predictions/baseline_test.json` ({"model": "baseline_rec2123", "variant": "tuned", "script": "scripts/23_baseline.py", "params": {"yellow": 2.5, "thr": 16, "hole": 150, "area_min": 200, "area_bee": 600, "split_from": 1.7, "peak_window": 19, "peak_min": 4, "sigma": 1.5, "area_spread": 0.5, "naive_thr": 25}, "bee_scale": false, "params_per_rec": {"2123": {"yellow": 2.5, "thr": 16, "hole": 150, "area_min": 200, "area_bee": 600, "split_from": 1.7, "peak_window": 19, "peak_min": 4, "sigma": 1.5, "area_spread": 0.5, "naive_thr": 25}}, "background_frames": 60, "parts": ["data/predictions/baseline_rec2123_test.json", "data/predictions/baseline_rec2125_test.json"]}). Labels: `data/converted/v1.2_round12_img2/coco/test.json`.
+Positive class = bee. Values are `score [95 % bootstrap interval]`: 2000 resamples of whole frames inside each light phase, seed 0. With only a few frames per phase such intervals come out somewhat too narrow.
+Operating point: confidence >= 0.1787405785807798 (given); a detection is right if its mask overlaps a labelled bee with IoU >= 0.5.
+Ignore regions (bee_crowd, unsure): 343 detections there count neither right nor wrong.
+
+## Detection quality
+
+| subgroup | frames (sequences) | scored bees | AP50 | AP50:95 |
+|---|---|---|---|---|
+| 2123 all | 20 (10) | 1313 | 0.687 [0.641, 0.739] | 0.267 [0.244, 0.292] |
+| 2123 even | 10 (5) | 720 | 0.683 [0.608, 0.762] | 0.278 [0.238, 0.324] |
+| 2123 sunny | 10 (5) | 593 | 0.695 [0.643, 0.752] | 0.257 [0.240, 0.282] |
+| 2125 | 20 (20) | 606 | 0.303 [0.263, 0.350] | 0.094 [0.080, 0.109] |
+
+## At the operating point
+
+| subgroup | precision | recall | F1 | right / false alarms / missed | IoU of right masks: median (p10) |
+|---|---|---|---|---|---|
+| 2123 all | 0.808 [0.779, 0.838] | 0.772 [0.740, 0.801] | 0.789 [0.761, 0.817] | 1013 / 241 / 300 | 0.72 (0.57) |
+| 2123 even | 0.811 [0.765, 0.856] | 0.765 [0.717, 0.809] | 0.788 [0.742, 0.829] | 551 / 128 / 169 | 0.72 (0.58) |
+| 2123 sunny | 0.803 [0.772, 0.835] | 0.779 [0.736, 0.818] | 0.791 [0.757, 0.821] | 462 / 113 / 131 | 0.71 (0.56) |
+| 2125 | 0.475 [0.434, 0.515] | 0.624 [0.579, 0.664] | 0.540 [0.497, 0.580] | 378 / 417 / 228 | 0.70 (0.53) |
+
+## Bees on the board per frame (mask centroid in the ROI, ignore regions left out)
+
+| subgroup | labelled, median | error predicted - labelled, median | absolute error, median | absolute error, max |
+|---|---|---|---|---|
+| 2123 all | 66 | -3.5 [-5.0, -2.0] | 5.0 [3.0, 6.0] | 8 |
+| 2123 even | 70 | -4.5 [-6.5, -2.0] | 5.0 [3.0, 7.0] | 8 |
+| 2123 sunny | 59 | -3.0 [-5.5, +3.0] | 4.5 [3.0, 7.0] | 8 |
+| 2125 | 30 | +9.5 [+8.0, +12.0] | 9.5 [8.0, 12.0] | 15 |
+
+## Sensitivity: resampling whole sequences instead of frames
+
+Frames of one sequence are 10 or 20 s apart and not independent. With only a few sequences per subgroup these intervals are coarse.
+
+| subgroup | sequences | AP50 interval | F1 interval |
+|---|---|---|---|
+| 2123 all | 10 | [0.656, 0.730] | [0.769, 0.812] |
+| 2123 even | 5 | [0.633, 0.746] | [0.757, 0.819] |
+| 2123 sunny | 5 | [0.658, 0.757] | [0.765, 0.818] |
+| 2125 | 20 | [0.264, 0.352] | [0.499, 0.582] |
+
+## Gap between recordings (2123 all minus 2125)
+
+AP50 +0.384 [+0.316, +0.449] (sequences resampled: [+0.327, +0.442]), F1 +0.250 [+0.199, +0.300] (sequences resampled: [+0.205, +0.297]). One unseen setup only: no claim about robustness in general.
+
+Wrote reports/models/baseline/eval/final_test/baseline_l12_test.md, .json and _pr.csv
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/31_detect_video.py --rec 2123 --seqs 70 71 --final-test
+  rec2123_seq070 frame 0/1800: 112 detections, 0.792 s
+  rec2123_seq070 frame 300/1800: 109 detections, 0.073 s
+  rec2123_seq070 frame 600/1800: 129 detections, 0.088 s
+  rec2123_seq070 frame 900/1800: 126 detections, 0.077 s
+  rec2123_seq070 frame 1200/1800: 123 detections, 0.075 s
+  rec2123_seq070 frame 1500/1800: 117 detections, 0.075 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq070.jsonl.gz: 1800 frames, 217985 detections, latency p50 0.0751 s, p90 0.0802 s
+  rec2123_seq071 frame 0/1800: 121 detections, 0.077 s
+  rec2123_seq071 frame 300/1800: 113 detections, 0.074 s
+  rec2123_seq071 frame 600/1800: 124 detections, 0.076 s
+  rec2123_seq071 frame 900/1800: 119 detections, 0.076 s
+  rec2123_seq071 frame 1200/1800: 129 detections, 0.075 s
+  rec2123_seq071 frame 1500/1800: 126 detections, 0.074 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq071.jsonl.gz: 1800 frames, 219805 detections, latency p50 0.0749 s, p90 0.0826 s
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/32_track.py --rec 2123 --seqs 70 71 --tracker bytetrack --buffer-s 1 --set track_high_thresh=0.6 new_track_thresh=0.7 match_thresh=0.7 --tag P1 --final-test
+Wrote data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/tracks.csv.gz: 3600 frames, 1332 track ids, 343380 rows
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/33_stays.py --tracks /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1 --relink-mode global --relink-gap-s 1 --relink-dist 20 --relink-overlap-s 0 --relink-hive 0 --bee-scale
+{
+ "segments": 1494,
+ "relinks": 629,
+ "stays": 865,
+ "start_types": {
+  "appeared": 101,
+  "clip_start": 86,
+  "entered_board": 18,
+  "from_crowd": 495,
+  "from_hive": 138,
+  "image_border": 27
+ },
+ "end_types": {
+  "clip_end": 99,
+  "entered_hive": 194,
+  "image_border": 27,
+  "into_crowd": 445,
+  "left_board": 11,
+  "lost": 89
+ },
+ "duration_s_all": {
+  "p50": 2.64,
+  "p90": 19.37,
+  "max": 60.06
+ },
+ "duration_s_uncensored": {
+  "n": 105,
+  "p50": 1.33,
+  "p90": 8.69,
+  "max": 37.17
+ }
+}
+Wrote data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T1 --pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T1__primary --bee-scale --final-test
+T1: GT stays 288 (wasps removed 1, unsure 0, start-censored 202, end-censored 194; marked but not followed yet, not scored: 0), predicted 684
+  matched 255 (146 with tIoU >= 0.5); GT stays without any overlapping prediction 12; fragmentation median 3, p90 7
+  dwell error on 29 fully observed stays: median -0.95 s, |err| median 3.35 s [1.05, 6.94], p90 12.51 s; relative median -13% (p10 -71%, p90 +48%); MAE 5.81 s, bias (mean signed) -3.44 s
+  lingering at tau 12 s (provisional): P 0.58 [0.51, 0.66], R 0.58 [0.50, 0.65], F1 0.58 [0.51, 0.64]; AP 0.56 (chance 0.27); TP 90 FP 64 FN 66, undecidable 110
+  share lingering: true 0.54 [0.48, 0.60] (156/288), predicted 0.23 [0.20, 0.27] (160/684); difference -0.31 [-0.36, -0.25]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.90 [0.86, 0.94], predicted 0.83 [0.79, 0.87]; difference -0.07 [-0.13, -0.02]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.70 [0.59, 0.81] (n 86), predicted 0.46 [0.36, 0.56] (n 198); difference -0.24 [-0.38, -0.09]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 32%, of these not over-merged (tIoU >= 0.5) 30%, mostly lost (< 20 %) 18%; |start err| median 1.50 s (p90 16.74, n 75), |end err| median 1.29 s (p90 10.35, n 80)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    slit band   n 128, found 110 (86%), tIoU>=0.5  59, |dwell err| median 2.7 s on 16 fully observed
+    open board  n 123, found 112 (91%), tIoU>=0.5  66, |dwell err| median 5.8 s on 10 fully observed
+    front edge  n  29, found  26 (90%), tIoU>=0.5  16, |dwell err| median 11.5 s on 3 fully observed
+    image side  n   8, found   7 (88%), tIoU>=0.5   5, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.63, 5.0 s 0.64, 10.0 s 0.59, 12.5 s 0.57, 15.0 s 0.54, 20.0 s 0.54, 30.0 s 0.44
+wrote reports/phase4/test/T1__primary.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T1 --pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T1__no_click_lag --bee-scale --click-lag 0 --final-test
+T1: GT stays 288 (wasps removed 1, unsure 0, start-censored 202, end-censored 194; marked but not followed yet, not scored: 0), predicted 684
+  matched 253 (144 with tIoU >= 0.5); GT stays without any overlapping prediction 12; fragmentation median 3, p90 7
+  dwell error on 29 fully observed stays: median -0.95 s, |err| median 3.35 s [1.05, 6.94], p90 12.51 s; relative median -13% (p10 -71%, p90 +48%); MAE 5.81 s, bias (mean signed) -3.44 s
+  lingering at tau 12 s (provisional): P 0.57 [0.49, 0.65], R 0.56 [0.49, 0.64], F1 0.57 [0.50, 0.63]; AP 0.55 (chance 0.27); TP 88 FP 66 FN 68, undecidable 110
+  share lingering: true 0.54 [0.49, 0.60] (156/288), predicted 0.23 [0.20, 0.27] (160/684); difference -0.31 [-0.36, -0.26]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.90 [0.86, 0.94], predicted 0.83 [0.79, 0.87]; difference -0.07 [-0.12, -0.02]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.70 [0.59, 0.80] (n 86), predicted 0.46 [0.37, 0.55] (n 198); difference -0.24 [-0.37, -0.10]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 32%, of these not over-merged (tIoU >= 0.5) 29%, mostly lost (< 20 %) 19%; |start err| median 1.45 s (p90 16.87, n 74), |end err| median 1.29 s (p90 10.58, n 80)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    slit band   n 128, found 107 (84%), tIoU>=0.5  57, |dwell err| median 2.7 s on 16 fully observed
+    open board  n 123, found 112 (91%), tIoU>=0.5  66, |dwell err| median 5.8 s on 10 fully observed
+    front edge  n  29, found  27 (93%), tIoU>=0.5  16, |dwell err| median 11.5 s on 3 fully observed
+    image side  n   8, found   7 (88%), tIoU>=0.5   5, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.62, 5.0 s 0.63, 10.0 s 0.57, 12.5 s 0.55, 15.0 s 0.53, 20.0 s 0.53, 30.0 s 0.44
+wrote reports/phase4/test/T1__no_click_lag.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T1 --pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T1__lost_ended --bee-scale --d5 ended --final-test
+T1: GT stays 288 (wasps removed 1, unsure 0, start-censored 202, end-censored 194; marked but not followed yet, not scored: 0), predicted 684
+  matched 255 (146 with tIoU >= 0.5); GT stays without any overlapping prediction 12; fragmentation median 3, p90 7
+  dwell error on 29 fully observed stays: median -0.95 s, |err| median 3.35 s [1.05, 6.94], p90 12.51 s; relative median -13% (p10 -71%, p90 +48%); MAE 5.81 s, bias (mean signed) -3.44 s
+  lingering at tau 12 s (provisional): P 0.58 [0.51, 0.66], R 0.58 [0.50, 0.65], F1 0.58 [0.51, 0.64]; AP 0.56 (chance 0.27); TP 90 FP 64 FN 66, undecidable 110
+  share lingering: true 0.54 [0.48, 0.60] (156/288), predicted 0.23 [0.20, 0.27] (160/684); difference -0.31 [-0.36, -0.25]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.90 [0.86, 0.94], predicted 0.80 [0.76, 0.84]; difference -0.10 [-0.16, -0.05]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.70 [0.59, 0.81] (n 86), predicted 0.39 [0.30, 0.48] (n 198); difference -0.30 [-0.45, -0.16]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 32%, of these not over-merged (tIoU >= 0.5) 30%, mostly lost (< 20 %) 18%; |start err| median 1.50 s (p90 16.74, n 75), |end err| median 1.29 s (p90 10.35, n 80)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    slit band   n 128, found 110 (86%), tIoU>=0.5  59, |dwell err| median 2.7 s on 16 fully observed
+    open board  n 123, found 112 (91%), tIoU>=0.5  66, |dwell err| median 5.8 s on 10 fully observed
+    front edge  n  29, found  26 (90%), tIoU>=0.5  16, |dwell err| median 11.5 s on 3 fully observed
+    image side  n   8, found   7 (88%), tIoU>=0.5   5, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.63, 5.0 s 0.64, 10.0 s 0.59, 12.5 s 0.57, 15.0 s 0.54, 20.0 s 0.54, 30.0 s 0.44
+wrote reports/phase4/test/T1__lost_ended.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/31_detect_video.py --rec 2125 --seqs 7 8 --final-test
+  rec2125_seq007 frame 0/1800: 83 detections, 0.756 s
+  rec2125_seq007 frame 300/1800: 76 detections, 0.072 s
+  rec2125_seq007 frame 600/1800: 83 detections, 0.074 s
+  rec2125_seq007 frame 900/1800: 79 detections, 0.073 s
+  rec2125_seq007 frame 1200/1800: 63 detections, 0.070 s
+  rec2125_seq007 frame 1500/1800: 65 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq007.jsonl.gz: 1800 frames, 118399 detections, latency p50 0.0693 s, p90 0.0733 s
+  rec2125_seq008 frame 0/1800: 57 detections, 0.068 s
+  rec2125_seq008 frame 300/1800: 72 detections, 0.072 s
+  rec2125_seq008 frame 600/1800: 56 detections, 0.067 s
+  rec2125_seq008 frame 900/1800: 65 detections, 0.069 s
+  rec2125_seq008 frame 1200/1800: 75 detections, 0.072 s
+  rec2125_seq008 frame 1500/1800: 69 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq008.jsonl.gz: 1800 frames, 113663 detections, latency p50 0.0679 s, p90 0.0714 s
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/32_track.py --rec 2125 --seqs 7 8 --tracker bytetrack --buffer-s 1 --set track_high_thresh=0.6 new_track_thresh=0.7 match_thresh=0.7 --tag P1 --final-test
+Wrote data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/tracks.csv.gz: 3600 frames, 682 track ids, 160851 rows
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/33_stays.py --tracks /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1 --relink-mode global --relink-gap-s 1 --relink-dist 20 --relink-overlap-s 0 --relink-hive 0 --bee-scale
+{
+ "segments": 800,
+ "relinks": 315,
+ "stays": 485,
+ "start_types": {
+  "appeared": 79,
+  "clip_start": 43,
+  "entered_board": 1,
+  "from_crowd": 277,
+  "from_hive": 32,
+  "image_border": 53
+ },
+ "end_types": {
+  "clip_end": 44,
+  "entered_hive": 50,
+  "image_border": 53,
+  "into_crowd": 264,
+  "left_board": 3,
+  "lost": 71
+ },
+ "duration_s_all": {
+  "p50": 2.13,
+  "p90": 15.22,
+  "max": 60.06
+ },
+ "duration_s_uncensored": {
+  "n": 25,
+  "p50": 0.53,
+  "p90": 10.8,
+  "max": 17.2
+ }
+}
+Wrote data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/33_stays.py --tracks /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1 --relink-mode global --relink-gap-s 1 --relink-dist 20 --relink-overlap-s 0 --relink-hive 0
+{
+ "segments": 800,
+ "relinks": 261,
+ "stays": 539,
+ "start_types": {
+  "appeared": 300,
+  "clip_start": 43,
+  "entered_board": 1,
+  "from_crowd": 143,
+  "from_hive": 11,
+  "image_border": 41
+ },
+ "end_types": {
+  "clip_end": 44,
+  "entered_hive": 10,
+  "image_border": 47,
+  "into_crowd": 184,
+  "left_board": 3,
+  "lost": 251
+ },
+ "duration_s_all": {
+  "p50": 1.85,
+  "p90": 14.31,
+  "max": 60.06
+ },
+ "duration_s_uncensored": {
+  "n": 12,
+  "p50": 0.46,
+  "p90": 6.11,
+  "max": 9.79
+ }
+}
+Wrote data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0.csv
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T3 --pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T3__primary --bee-scale --final-test
+T3: GT stays 159 (wasps removed 0, unsure 0, start-censored 99, end-censored 77; marked but not followed yet, not scored: 0), predicted 377
+  matched 140 (103 with tIoU >= 0.5); GT stays without any overlapping prediction 6; fragmentation median 3, p90 7
+  dwell error on 30 fully observed stays: median -0.42 s, |err| median 0.76 s [0.28, 3.74], p90 8.92 s; relative median -13% (p10 -63%, p90 +67%); MAE 3.57 s, bias (mean signed) -2.66 s
+  lingering at tau 12 s (provisional): P 0.68 [0.56, 0.78], R 0.62 [0.51, 0.73], F1 0.65 [0.55, 0.73]; AP 0.68 (chance 0.23); TP 48 FP 23 FN 29, undecidable 52
+  share lingering: true 0.48 [0.40, 0.56] (77/159), predicted 0.19 [0.15, 0.23] (72/377); difference -0.29 [-0.37, -0.22]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.78 [0.70, 0.85], predicted 0.92 [0.86, 0.96]; difference +0.14 [0.05, 0.23]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.47 [0.33, 0.61] (n 60), predicted 0.61 [0.43, 0.79] (n 74); difference +0.14 [-0.09, 0.37]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 39%, of these not over-merged (tIoU >= 0.5) 36%, mostly lost (< 20 %) 13%; |start err| median 0.42 s (p90 7.92, n 51), |end err| median 0.52 s (p90 5.07, n 71)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-60 px bands):
+    open board  n  74, found  64 (86%), tIoU>=0.5  47, |dwell err| median 0.8 s on 19 fully observed
+    slit band   n  57, found  50 (88%), tIoU>=0.5  38, |dwell err| median 0.3 s on 11 fully observed
+    image side  n  28, found  26 (93%), tIoU>=0.5  18, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.60, 5.0 s 0.66, 10.0 s 0.67, 12.5 s 0.63, 15.0 s 0.62, 20.0 s 0.56, 30.0 s 0.57
+wrote reports/phase4/test/T3__primary.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T3 --pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T3__no_click_lag --bee-scale --click-lag 0 --final-test
+T3: GT stays 159 (wasps removed 0, unsure 0, start-censored 99, end-censored 77; marked but not followed yet, not scored: 0), predicted 377
+  matched 141 (103 with tIoU >= 0.5); GT stays without any overlapping prediction 5; fragmentation median 3, p90 7
+  dwell error on 31 fully observed stays: median -0.32 s, |err| median 0.72 s [0.32, 3.37], p90 8.63 s; relative median -12% (p10 -63%, p90 +58%); MAE 3.47 s, bias (mean signed) -2.56 s
+  lingering at tau 12 s (provisional): P 0.68 [0.57, 0.78], R 0.62 [0.51, 0.73], F1 0.65 [0.56, 0.73]; AP 0.68 (chance 0.23); TP 48 FP 23 FN 29, undecidable 52
+  share lingering: true 0.48 [0.41, 0.56] (77/159), predicted 0.19 [0.15, 0.23] (72/377); difference -0.29 [-0.36, -0.22]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.78 [0.70, 0.85], predicted 0.92 [0.86, 0.96]; difference +0.14 [0.06, 0.22]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.47 [0.33, 0.61] (n 60), predicted 0.61 [0.43, 0.78] (n 74); difference +0.14 [-0.08, 0.35]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 39%, of these not over-merged (tIoU >= 0.5) 36%, mostly lost (< 20 %) 13%; |start err| median 0.42 s (p90 7.92, n 51), |end err| median 0.53 s (p90 5.06, n 72)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-60 px bands):
+    open board  n  74, found  66 (89%), tIoU>=0.5  47, |dwell err| median 0.8 s on 20 fully observed
+    slit band   n  57, found  49 (86%), tIoU>=0.5  38, |dwell err| median 0.3 s on 11 fully observed
+    image side  n  28, found  26 (93%), tIoU>=0.5  18, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.61, 5.0 s 0.66, 10.0 s 0.67, 12.5 s 0.63, 15.0 s 0.62, 20.0 s 0.56, 30.0 s 0.57
+wrote reports/phase4/test/T3__no_click_lag.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T3 --pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T3__lost_ended --bee-scale --d5 ended --final-test
+T3: GT stays 159 (wasps removed 0, unsure 0, start-censored 99, end-censored 77; marked but not followed yet, not scored: 0), predicted 377
+  matched 140 (103 with tIoU >= 0.5); GT stays without any overlapping prediction 6; fragmentation median 3, p90 7
+  dwell error on 30 fully observed stays: median -0.42 s, |err| median 0.76 s [0.28, 3.74], p90 8.92 s; relative median -13% (p10 -63%, p90 +67%); MAE 3.57 s, bias (mean signed) -2.66 s
+  lingering at tau 12 s (provisional): P 0.68 [0.56, 0.78], R 0.62 [0.51, 0.73], F1 0.65 [0.55, 0.73]; AP 0.68 (chance 0.23); TP 48 FP 23 FN 29, undecidable 52
+  share lingering: true 0.48 [0.40, 0.56] (77/159), predicted 0.19 [0.15, 0.23] (72/377); difference -0.29 [-0.37, -0.22]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.78 [0.70, 0.85], predicted 0.87 [0.82, 0.92]; difference +0.09 [0.01, 0.18]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.47 [0.33, 0.61] (n 60), predicted 0.47 [0.31, 0.62] (n 74); difference -0.00 [-0.20, 0.20]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 39%, of these not over-merged (tIoU >= 0.5) 36%, mostly lost (< 20 %) 13%; |start err| median 0.42 s (p90 7.92, n 51), |end err| median 0.52 s (p90 5.07, n 71)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-60 px bands):
+    open board  n  74, found  64 (86%), tIoU>=0.5  47, |dwell err| median 0.8 s on 19 fully observed
+    slit band   n  57, found  50 (88%), tIoU>=0.5  38, |dwell err| median 0.3 s on 11 fully observed
+    image side  n  28, found  26 (93%), tIoU>=0.5  18, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.60, 5.0 s 0.66, 10.0 s 0.67, 12.5 s 0.63, 15.0 s 0.62, 20.0 s 0.56, 30.0 s 0.57
+wrote reports/phase4/test/T3__lost_ended.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip T3 --pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name T3__no_bee_scale --final-test
+T3: GT stays 159 (wasps removed 0, unsure 0, start-censored 99, end-censored 77; marked but not followed yet, not scored: 0), predicted 414
+  matched 142 (101 with tIoU >= 0.5); GT stays without any overlapping prediction 11; fragmentation median 2, p90 5
+  dwell error on 30 fully observed stays: median -0.67 s, |err| median 1.48 s [0.32, 4.54], p90 7.95 s; relative median -18% (p10 -71%, p90 +11%); MAE 3.20 s, bias (mean signed) -2.56 s
+  lingering at tau 12 s (provisional): P 0.67 [0.55, 0.77], R 0.61 [0.51, 0.72], F1 0.64 [0.54, 0.72]; AP 0.68 (chance 0.21); TP 47 FP 23 FN 30, undecidable 52
+  share lingering: true 0.48 [0.41, 0.56] (77/159), predicted 0.17 [0.14, 0.21] (70/414); difference -0.32 [-0.38, -0.25]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.78 [0.70, 0.85], predicted 0.96 [0.93, 0.99]; difference +0.19 [0.11, 0.26]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.47 [0.33, 0.60] (n 60), predicted 0.94 [0.88, 0.98] (n 231); difference +0.46 [0.33, 0.61]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 37%, of these not over-merged (tIoU >= 0.5) 36%, mostly lost (< 20 %) 16%; |start err| median 0.70 s (p90 7.76, n 50), |end err| median 0.48 s (p90 6.20, n 72)
+  scored frames 0-3599 (60 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    open board  n 119, found 103 (87%), tIoU>=0.5  71, |dwell err| median 1.4 s on 27 fully observed
+    image side  n  24, found  23 (96%), tIoU>=0.5  15, |dwell err| median nan s on 0 fully observed
+    slit band   n  16, found  16 (100%), tIoU>=0.5  15, |dwell err| median 2.7 s on 3 fully observed
+  F1 over tau: 2.0 s 0.59, 5.0 s 0.64, 10.0 s 0.65, 12.5 s 0.62, 15.0 s 0.63, 20.0 s 0.51, 30.0 s 0.61
+wrote reports/phase4/test/T3__no_bee_scale.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/32_track.py --rec 2123 --seqs 63 64 65 --tracker bytetrack --buffer-s 1 --set track_high_thresh=0.6 new_track_thresh=0.7 match_thresh=0.7 --tag P1
+Wrote data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/tracks.csv.gz: 5400 frames, 1918 track ids, 483611 rows
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/33_stays.py --tracks /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1 --relink-mode global --relink-gap-s 1 --relink-dist 20 --relink-overlap-s 0 --relink-hive 0 --bee-scale
+{
+ "segments": 2127,
+ "relinks": 894,
+ "stays": 1233,
+ "start_types": {
+  "appeared": 164,
+  "clip_start": 79,
+  "entered_board": 15,
+  "from_crowd": 801,
+  "from_hive": 157,
+  "image_border": 17
+ },
+ "end_types": {
+  "clip_end": 90,
+  "entered_hive": 295,
+  "image_border": 21,
+  "into_crowd": 662,
+  "left_board": 15,
+  "lost": 150
+ },
+ "duration_s_all": {
+  "p50": 2.37,
+  "p90": 19.49,
+  "max": 90.09
+ },
+ "duration_s_uncensored": {
+  "n": 121,
+  "p50": 1.22,
+  "p90": 6.97,
+  "max": 20.8
+ }
+}
+Wrote data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip V1 --pred data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name V1__primary --bee-scale
+V1: GT stays 167 (wasps removed 1, unsure 0, start-censored 112, end-censored 118; marked but not followed yet, not scored: 0), predicted 372
+  matched 149 (105 with tIoU >= 0.5); GT stays without any overlapping prediction 12; fragmentation median 3, p90 6
+  dwell error on 15 fully observed stays: median -0.65 s, |err| median 2.02 s [0.65, 2.65], p90 8.37 s; relative median -4% (p10 -49%, p90 +35%); MAE 2.99 s, bias (mean signed) +0.06 s
+  lingering at tau 12 s (provisional): P 0.77 [0.67, 0.85], R 0.68 [0.58, 0.77], F1 0.72 [0.64, 0.79]; AP 0.75 (chance 0.29); TP 63 FP 19 FN 30, undecidable 58
+  share lingering: true 0.56 [0.48, 0.63] (93/167), predicted 0.23 [0.19, 0.27] (85/372); difference -0.33 [-0.40, -0.26]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.88 [0.82, 0.93], predicted 0.89 [0.85, 0.93]; difference +0.01 [-0.06, 0.08]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.63 [0.47, 0.77] (n 55), predicted 0.57 [0.43, 0.71] (n 84); difference -0.06 [-0.25, 0.15]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 44%, of these not over-merged (tIoU >= 0.5) 44%, mostly lost (< 20 %) 16%; |start err| median 0.92 s (p90 8.61, n 46), |end err| median 0.80 s (p90 3.69, n 42)
+  scored frames 0-1797 (30 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    slit band   n  47, found  41 (87%), tIoU>=0.5  23, |dwell err| median 2.6 s on 8 fully observed
+    open board  n  32, found  26 (81%), tIoU>=0.5  21, |dwell err| median 1.5 s on 5 fully observed
+    front edge  n  23, found  22 (96%), tIoU>=0.5  15, |dwell err| median 1.0 s on 2 fully observed
+    image side  n   1, found   1 (100%), tIoU>=0.5   1, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.66, 5.0 s 0.67, 10.0 s 0.76, 12.5 s 0.74, 15.0 s 0.68, 20.0 s 0.54, 30.0 s 0.00
+wrote reports/phase4/test/V1__primary.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip V1 --pred data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name V1__no_click_lag --bee-scale --click-lag 0
+V1: GT stays 167 (wasps removed 1, unsure 0, start-censored 112, end-censored 118; marked but not followed yet, not scored: 0), predicted 372
+  matched 150 (105 with tIoU >= 0.5); GT stays without any overlapping prediction 12; fragmentation median 3, p90 6
+  dwell error on 16 fully observed stays: median -0.70 s, |err| median 2.29 s [0.75, 3.45], p90 7.87 s; relative median -10% (p10 -52%, p90 +34%); MAE 3.08 s, bias (mean signed) -0.21 s
+  lingering at tau 12 s (provisional): P 0.77 [0.67, 0.86], R 0.68 [0.58, 0.77], F1 0.72 [0.64, 0.79]; AP 0.75 (chance 0.29); TP 63 FP 19 FN 30, undecidable 58
+  share lingering: true 0.56 [0.48, 0.63] (93/167), predicted 0.23 [0.19, 0.27] (85/372); difference -0.33 [-0.40, -0.26]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.88 [0.83, 0.93], predicted 0.89 [0.85, 0.93]; difference +0.01 [-0.06, 0.08]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.63 [0.46, 0.78] (n 55), predicted 0.57 [0.44, 0.71] (n 84); difference -0.06 [-0.25, 0.15]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 44%, of these not over-merged (tIoU >= 0.5) 44%, mostly lost (< 20 %) 16%; |start err| median 0.87 s (p90 8.54, n 47), |end err| median 0.80 s (p90 3.65, n 43)
+  scored frames 0-1797 (30 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    slit band   n  47, found  41 (87%), tIoU>=0.5  23, |dwell err| median 2.6 s on 8 fully observed
+    open board  n  32, found  27 (84%), tIoU>=0.5  21, |dwell err| median 2.0 s on 6 fully observed
+    front edge  n  23, found  22 (96%), tIoU>=0.5  15, |dwell err| median 1.0 s on 2 fully observed
+    image side  n   1, found   1 (100%), tIoU>=0.5   1, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.66, 5.0 s 0.66, 10.0 s 0.75, 12.5 s 0.74, 15.0 s 0.68, 20.0 s 0.54, 30.0 s 0.00
+wrote reports/phase4/test/V1__no_click_lag.json
+$ /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/.venv/bin/python scripts/36_eval_stays.py --clip V1 --pred data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv --tau 12.0 --gate 40 --min-tiou 0.1 --d5 censored --click-lag 15 --boot 2000 --seed 0 --taus 2 5 10 12.5 15 20 30 --pred-min-s 0.25 --out /Users/davidsthrmn/Dev/DHBWcode/thehiveisreal/reports/phase4/test --name V1__lost_ended --bee-scale --d5 ended
+V1: GT stays 167 (wasps removed 1, unsure 0, start-censored 112, end-censored 118; marked but not followed yet, not scored: 0), predicted 372
+  matched 149 (105 with tIoU >= 0.5); GT stays without any overlapping prediction 12; fragmentation median 3, p90 6
+  dwell error on 15 fully observed stays: median -0.65 s, |err| median 2.02 s [0.65, 2.65], p90 8.37 s; relative median -4% (p10 -49%, p90 +35%); MAE 2.99 s, bias (mean signed) +0.06 s
+  lingering at tau 12 s (provisional): P 0.77 [0.67, 0.85], R 0.68 [0.58, 0.77], F1 0.72 [0.64, 0.79]; AP 0.75 (chance 0.29); TP 63 FP 19 FN 30, undecidable 58
+  share lingering: true 0.56 [0.48, 0.63] (93/167), predicted 0.23 [0.19, 0.27] (85/372); difference -0.33 [-0.40, -0.26]
+  Kaplan-Meier share S(tau) (censoring-aware, start- or end-censored stays = right-censored): true 0.88 [0.82, 0.93], predicted 0.85 [0.81, 0.90]; difference -0.03 [-0.10, 0.04]
+  Kaplan-Meier share on stays with an observed start (evaluation plan d): true 0.63 [0.47, 0.77] (n 55), predicted 0.46 [0.34, 0.59] (n 84); difference -0.17 [-0.36, 0.03]
+  tracking on the stay interval: mostly tracked (>= 80 % covered by one prediction) 44%, of these not over-merged (tIoU >= 0.5) 44%, mostly lost (< 20 %) 16%; |start err| median 0.92 s (p90 8.61, n 46), |end err| median 0.80 s (p90 3.69, n 42)
+  scored frames 0-1797 (30 s); where GT stays ended (zone diagnosis, +-40 px bands):
+    slit band   n  47, found  41 (87%), tIoU>=0.5  23, |dwell err| median 2.6 s on 8 fully observed
+    open board  n  32, found  26 (81%), tIoU>=0.5  21, |dwell err| median 1.5 s on 5 fully observed
+    front edge  n  23, found  22 (96%), tIoU>=0.5  15, |dwell err| median 1.0 s on 2 fully observed
+    image side  n   1, found   1 (100%), tIoU>=0.5   1, |dwell err| median nan s on 0 fully observed
+  F1 over tau: 2.0 s 0.66, 5.0 s 0.67, 10.0 s 0.76, 12.5 s 0.74, 15.0 s 0.68, 20.0 s 0.54, 30.0 s 0.00
+wrote reports/phase4/test/V1__lost_ended.json
+# One-time test: Level 3 (stays) on T1 (2123) and T3 (2125), V1 (val) side by side
+
+Generated by `scripts/36g_final_test.py` on 2026-11-25; tau 12 s (frozen), predicted stays longer than 0.25 s, detector v1, P1, positive class = lingering. Arrivals share = Kaplan-Meier S(tau) on stays with an observed start (D4, the headline); the all-stays number is a comparison value only (biased upward). Intervals: cluster bootstrap over stays (one clip each: optimistic).
+
+| clip | variant | arrivals share true | arrivals share pred | **arrivals share diff** [95 %] (n true / pred) | lingering F1 [95 %] | P | R | mostly tracked | all-stays KM diff (comparison) | dwell abs err median (s) | GT stays | pred stays |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | primary | 0.70 | 0.46 | **-0.24** [-0.38, -0.09] (86 / 198) | 0.58 [0.51, 0.64] | 0.58 | 0.58 | 0.30 | -0.07 | 3.35 | 288 | 684 |
+| T1 | no_click_lag | 0.70 | 0.46 | **-0.24** [-0.37, -0.10] (86 / 198) | 0.57 [0.50, 0.63] | 0.57 | 0.56 | 0.29 | -0.07 | 3.35 | 288 | 684 |
+| T1 | lost_ended | 0.70 | 0.39 | **-0.30** [-0.45, -0.16] (86 / 198) | 0.58 [0.51, 0.64] | 0.58 | 0.58 | 0.30 | -0.10 | 3.35 | 288 | 684 |
+| T3 | primary | 0.47 | 0.61 | **+0.14** [-0.09, 0.37] (60 / 74) | 0.65 [0.55, 0.73] | 0.68 | 0.62 | 0.36 | +0.14 | 0.76 | 159 | 377 |
+| T3 | no_click_lag | 0.47 | 0.61 | **+0.14** [-0.08, 0.35] (60 / 74) | 0.65 [0.56, 0.73] | 0.68 | 0.62 | 0.36 | +0.14 | 0.72 | 159 | 377 |
+| T3 | lost_ended | 0.47 | 0.47 | **-0.00** [-0.20, 0.20] (60 / 74) | 0.65 [0.55, 0.73] | 0.68 | 0.62 | 0.36 | +0.09 | 0.76 | 159 | 377 |
+| T3 | no_bee_scale | 0.47 | 0.94 | **+0.46** [0.33, 0.61] (60 / 231) | 0.64 [0.54, 0.72] | 0.67 | 0.61 | 0.36 | +0.19 | 1.48 | 159 | 414 |
+| V1 | primary | 0.63 | 0.57 | **-0.06** [-0.25, 0.15] (55 / 84) | 0.72 [0.64, 0.79] | 0.77 | 0.68 | 0.44 | +0.01 | 2.02 | 167 | 372 |
+| V1 | no_click_lag | 0.63 | 0.57 | **-0.06** [-0.25, 0.15] (55 / 84) | 0.72 [0.64, 0.79] | 0.77 | 0.68 | 0.44 | +0.01 | 2.29 | 167 | 372 |
+| V1 | lost_ended | 0.63 | 0.46 | **-0.17** [-0.36, 0.03] (55 / 84) | 0.72 [0.64, 0.79] | 0.77 | 0.68 | 0.44 | -0.03 | 2.02 | 167 | 372 |
+
+Done. Level 1: reports/models/yolo26/eval/final_test/y26s_l12_n40_s0_test.json, reports/models/baseline/eval/final_test/baseline_l12_test.json; Level 3: reports/phase4/test/summary.md; log: reports/phase4/test_access.log
+skip data/detections/y26s_l12_n40_s0/rec2123_seq070.jsonl.gz (exists, never overwritten)
+skip data/detections/y26s_l12_n40_s0/rec2123_seq071.jsonl.gz (exists, never overwritten)
+  rec2123_seq030 frame 0/1800: 113 detections, 0.742 s
+  rec2123_seq030 frame 300/1800: 108 detections, 0.072 s
+  rec2123_seq030 frame 600/1800: 106 detections, 0.085 s
+  rec2123_seq030 frame 900/1800: 96 detections, 0.069 s
+  rec2123_seq030 frame 1200/1800: 88 detections, 0.068 s
+  rec2123_seq030 frame 1500/1800: 105 detections, 0.072 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq030.jsonl.gz: 1800 frames, 193373 detections, latency p50 0.0722 s, p90 0.0777 s
+  rec2123_seq031 frame 0/1800: 95 detections, 0.069 s
+  rec2123_seq031 frame 300/1800: 99 detections, 0.070 s
+  rec2123_seq031 frame 600/1800: 88 detections, 0.068 s
+  rec2123_seq031 frame 900/1800: 102 detections, 0.071 s
+  rec2123_seq031 frame 1200/1800: 95 detections, 0.069 s
+  rec2123_seq031 frame 1500/1800: 101 detections, 0.069 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq031.jsonl.gz: 1800 frames, 172373 detections, latency p50 0.0692 s, p90 0.0714 s
+  rec2123_seq032 frame 0/1800: 100 detections, 0.070 s
+  rec2123_seq032 frame 300/1800: 97 detections, 0.069 s
+  rec2123_seq032 frame 600/1800: 105 detections, 0.072 s
+  rec2123_seq032 frame 900/1800: 135 detections, 0.079 s
+  rec2123_seq032 frame 1200/1800: 108 detections, 0.072 s
+  rec2123_seq032 frame 1500/1800: 108 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq032.jsonl.gz: 1800 frames, 192861 detections, latency p50 0.071 s, p90 0.0738 s
+  rec2123_seq033 frame 0/1800: 127 detections, 0.078 s
+  rec2123_seq033 frame 300/1800: 113 detections, 0.072 s
+  rec2123_seq033 frame 600/1800: 111 detections, 0.076 s
+  rec2123_seq033 frame 900/1800: 112 detections, 0.076 s
+  rec2123_seq033 frame 1200/1800: 115 detections, 0.073 s
+  rec2123_seq033 frame 1500/1800: 107 detections, 0.071 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq033.jsonl.gz: 1800 frames, 202233 detections, latency p50 0.072 s, p90 0.0746 s
+  rec2123_seq034 frame 0/1800: 113 detections, 0.072 s
+  rec2123_seq034 frame 300/1800: 102 detections, 0.070 s
+  rec2123_seq034 frame 600/1800: 107 detections, 0.070 s
+  rec2123_seq034 frame 900/1800: 114 detections, 0.073 s
+  rec2123_seq034 frame 1200/1800: 108 detections, 0.071 s
+  rec2123_seq034 frame 1500/1800: 110 detections, 0.082 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq034.jsonl.gz: 1800 frames, 197731 detections, latency p50 0.0716 s, p90 0.0739 s
+  rec2123_seq067 frame 0/1800: 133 detections, 0.079 s
+  rec2123_seq067 frame 300/1800: 120 detections, 0.074 s
+  rec2123_seq067 frame 600/1800: 128 detections, 0.075 s
+  rec2123_seq067 frame 900/1800: 117 detections, 0.072 s
+  rec2123_seq067 frame 1200/1800: 115 detections, 0.076 s
+  rec2123_seq067 frame 1500/1800: 113 detections, 0.072 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq067.jsonl.gz: 1800 frames, 213662 detections, latency p50 0.0731 s, p90 0.0758 s
+  rec2123_seq068 frame 0/1800: 115 detections, 0.073 s
+  rec2123_seq068 frame 300/1800: 112 detections, 0.071 s
+  rec2123_seq068 frame 600/1800: 112 detections, 0.071 s
+  rec2123_seq068 frame 900/1800: 117 detections, 0.073 s
+  rec2123_seq068 frame 1200/1800: 118 detections, 0.072 s
+  rec2123_seq068 frame 1500/1800: 136 detections, 0.076 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq068.jsonl.gz: 1800 frames, 212140 detections, latency p50 0.073 s, p90 0.0754 s
+  rec2123_seq069 frame 0/1800: 112 detections, 0.073 s
+  rec2123_seq069 frame 300/1800: 115 detections, 0.075 s
+  rec2123_seq069 frame 600/1800: 117 detections, 0.073 s
+  rec2123_seq069 frame 900/1800: 118 detections, 0.074 s
+  rec2123_seq069 frame 1200/1800: 116 detections, 0.072 s
+  rec2123_seq069 frame 1500/1800: 122 detections, 0.074 s
+Wrote data/detections/y26s_l12_n40_s0/rec2123_seq069.jsonl.gz: 1800 frames, 220325 detections, latency p50 0.0741 s, p90 0.0766 s
+skip data/detections/y26s_l12_n40_s0/rec2125_seq007.jsonl.gz (exists, never overwritten)
+skip data/detections/y26s_l12_n40_s0/rec2125_seq008.jsonl.gz (exists, never overwritten)
+  rec2125_seq000 frame 0/1800: 57 detections, 0.747 s
+  rec2125_seq000 frame 300/1800: 56 detections, 0.067 s
+  rec2125_seq000 frame 600/1800: 67 detections, 0.069 s
+  rec2125_seq000 frame 900/1800: 54 detections, 0.066 s
+  rec2125_seq000 frame 1200/1800: 63 detections, 0.068 s
+  rec2125_seq000 frame 1500/1800: 63 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq000.jsonl.gz: 1800 frames, 120286 detections, latency p50 0.0681 s, p90 0.071 s
+  rec2125_seq001 frame 0/1800: 77 detections, 0.072 s
+  rec2125_seq001 frame 300/1800: 54 detections, 0.066 s
+  rec2125_seq001 frame 600/1800: 68 detections, 0.070 s
+  rec2125_seq001 frame 900/1800: 73 detections, 0.071 s
+  rec2125_seq001 frame 1200/1800: 76 detections, 0.070 s
+  rec2125_seq001 frame 1500/1800: 74 detections, 0.071 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq001.jsonl.gz: 1800 frames, 128531 detections, latency p50 0.0691 s, p90 0.0719 s
+  rec2125_seq002 frame 0/1800: 76 detections, 0.072 s
+  rec2125_seq002 frame 300/1800: 77 detections, 0.071 s
+  rec2125_seq002 frame 600/1800: 78 detections, 0.072 s
+  rec2125_seq002 frame 900/1800: 65 detections, 0.069 s
+  rec2125_seq002 frame 1200/1800: 71 detections, 0.070 s
+  rec2125_seq002 frame 1500/1800: 63 detections, 0.068 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq002.jsonl.gz: 1800 frames, 124220 detections, latency p50 0.0685 s, p90 0.0715 s
+  rec2125_seq003 frame 0/1800: 68 detections, 0.071 s
+  rec2125_seq003 frame 300/1800: 68 detections, 0.070 s
+  rec2125_seq003 frame 600/1800: 55 detections, 0.067 s
+  rec2125_seq003 frame 900/1800: 59 detections, 0.067 s
+  rec2125_seq003 frame 1200/1800: 55 detections, 0.067 s
+  rec2125_seq003 frame 1500/1800: 67 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq003.jsonl.gz: 1800 frames, 105386 detections, latency p50 0.0663 s, p90 0.069 s
+  rec2125_seq004 frame 0/1800: 72 detections, 0.071 s
+  rec2125_seq004 frame 300/1800: 76 detections, 0.071 s
+  rec2125_seq004 frame 600/1800: 65 detections, 0.068 s
+  rec2125_seq004 frame 900/1800: 49 detections, 0.065 s
+  rec2125_seq004 frame 1200/1800: 50 detections, 0.065 s
+  rec2125_seq004 frame 1500/1800: 62 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq004.jsonl.gz: 1800 frames, 111809 detections, latency p50 0.0668 s, p90 0.0698 s
+  rec2125_seq005 frame 0/1800: 60 detections, 0.069 s
+  rec2125_seq005 frame 300/1800: 53 detections, 0.067 s
+  rec2125_seq005 frame 600/1800: 62 detections, 0.068 s
+  rec2125_seq005 frame 900/1800: 67 detections, 0.069 s
+  rec2125_seq005 frame 1200/1800: 71 detections, 0.071 s
+  rec2125_seq005 frame 1500/1800: 71 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq005.jsonl.gz: 1800 frames, 111602 detections, latency p50 0.0671 s, p90 0.0699 s
+  rec2125_seq006 frame 0/1800: 74 detections, 0.072 s
+  rec2125_seq006 frame 300/1800: 73 detections, 0.070 s
+  rec2125_seq006 frame 600/1800: 68 detections, 0.069 s
+  rec2125_seq006 frame 900/1800: 79 detections, 0.072 s
+  rec2125_seq006 frame 1200/1800: 74 detections, 0.070 s
+  rec2125_seq006 frame 1500/1800: 81 detections, 0.072 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq006.jsonl.gz: 1800 frames, 127251 detections, latency p50 0.0688 s, p90 0.0718 s
+  rec2125_seq009 frame 0/1800: 66 detections, 0.071 s
+  rec2125_seq009 frame 300/1800: 54 detections, 0.067 s
+  rec2125_seq009 frame 600/1800: 44 detections, 0.064 s
+  rec2125_seq009 frame 900/1800: 51 detections, 0.065 s
+  rec2125_seq009 frame 1200/1800: 56 detections, 0.067 s
+  rec2125_seq009 frame 1500/1800: 50 detections, 0.066 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq009.jsonl.gz: 1800 frames, 90296 detections, latency p50 0.0646 s, p90 0.0671 s
+  rec2125_seq010 frame 0/1800: 53 detections, 0.068 s
+  rec2125_seq010 frame 300/1800: 60 detections, 0.068 s
+  rec2125_seq010 frame 600/1800: 48 detections, 0.065 s
+  rec2125_seq010 frame 900/1800: 48 detections, 0.065 s
+  rec2125_seq010 frame 1200/1800: 48 detections, 0.065 s
+  rec2125_seq010 frame 1500/1800: 52 detections, 0.066 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq010.jsonl.gz: 1800 frames, 86911 detections, latency p50 0.0641 s, p90 0.0665 s
+  rec2125_seq011 frame 0/1800: 52 detections, 0.065 s
+  rec2125_seq011 frame 300/1800: 50 detections, 0.065 s
+  rec2125_seq011 frame 600/1800: 52 detections, 0.066 s
+  rec2125_seq011 frame 900/1800: 53 detections, 0.066 s
+  rec2125_seq011 frame 1200/1800: 68 detections, 0.069 s
+  rec2125_seq011 frame 1500/1800: 66 detections, 0.069 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq011.jsonl.gz: 1800 frames, 90959 detections, latency p50 0.0647 s, p90 0.0671 s
+  rec2125_seq012 frame 0/1800: 68 detections, 0.070 s
+  rec2125_seq012 frame 300/1800: 44 detections, 0.064 s
+  rec2125_seq012 frame 600/1800: 49 detections, 0.066 s
+  rec2125_seq012 frame 900/1800: 51 detections, 0.066 s
+  rec2125_seq012 frame 1200/1800: 57 detections, 0.067 s
+  rec2125_seq012 frame 1500/1800: 57 detections, 0.067 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq012.jsonl.gz: 1800 frames, 96407 detections, latency p50 0.0654 s, p90 0.0679 s
+  rec2125_seq013 frame 0/1800: 62 detections, 0.070 s
+  rec2125_seq013 frame 300/1800: 58 detections, 0.068 s
+  rec2125_seq013 frame 600/1800: 66 detections, 0.069 s
+  rec2125_seq013 frame 900/1800: 52 detections, 0.066 s
+  rec2125_seq013 frame 1200/1800: 63 detections, 0.068 s
+  rec2125_seq013 frame 1500/1800: 66 detections, 0.069 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq013.jsonl.gz: 1800 frames, 101254 detections, latency p50 0.0659 s, p90 0.0686 s
+  rec2125_seq014 frame 0/1800: 59 detections, 0.068 s
+  rec2125_seq014 frame 300/1800: 72 detections, 0.073 s
+  rec2125_seq014 frame 600/1800: 69 detections, 0.069 s
+  rec2125_seq014 frame 900/1800: 58 detections, 0.067 s
+  rec2125_seq014 frame 1200/1800: 66 detections, 0.069 s
+  rec2125_seq014 frame 1500/1800: 55 detections, 0.070 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq014.jsonl.gz: 1800 frames, 105493 detections, latency p50 0.0668 s, p90 0.0732 s
+  rec2125_seq015 frame 0/1800: 52 detections, 0.077 s
+  rec2125_seq015 frame 300/1800: 47 detections, 0.065 s
+  rec2125_seq015 frame 600/1800: 49 detections, 0.066 s
+  rec2125_seq015 frame 900/1800: 49 detections, 0.077 s
+  rec2125_seq015 frame 1200/1800: 40 detections, 0.078 s
+  rec2125_seq015 frame 1500/1800: 55 detections, 0.067 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq015.jsonl.gz: 1800 frames, 87394 detections, latency p50 0.0758 s, p90 0.0809 s
+  rec2125_seq016 frame 0/1800: 62 detections, 0.080 s
+  rec2125_seq016 frame 300/1800: 45 detections, 0.074 s
+  rec2125_seq016 frame 600/1800: 40 detections, 0.073 s
+  rec2125_seq016 frame 900/1800: 31 detections, 0.070 s
+  rec2125_seq016 frame 1200/1800: 37 detections, 0.072 s
+  rec2125_seq016 frame 1500/1800: 49 detections, 0.076 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq016.jsonl.gz: 1800 frames, 72622 detections, latency p50 0.0742 s, p90 0.0781 s
+  rec2125_seq017 frame 0/1800: 33 detections, 0.082 s
+  rec2125_seq017 frame 300/1800: 41 detections, 0.076 s
+  rec2125_seq017 frame 600/1800: 44 detections, 0.083 s
+  rec2125_seq017 frame 900/1800: 43 detections, 0.073 s
+  rec2125_seq017 frame 1200/1800: 53 detections, 0.077 s
+  rec2125_seq017 frame 1500/1800: 48 detections, 0.074 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq017.jsonl.gz: 1800 frames, 80451 detections, latency p50 0.075 s, p90 0.0794 s
+  rec2125_seq018 frame 0/1800: 49 detections, 0.069 s
+  rec2125_seq018 frame 300/1800: 44 detections, 0.076 s
+  rec2125_seq018 frame 600/1800: 55 detections, 0.067 s
+  rec2125_seq018 frame 900/1800: 55 detections, 0.068 s
+  rec2125_seq018 frame 1200/1800: 54 detections, 0.070 s
+  rec2125_seq018 frame 1500/1800: 65 detections, 0.069 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq018.jsonl.gz: 1800 frames, 90144 detections, latency p50 0.0656 s, p90 0.078 s
+  rec2125_seq019 frame 0/1800: 42 detections, 0.065 s
+  rec2125_seq019 frame 300/1800: 54 detections, 0.066 s
+  rec2125_seq019 frame 600/1800: 51 detections, 0.066 s
+  rec2125_seq019 frame 900/1800: 54 detections, 0.079 s
+  rec2125_seq019 frame 1200/1800: 49 detections, 0.078 s
+  rec2125_seq019 frame 1500/1800: 53 detections, 0.066 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq019.jsonl.gz: 1800 frames, 91600 detections, latency p50 0.0655 s, p90 0.0797 s
+  rec2125_seq020 frame 0/1800: 58 detections, 0.069 s
+  rec2125_seq020 frame 300/1800: 56 detections, 0.067 s
+  rec2125_seq020 frame 600/1800: 51 detections, 0.079 s
+  rec2125_seq020 frame 900/1800: 62 detections, 0.069 s
+  rec2125_seq020 frame 1200/1800: 54 detections, 0.067 s
+  rec2125_seq020 frame 1500/1800: 55 detections, 0.079 s
+Wrote data/detections/y26s_l12_n40_s0/rec2125_seq020.jsonl.gz: 1800 frames, 98824 detections, latency p50 0.068 s, p90 0.0804 s
+CHAIN EXIT 0

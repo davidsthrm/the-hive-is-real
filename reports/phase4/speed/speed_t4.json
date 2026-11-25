@@ -1,0 +1,82 @@
+{
+ "date": "2026-11-18 12:17",
+ "hardware": "arm (Apple M4 Pro)",
+ "threads": 4,
+ "batch": 1,
+ "frames": 52,
+ "repeats": 3,
+ "n": 156,
+ "ultralytics": "8.4.208",
+ "torch": "2.14.1",
+ "predict_args": {
+  "imgsz": 1088,
+  "conf": 0.05,
+  "iou": 0.7,
+  "max_det": 300,
+  "nms": null,
+  "retina_masks": true,
+  "agnostic_nms": false,
+  "device": "cpu",
+  "batch": 1,
+  "verbose": false,
+  "save": false
+ },
+ "note": "models interleaved per frame in random order; other jobs on the Mac may have been running",
+ "models": {
+  "26n": {
+   "p50": 0.07721391599625349,
+   "p90": 0.09196679200977087,
+   "p99": 0.10928829200565815,
+   "params_m": 3.082751,
+   "median_ms": {
+    "preprocess": 0.9547079680487514,
+    "inference": 36.57962498255074,
+    "postprocess": 38.713500020094216
+   }
+  },
+  "26s": {
+   "p50": 0.10228508402360603,
+   "p90": 0.11899737501516938,
+   "p99": 0.22271416697185487,
+   "params_m": 11.434463,
+   "median_ms": {
+    "preprocess": 0.9614589507691562,
+    "inference": 68.04945803014562,
+    "postprocess": 32.731874962337315
+   }
+  },
+  "26m": {
+   "p50": 0.1760797500028275,
+   "p90": 0.19539575005182996,
+   "p99": 0.20554891700157896,
+   "params_m": 26.969951,
+   "median_ms": {
+    "preprocess": 0.9789579780772328,
+    "inference": 143.3349999715574,
+    "postprocess": 30.764832976274192
+   }
+  },
+  "11s": {
+   "p50": 0.10264499997720122,
+   "p90": 0.11752225004602224,
+   "p99": 0.12934183300239965,
+   "params_m": 10.082675,
+   "median_ms": {
+    "preprocess": 0.9717500070109963,
+    "inference": 63.425625034142286,
+    "postprocess": 37.57145896088332
+   }
+  },
+  "8s": {
+   "p50": 0.11252650001551956,
+   "p90": 0.1295984589960426,
+   "p99": 0.1630209160503,
+   "params_m": 11.790483,
+   "median_ms": {
+    "preprocess": 0.9739999659359455,
+    "inference": 62.36366601660848,
+    "postprocess": 47.62900003697723
+   }
+  }
+ }
+}

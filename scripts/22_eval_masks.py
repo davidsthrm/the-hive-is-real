@@ -15,7 +15,7 @@ Output: <out>/<name>_<split>.md       tables (numbers only, safe for Git)
         training run, reports/models/yolo26/eval/learning_curve; baseline: --out reports/models/baseline/eval;
         human ceiling: --out reports/models/human_ceiling/eval). --log appends to reports/models/runs.csv.
 
-What is measured (docs/evaluation_plan.md Level 1, decision 46; the positive class is "bee", lecture S.263):
+What is measured (docs/method/evaluation_plan.md Level 1, decision 46; the positive class is "bee", lecture S.263):
 - Mask AP50: area under the precision-recall curve when a detection counts as right if its mask overlaps a
   labelled bee with IoU >= 0.5. Headline, because the pipeline only needs the mask centroid. AP50:95 as the
   stricter, COCO-comparable number.
@@ -65,6 +65,8 @@ ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples (def
 ap.add_argument("--seed", type=int, default=0, help="seed of the bootstrap (default 0)")
 ap.add_argument("--out", type=Path, default=ROOT / "reports/models/yolo26/eval/learning_curve",
                 help="output folder (default reports/models/yolo26/eval/learning_curve; one folder per model, see docstring)")
+ap.add_argument("--rec", type=int, choices=[2123, 2125], help="score only the frames of this recording (e.g. the baseline, "
+                "defined for 2123 only)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test scoring at the end of Phase 4")
 ap.add_argument("--log", action="store_true", help="append one row per scored training run to reports/models/runs.csv")
 ap.add_argument("--self-test", action="store_true", help="run the scorer on synthetic predictions with known answers and stop")
@@ -91,6 +93,8 @@ def sha(p: Path) -> str:
 
 
 if a.split == "test":      # recorded before a single test label is read, so no test scoring can go unlogged
+    from tuersteher import testgate                       # and only after the freeze (testgate)
+    testgate.require("22_eval_masks.py", f"{name} rec {a.rec or 'all'}")
     log = ROOT / "reports/phase4/test_access.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     entry = (f"{datetime.now().isoformat(timespec='seconds')}\t{name}\tconf {a.conf!r}\tpred sha256 {sha(a.pred)}"
@@ -100,6 +104,10 @@ if a.split == "test":      # recorded before a single test label is read, so no 
     print(f"Test access recorded in {rel(log)}")
 gt = json.loads(GT_FILE.read_text())
 images, anns = gt["images"], gt["annotations"]
+if a.rec:                                                 # only the frames of one recording (e.g. the 2123-only baseline)
+    images = [im for im in images if im["rec"] == a.rec]
+    keep_ids = {im["id"] for im in images}
+    anns = [an for an in anns if an["image_id"] in keep_ids]
 
 
 def self_test() -> None:
@@ -173,7 +181,7 @@ def self_test() -> None:
     check("all masks shifted by 2 px", s["AP50"] > 0.98 and 0.4 < s["AP50:95"] < 0.95 and np.median(P["iou"]) < 1,
           f"AP50 {s['AP50']:.3f} (stays high), AP50:95 {s['AP50:95']:.3f} (drops), median IoU {np.median(P['iou']):.3f}")
 
-    src = ROOT / "data/labelling/round1"
+    src = ROOT / "data/labelling_v1.2/round1"   # current labels (source of truth)
     preds, frames_h, anns_h, moved = predictions_from_labels(src, images, anns, gt["info"]["opening_kernel"])
     P = pool(match(frames_h, anns_h, preds), 0.0); s = scores(P)
     check("label folder as predictions", len(frames_h) == len(images) and one(s["F1"]) and moved == 0 and not P["count_err"].any(),
@@ -206,6 +214,7 @@ frames_b = match(images, anns, load_predictions(a.compare, images)[0]) if a.comp
 n_scores = len({p["score"] for p in preds})
 ranked = n_scores > 1                                   # one score for everything = no ranking, so no AP
 conf = a.conf if a.conf is not None else best_f1_conf(pool(frames, 0.0))
+conf_b = best_f1_conf(pool(frames_b, 0.0)) if frames_b else None   # B at its own best-F1 point, so the F1 difference is fair
 warn = []
 for tag, frs in ((name, frames), (a.compare.stem if a.compare else "", frames_b)):
     empty = [f["image"]["file_name"] for f in frs or [] if not len(f["score"])]
@@ -241,10 +250,11 @@ for label, idx in groups.items():
     for k in METRICS:
         r[k] = {"value": float(point[k]), "ci_frames": ci95([b[k] for b in bf]), "ci_sequences": ci95([b[k] for b in bs])}
     if frames_b:
-        PB = pool([frames_b[i] for i in idx], 0.0)
-        pb = scores(PB)
-        r["delta"] = {k: {"value": float(point[k] - pb[k]), "ci_frames": ci95([bf[j][k] - scores(PB, w)[k] for j, w in enumerate(Wf)])}
-                      for k in ("AP50", "AP50:95")}
+        PB = pool([frames_b[i] for i in idx], conf_b)
+        pb, bb = scores(PB), [scores(PB, w) for w in Wf]
+        r["delta"] = {k: {"value": float(point[k] - pb[k]), "ci_frames": ci95([bf[j][k] - bb[j][k] for j in range(len(Wf))])}
+                      for k in ("AP50", "AP50:95", "F1", "P", "R")}
+        r["conf_b"] = float(conf_b)
     res[label] = r
     boot[label] = {(k, by): np.array([b[k] for b in bb]) for k in ("AP50", "F1") for by, bb in (("frames", bf), ("sequences", bs))}
     ctp, cfp = np.cumsum(P["tp"][0]), np.cumsum(P["fp"][0])
@@ -299,9 +309,10 @@ if gap:
 if frames_b:
     R += ["", f"## Paired difference: {name} minus {a.compare.stem}", "",
           "Both scored on the same resampled frames. A difference counts only if its interval excludes 0 and it is larger than the spread between seeds (S.44).", "",
-          "| subgroup | AP50 difference | AP50:95 difference |", "|---|---|---|"]
-    R += [f"| {g} | {r['delta']['AP50']['value']:+.3f} [{r['delta']['AP50']['ci_frames'][0]:+.3f}, {r['delta']['AP50']['ci_frames'][1]:+.3f}] | "
-          f"{r['delta']['AP50:95']['value']:+.3f} [{r['delta']['AP50:95']['ci_frames'][0]:+.3f}, {r['delta']['AP50:95']['ci_frames'][1]:+.3f}] |" for g, r in res.items()]
+          f"F1, precision and recall: each model at its own best-F1 point (B: confidence >= {conf_b:.3f}).", "",
+          "| subgroup | AP50 difference | AP50:95 difference | F1 difference | precision difference | recall difference |", "|---|---|---|---|---|---|"]
+    dd = lambda r, k: f"{r['delta'][k]['value']:+.3f} [{r['delta'][k]['ci_frames'][0]:+.3f}, {r['delta'][k]['ci_frames'][1]:+.3f}]"
+    R += [f"| {g} | " + " | ".join(dd(r, k) for k in ("AP50", "AP50:95", "F1", "P", "R")) + " |" for g, r in res.items()]
 print("\n".join(R))
 
 a.out.mkdir(parents=True, exist_ok=True)
@@ -320,7 +331,7 @@ with open(a.out / f"{stem}_pr.csv", "w", newline="") as fh:
     csv.writer(fh).writerows([["subgroup", "confidence", "recall", "precision"]] + pr_rows)
 print(f"\nWrote {a.out / stem}.md, .json and _pr.csv")
 
-if a.log:      # one row per training run and split (CLAUDE.md: log every training run with config, split, seed, metrics)
+if a.log:      # one row per training run and split (AGENTS.md: log every training run with config, split, seed, metrics)
     RUNS = ROOT / "reports/models/runs.csv"
     ri = info.get("run_info", {}); ta = ri.get("train_args", {})
     top = res.get("2123 all") or next(iter(res.values()))

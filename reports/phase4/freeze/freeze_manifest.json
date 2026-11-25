@@ -1,0 +1,164 @@
+{
+ "frozen_at": "2026-11-25T20:48:16",
+ "git_commit": "2c62c3d0cbedd94a5622397939c456be5543f443",
+ "git_branch": "phase4/tracking",
+ "detector": {
+  "run": "data/models/session2/y26s_l12_n40_s0",
+  "weights_sha256": "bb6e4d770ea173351d27837f54146b94c2ce1256baf35d8660521c2f775c912e",
+  "predict_args": {
+   "imgsz": 1088,
+   "conf": 0.05,
+   "iou": 0.7,
+   "max_det": 300,
+   "nms": null,
+   "retina_masks": true,
+   "agnostic_nms": false,
+   "device": "cpu",
+   "batch": 1,
+   "verbose": false,
+   "save": false
+  },
+  "operating_conf": 0.5592458844184875,
+  "operating_conf_from": "reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s0_val.json"
+ },
+ "baseline": {
+  "variant": "tuned",
+  "recordings": {
+   "2123": "own values",
+   "2125": "--bee-scale (pixel sizes x bee length)"
+  },
+  "operating_conf": 0.1787405785807798,
+  "operating_conf_from": "reports/models/baseline/eval/baseline_l12_val.json"
+ },
+ "tracker": {
+  "args": [
+   "--tracker",
+   "bytetrack",
+   "--buffer-s",
+   "1",
+   "--set",
+   "track_high_thresh=0.6",
+   "new_track_thresh=0.7",
+   "match_thresh=0.7",
+   "--tag",
+   "P1"
+  ],
+  "tracker_config": {
+   "tracker_type": "bytetrack",
+   "track_high_thresh": 0.6,
+   "track_low_thresh": 0.1,
+   "new_track_thresh": 0.7,
+   "track_buffer": 60,
+   "match_thresh": 0.7,
+   "fuse_score": true
+  },
+  "buffer_s": 1.0,
+  "fps": 59.94
+ },
+ "stays": {
+  "args": [
+   "--relink-mode",
+   "global",
+   "--relink-gap-s",
+   "1",
+   "--relink-dist",
+   "20",
+   "--relink-overlap-s",
+   "0",
+   "--relink-hive",
+   "0"
+  ],
+  "bee_scale": true,
+  "tag_2123": "f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs",
+  "min_stay_s": 0.25
+ },
+ "tau": {
+  "value": 12.0,
+  "fitted_tc": 11.932532331654997,
+  "fitted_ci95": [
+   10.075453280618726,
+   14.207682757295352
+  ],
+  "from_": "reports/phase5/survival/y26s_l12_n40_s0__bytetrack_b1s__P1__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs/summary.json"
+ },
+ "scorer": {
+  "gate": 40,
+  "min_tiou": 0.1,
+  "click_lag": 15,
+  "d5": "censored",
+  "boot": 2000,
+  "seed": 0,
+  "taus": [
+   2,
+   5,
+   10,
+   12.5,
+   15,
+   20,
+   30
+  ]
+ },
+ "clips": {
+  "T1": {
+   "rec": 2123,
+   "seqs": [
+    70,
+    71
+   ],
+   "scored_s": 60
+  },
+  "T3": {
+   "rec": 2125,
+   "seqs": [
+    7,
+    8
+   ],
+   "scored_s": 60
+  },
+  "V1": {
+   "rec": 2123,
+   "seqs": [
+    63,
+    64,
+    65
+   ],
+   "scored_s": 30,
+   "role": "val, side by side"
+  }
+ },
+ "level1": {
+  "gt": "v1.2_round12_img2",
+  "split": "test"
+ },
+ "files_sha256": {
+  "scripts/22_eval_masks.py": "43242eaffe9d9672fe0781d7d84fea5c98aeae5a460b08e121a241a8cd59bd51",
+  "scripts/23_baseline.py": "456cb360f0a0e6f0aed06bf9396747d934f59a4ba7658feccddc1c72812caac9",
+  "scripts/24_predict.py": "dded64a8eacf8b63ee543fb6088d0398a6d2a74a1e462eea72d137a13a14b99b",
+  "scripts/31_detect_video.py": "92f4e30b95e385a4ecb159886974266af82cbec0d7a9287e5e83c589a6a612b1",
+  "scripts/32_track.py": "bfc071e31e94e84ec737c3936abdf6e016e46b3a95623b9efad2ad2004f8b2de",
+  "scripts/33_stays.py": "86174a6302c6a5f3f31403ab05e76423af6c506babfa73223ab95e4ca47a20c9",
+  "scripts/36_eval_stays.py": "7fbd12890c72c1e91beffc74bc7bfa54b23bbb4b945c034ef7cbed603ffa170e",
+  "scripts/36g_final_test.py": "c8e59030eb7238623e8186ff123104a7c7f86313e611a8f35971df400e99fd4d",
+  "src/tuersteher/scoring.py": "d86c0a2b3b584f80d250adf3a91cb4921fb7e421397cda4be729af63182c5de6",
+  "src/tuersteher/labels.py": "37132fc63022f36b219be2ca6c72ac50b34cd848c7621aa152d2c57ac2684d92",
+  "src/tuersteher/data.py": "5543ac36108a0fb93bf716b55adbaf2d81d561373c5b8991605ee1038ca646f9",
+  "src/tuersteher/tracking.py": "76cd84eb9a670a658d6627e6b8c7ccbe7f34da2295c867d5bb7d46ce29ae33f9",
+  "src/tuersteher/linking.py": "3664574c579b6f225e726003ca86a42e1fc1a99d8633102d600d12247d94ab56",
+  "src/tuersteher/testgate.py": "fd68daeb0d08056e8880b4107c2ce1646cd858a011259591a0d05ce5835d705c",
+  "config/roi.json": "a6d4af058e9a3de14393d6561ba980a50027044b73ba4ada8341bcb443f3fb45",
+  "config/gt_clips_v2.json": "416dc75ac729f50f7c9650bc801ed493fe083e42667957448d00975bef114862",
+  "splits/split_v1.json": "e8a11dc2a80be8801b5b17c44ba32a3108d17ada571de61b08048e46432a6e99",
+  "docs/method/stay_protocol_v1.md": "fbec2360e0561b13592b5fa1ddd8a9808f0d87737cb50f8e6a33e701acd47fbf",
+  "docs/method/annotation_policy_v1.2.md": "92d000dd1b74a07f78d0bda43b11a44e312b462c057ed98f1af51ea37d60dbc9",
+  "requirements.txt": "2fb9a561c59611c247491bfb7bd74caca8fd36e7efcb8b81c9b07acc6b272d1e",
+  "data/models/session2/y26s_l12_n40_s0/weights/best.pt": "bb6e4d770ea173351d27837f54146b94c2ce1256baf35d8660521c2f775c912e",
+  "reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s0_val.json": "81597eaadaa43876d381b69958137dc5ec7a616276d85b4a06b8311a95eff9b6",
+  "reports/models/baseline/eval/baseline_l12_val.json": "06c2a5f1372016e8d9f39333a5770f3a5a0eaef009022d46bab3c215264b3e2b",
+  "data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/meta.json": "f81ee90dc5621639d8a66ba262168e26fbccc866be6019f0916f5fe94c2f3b71",
+  "reports/phase5/survival/y26s_l12_n40_s0__bytetrack_b1s__P1__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs/summary.json": "88b5e97e58491943ddd9cc3d0f089288eba2327b26a5305843c05c78f64fba3c"
+ },
+ "versions": {
+  "python": "3.12.3",
+  "ultralytics": "8.4.208"
+ }
+}

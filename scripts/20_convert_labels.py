@@ -2,10 +2,13 @@
 
 Run:  python scripts/20_convert_labels.py --dry-run            check and report only, writes nothing
       python scripts/20_convert_labels.py --images data/images_v2 --name v1.2_round12_img2      current labels (v1.2) + images
+      python scripts/20_convert_labels.py --images data/images_v2 --crowd class --name v1.2_round12_img2_crowdclass
+      python scripts/20_convert_labels.py --images data/images_v2 --crowd none --name v1.2_round12_img2_nocrowd
+                                                                (detector comparison variants, decision 64)
       python scripts/20_convert_labels.py --labels data/labelling --images data/images_v2 --name v1.1_round1_reviewed_img2
                                                                 (how the v1.1 conversions were made, decision 53)
 Input:  <--labels>/round<N>/<file>.json (source of truth, only read; default data/labelling_v1.2 = current label version,
-        data/labelling = v1.1 labels as drawn), splits/split_v1.json
+        data/archive/labelling_v1.1 = v1.1 labels as drawn, data/labelling_v1.2 = current), splits/split_v1.json
         images: <--images>/round<N>/<file>.png (default data/labelling, next to the labels; data/images_v2 = re-export)
 Output: data/converted/<name>/coco/{train,val,test}.json   masks as compressed RLE, flags kept
         data/converted/<name>/yolo/{images,labels}/{train,val}/ + data.yaml   (= the Kaggle upload, no test)
@@ -20,7 +23,8 @@ Why this way (annotation policy v1.1 rules 12-14, unchanged in v1.2; decisions 4
   ignores detections there instead of counting them right or wrong (policy rules 10, 11).
 - YOLO has no ignore regions. With --crowd grey (default) crowd pixels that belong to no labelled bee
   are filled with grey (114, the Ultralytics padding value) in the YOLO image copies and get no label,
-  so the model is neither punished nor rewarded there. --crowd class keeps them as class 1 instead.
+  so the model is neither punished nor rewarded there. --crowd class keeps them as class 1 instead;
+  --crowd none leaves crowd pixels as they are, unlabelled (= "background": the comparison variant, decision 64).
   `unsure` bees stay normal bees in YOLO: they are bees, dropping them would teach "background".
 - Only train and val go into the YOLO folder (decision 34: test never leaves the Mac).
 """
@@ -44,7 +48,8 @@ REVIEW_OVERLAP = 0.20   # policy rule 6: list overlaps above 20 % of the smaller
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--rounds", nargs="+", type=int, help="labelling rounds to convert (default: every round folder that has label files)")
 ap.add_argument("--kernel", type=int, default=5, help="opening kernel size in px, 0 = off (default 5, decision 40)")
-ap.add_argument("--crowd", choices=["grey", "class"], default="grey", help="bee_crowd in YOLO: grey out (default) or class 1")
+ap.add_argument("--crowd", choices=["grey", "class", "none"], default="grey",
+                help="bee_crowd in YOLO: grey out (default), class 1, or none (left unmarked = background)")
 ap.add_argument("--labels", type=Path, default=ROOT / "data/labelling_v1.2", help="root of round<N>/ label folders (default data/labelling_v1.2)")
 ap.add_argument("--images", type=Path, help="root of round<N>/ image folders (default: the label root, next to the labels)")
 ap.add_argument("--name", help="output folder name under data/converted/ (default v1.1_round<rounds>)")

@@ -1,6 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap");
 
-/* Die Türsteher: component styles (source of truth: design/ in the repo, decision 67). Every value is a token from tokens.json; the canvas is one 1920 × 1080 slide.
+/* Die Türsteher: component styles (source of truth: design/ in the repo, decision 97). Every value is a token from tokens.json; the canvas is one 1920 × 1080 slide.
    Layout idea: story on the left, evidence on the right. The left edge of the evidence panel is the τ line,
    and the panel swings like a door: right on slide 1, left on slide 2 (.ts-slide--mirror), right on slide 3.
    Previews are static; slide animation rules live in the README. */

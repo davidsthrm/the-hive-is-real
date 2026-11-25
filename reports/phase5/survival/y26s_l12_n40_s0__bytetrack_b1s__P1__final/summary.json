@@ -1,0 +1,108 @@
+{
+ "date": "2026-11-25T23:27:06",
+ "script": "scripts/40_survival.py --final-test",
+ "pipeline": "y26s_l12_n40_s0__bytetrack_b1s__P1",
+ "tau": 12.0,
+ "t0": 0.25,
+ "L": 30.0,
+ "boot": 500,
+ "seed": 0,
+ "frozen_from": "reports/phase4/freeze/freeze_manifest.json",
+ "note": "tau applied unchanged (decision 48); no fit on these data",
+ "recordings": {
+  "2123": {
+   "seqs": [
+    15,
+    89
+   ],
+   "n_sequences": 75,
+   "minutes": 37.54,
+   "stays_file": "data/tracks/rec2123_seq015-089/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv",
+   "n_stays": 26823,
+   "n_arrivals": 9089,
+   "n_arrivals_t0": 6512,
+   "n_ends_observed": 2985,
+   "n_lingering": 1053,
+   "share_a": 0.42701706375768134,
+   "share_a0": 0.3754581590753372,
+   "share_a_ended": 0.33267967616324223,
+   "median_s": 7.824491157824491,
+   "rmst_L": 13.672208471834367,
+   "share_a_ci95": [
+    0.40698537557432357,
+    0.44878514117359614
+   ],
+   "share_a0_ci95": [
+    0.35742851886027033,
+    0.39578568478492454
+   ],
+   "share_a_ended_ci95": [
+    0.31694780837368997,
+    0.3480088710988774
+   ],
+   "median_s_ci95": [
+    7.014931598264932,
+    8.784200867534201
+   ],
+   "rmst_L_ci95": [
+    13.17134893168251,
+    14.22109402933675
+   ],
+   "test_clip_error": {
+    "clip": "T1",
+    "diff": -0.2353406237528693,
+    "ci95": [
+     -0.3776735043558305,
+     -0.09490944482679159
+    ]
+   }
+  },
+  "2125": {
+   "seqs": [
+    0,
+    20
+   ],
+   "n_sequences": 21,
+   "minutes": 10.34,
+   "stays_file": "data/tracks/rec2125_seq000-020/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv",
+   "n_stays": 4309,
+   "n_arrivals": 1230,
+   "n_arrivals_t0": 837,
+   "n_ends_observed": 161,
+   "n_lingering": 156,
+   "share_a": 0.7150870317528012,
+   "share_a0": 0.6819698219628212,
+   "share_a_ended": 0.47145097732794117,
+   "median_s": 44.34434434434434,
+   "rmst_L": 21.26383263996547,
+   "share_a_ci95": [
+    0.6538060511505501,
+    0.7769405806142468
+   ],
+   "share_a0_ci95": [
+    0.6197737991882599,
+    0.7468159041563218
+   ],
+   "share_a_ended_ci95": [
+    0.42826901441067755,
+    0.5163249113950448
+   ],
+   "median_s_ci95": [
+    27.961294627961294,
+    44.34434434434434
+   ],
+   "rmst_L_ci95": [
+    19.518317013149098,
+    22.79786299193809
+   ],
+   "test_clip_error": {
+    "clip": "T3",
+    "diff": 0.13698224531538306,
+    "ci95": [
+     -0.08683850989827314,
+     0.3679968500494914
+    ]
+   }
+  }
+ }
+}

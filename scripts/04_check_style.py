@@ -5,7 +5,7 @@ Input:  scripts/*.py, src/tuersteher/*.py (except style.py), notebooks/*.ipynb (
 Output: a list on the terminal; writes nothing.
 
 Why: colours, fonts and sizes live in one place (config/design_system.json, read by src/tuersteher/style.py,
-decisions 64-67; rules in design/README.md), so charts, overlays, the renderer and the slides cannot drift apart. A hex code or an RGB tuple in a
+decisions 94-97; rules in design/README.md), so charts, overlays, the renderer and the slides cannot drift apart. A hex code or an RGB tuple in a
 script is a second source of truth. Run it before every commit that adds or changes a visual.
 """
 import argparse

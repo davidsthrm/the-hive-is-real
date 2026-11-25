@@ -1,6 +1,6 @@
 # Annotation policy v1.1
 
-> **Archived 15.11.2026 (decision 60): superseded by [annotation_policy_v1.2.md](../annotation_policy_v1.2.md)**, which keeps rules 1–14 below word for word and adds rule 15 (other insects). Kept for data lineage: the labels in `data/labelling/` and every `v1.1_*` conversion were made under this version. Content below unchanged.
+> **Archived 15.11.2026 (decision 60): superseded by [annotation_policy_v1.2.md](../method/annotation_policy_v1.2.md)**, which keeps rules 1–14 below word for word and adds rule 15 (other insects). Kept for data lineage: the labels in `data/labelling/` and every `v1.1_*` conversion were made under this version. Content below unchanged.
 
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 Version: 1.1 (2026-11-10). Labelling rules 1–11 are unchanged from v1 (2026-11-05, archived in [`annotation_policy_v1.md`](annotation_policy_v1.md)); v1.1 adds how the converter turns the labels into training and scoring data (decisions 31, 40, 41).

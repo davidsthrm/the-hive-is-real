@@ -9,7 +9,7 @@ Use:   from tuersteher import style
        img = style.caption(img, "rec2123_seq064 f0120")
        sheet = style.grid(tiles, cols=4)
 
-Source: config/design_system.json, the design system's tokens; design/ holds the rules and HTML components (decisions 64-67). Colours have roles,
+Source: config/design_system.json, the design system's tokens; design/ holds the rules and HTML components (decisions 94-97). Colours have roles,
 see docs/design_system.md: sage = passing bees, violet = lingering bees, green = our model, baseline grey = baseline,
 good / crit / warn = right / false alarm / missed in error overlays only, paper / ink for ground and text.
 
@@ -92,7 +92,7 @@ def font_path(weight: int = 400) -> Path | None:
 def _font_ok() -> bool:
     if font_path(400) is None:
         warnings.warn(f"{FONT} is not installed: charts and image text fall back to the default font. "
-                      "Install it (docs/setup.md) so visuals match the slides.", stacklevel=3)
+                      "Install it (docs/reference/setup.md) so visuals match the slides.", stacklevel=3)
         return False
     return True
 
@@ -329,3 +329,34 @@ def grid(tiles: list[np.ndarray], cols: int, gutter: int = 8, ground: str = "pap
         if i < len(rows) - 1:
             out.append(np.full((gutter, r.shape[1], 3), bgr(ground), np.uint8))
     return np.vstack(out)
+
+
+# ---------------- names used by the Phase 4-6 slide scripts (40, 50, 51, 52; decision 91), mapped onto the tokens ----------------
+# Same values as C[...] above (no second source): kept so those scripts run unchanged after the merge of 25.11.2026.
+PAPER, PAPER_2, INK, INK_2, MUTED, RULE = C["paper"], C["paper-2"], C["ink"], C["ink-2"], C["muted"], C["rule"]
+GREEN, GREEN_DEEP, GREEN_TINT = C["green"], C["green-deep"], C["green-tint"]
+SAGE, VIOLET, BASELINE = C["sage"], C["violet"], C["baseline"]
+PASS, LINGER = C["pass"], C["linger"]
+SEQ = {10: C["seq-1"], 20: C["seq-2"], 40: C["seq-3"]}
+GOOD, CRIT, WARN = C["good"], C["crit"], C["warn"]
+FONT_FALLBACK = ["Helvetica Neue", "Arial", "DejaVu Sans"]
+PT_LABEL, PT_BODY = 16, 22
+CM = 1 / 2.54
+INTRO_PANEL_CM = (16.23, 19.05)            # bounding box of the slide-1 panel with its honeycomb point (5.5 cm deep)
+DPI = 300
+TAU_PT, HAIR_PT, CI_PT = pt("stroke-tau"), pt("stroke-hair"), pt("stroke-ci")
+
+
+def figsize(size_cm):
+    """(width, height) in inches for a size in cm, e.g. figsize(PANEL_CM); same as cm(*size_cm)."""
+    return cm(*size_cm)
+
+
+def de(x, digits=2):
+    """German decimal comma: de(0.984, 3) -> '0,984'."""
+    return f"{x:.{digits}f}".replace(".", ",")
+
+
+def pct(x):
+    """German percent with a space: pct(0.42) -> '42 %'."""
+    return f"{x * 100:.0f} %"
