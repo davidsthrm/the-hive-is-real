@@ -23,6 +23,7 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 ## Repository
 ```
 config/               landing-board ROI, label classes and flags, label fix lists (versioned), design-system tokens
+design/               design system for slides and every visual: rules, CSS, components and slide templates
 splits/split_v1.json  frozen train/val/test split
 docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos
 scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3)

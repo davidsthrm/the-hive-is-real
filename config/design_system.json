@@ -1,9 +1,9 @@
 {
   "meta": {
-    "source": "Design system \"Die Türsteher\" (claude.ai artifact https://claude.ai/artifact/4DA9QgS8Q4GfgB8hy9agzo, file project/tokens.json)",
-    "synced": "2026-11-24",
-    "decision": 64,
-    "note": "Copy of the design system's tokens. Read only through src/tuersteher/style.py. Change the design system first, then copy its tokens.json here and bump 'synced'."
+    "source": "Design system \"Die Türsteher\": this file (tokens) and design/ (rules, HTML components) are the source of truth (decision 67); the claude.ai artifact of the same name is only a viewer.",
+    "synced": "2026-11-25",
+    "decision": 67,
+    "note": "Read only through src/tuersteher/style.py. After a change run scripts/05_design_css.py (design/tokens.css) and scripts/04_check_style.py."
   },
   "name": "Die Türsteher",
   "version": 1,

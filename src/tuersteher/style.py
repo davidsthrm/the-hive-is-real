@@ -9,7 +9,7 @@ Use:   from tuersteher import style
        img = style.caption(img, "rec2123_seq064 f0120")
        sheet = style.grid(tiles, cols=4)
 
-Source: config/design_system.json, a copy of the design system's tokens.json (decision 64). Colours have roles,
+Source: config/design_system.json, the design system's tokens; design/ holds the rules and HTML components (decisions 64-67). Colours have roles,
 see docs/design_system.md: sage = passing bees, violet = lingering bees, green = our model, baseline grey = baseline,
 good / crit / warn = right / false alarm / missed in error overlays only, paper / ink for ground and text.
 
@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TOKENS = json.loads((ROOT / "config/design_system.json").read_text(encoding="utf-8"))
 FONT = "IBM Plex Sans"
 SLIDE_CM = (33.867, 19.05)      # PowerPoint 16:9
-PANEL_CM = (10.72, 19.05)       # evidence panel on the right of every slide (9:16, the clips' format)
-BODY_CM = (19.9, 10.2)          # main area left of the panel, below story bar and title (1128 x 578 px)
+PANEL_CM = (10.72, 19.05)       # evidence panel, full slide height (9:16, the clips' format); right on slides 1, 3, left on 2
+BODY_CM = (19.9, 10.2)          # main area of the story side, below story bar and title (1128 x 578 px)
 
 
 def _colours() -> dict[str, str]:
@@ -116,6 +116,111 @@ def use(preset: str = "report") -> None:
         "axes.prop_cycle": cycler(color=[C["green"], C["violet"], C["sage"], C["baseline"], C["seq-1"], C["seq-3"]]),
         "savefig.dpi": 200 if preset == "report" else 300, "figure.dpi": 100,
     })
+
+
+# ---------------- standard chart marks (matplotlib) ----------------
+
+def slide_figure(where: str = "panel", height_cm: float | None = None):
+    """A figure at its size on the slide: where = "panel" (10.72 cm wide) or "body" (19.9 cm). Call use("slide") first.
+    Returns (fig, ax). Inserted at 100 % in PowerPoint, 16 pt text stays 16 pt."""
+    import matplotlib.pyplot as plt
+    w, h = {"panel": PANEL_CM, "body": BODY_CM}[where]
+    fig, ax = plt.subplots(figsize=cm(w, height_cm or (h if where == "body" else 12.0)))
+    comma(ax)
+    return fig, ax
+
+
+def comma(ax) -> None:
+    """German decimal comma on both axes (slides are German: 0,5 not 0.5). Report charts in English keep the point."""
+    from matplotlib.ticker import FuncFormatter, ScalarFormatter
+    for axis in (ax.xaxis, ax.yaxis):
+        if isinstance(axis.get_major_formatter(), ScalarFormatter):         # only plain number axes; text labels stay
+            axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}".replace(".", ",")))
+
+
+def tau(ax, x: float, label: str = "τ", vertical: bool = True) -> None:
+    """The τ line: solid ink, stroke-tau (2 pt), label in bold ink at its top. The one strong vertical in a chart."""
+    import matplotlib.transforms as mt
+    kw = dict(color=C["ink"], lw=pt("stroke-tau"), solid_capstyle="butt", zorder=4)
+    if vertical:
+        ax.axvline(x, **kw)
+        if label:
+            ax.text(x, 1.0, f" {label}", transform=mt.blended_transform_factory(ax.transData, ax.transAxes),
+                    ha="left", va="top", fontweight=600, color=C["ink"])
+    else:
+        ax.axhline(x, **kw)
+
+
+def ci(ax, pos: float, value: float, lo: float, hi: float, color: str = "green", filled: bool = True,
+       horizontal: bool = True, size: float | None = None) -> None:
+    """Estimate with its 95 % interval: square-ended bar (stroke-ci) and a dot; hollow dot = second seed."""
+    import matplotlib as mpl
+    c = C.get(color, color)
+    k = (mpl.rcParams["font.size"] / 16) * (size or 1)      # 1 on slides (16 pt): 4 pt bar, 14 pt dot; smaller in reports
+    lw = pt("stroke-ci") * k
+    xs, ys = ([lo, hi], [pos, pos]) if horizontal else ([pos, pos], [lo, hi])
+    ax.plot(xs, ys, color=c, lw=lw, solid_capstyle="butt", zorder=3)
+    x, y = (value, pos) if horizontal else (pos, value)
+    ax.plot(x, y, "o", ms=14 * k, color=c, mfc=c if filled else C["paper"], mew=lw * 0.6, zorder=4)
+
+
+def stays(ax, durations, tau_s: float, censored=None, label: bool = True) -> None:
+    """Threshold schema with real stays: one bar per stay from 0 s, sage below τ, violet above; censored stays end
+    in a short ink tick. Adds the τ line and the direct labels „passiert“ / „verweilt“ above the bars."""
+    d = np.asarray(durations, float)
+    cen = np.zeros(len(d), bool) if censored is None else np.asarray(censored, bool)
+    order = np.arange(len(d))[::-1]
+    for row, i in enumerate(order):
+        col = C["linger"] if d[i] > tau_s else C["pass"]
+        ax.barh(row, d[i], height=0.66, left=0, color=col, edgecolor="none", zorder=2)
+        if cen[i]:
+            ax.plot([d[i], d[i]], [row - 0.45, row + 0.45], color=C["ink"], lw=pt("stroke-hair"), zorder=3)
+    tau(ax, tau_s, label="")
+    ax.set_yticks([]); ax.grid(axis="y", visible=False); ax.spines["left"].set_visible(False)
+    ax.set_xlim(0, max(d.max(), tau_s) * 1.02)
+    ax.set_ylim(-0.6, len(d) - 0.4)
+    if label:                                                 # above the bars, so they never meet the axis numbers
+        import matplotlib.transforms as mt
+        tr = mt.blended_transform_factory(ax.transData, ax.transAxes)
+        ax.text(0, 1.02, "passiert", transform=tr, color=C["green"], fontweight=600, ha="left", va="bottom")
+        ax.text(tau_s, 1.02, " verweilt", transform=tr, color=C["violet"], fontweight=600, ha="left", va="bottom")
+
+
+def km(ax, t, surv, color: str = "ink", label: str | None = None, censor_t=None, ls: str = "-") -> None:
+    """Kaplan-Meier step curve (share still on the board over time); censored stays as short vertical ticks."""
+    c = C.get(color, color)
+    t, surv = np.asarray(t, float), np.asarray(surv, float)
+    ax.step(t, surv, where="post", color=c, lw=pt("stroke-hair") * 1.5, ls=ls, label=label, zorder=3)
+    if censor_t is not None and len(censor_t):
+        ct = np.asarray(censor_t, float)
+        sv = surv[np.clip(np.searchsorted(t, ct, side="right") - 1, 0, len(surv) - 1)]
+        ax.plot(ct, sv, "|", ms=8, mew=pt("stroke-hair"), color=c, zorder=4)
+    ax.set_ylim(0, 1.02)
+
+
+# ---------------- CSS for HTML visuals (design/tokens.css) ----------------
+
+def css() -> str:
+    """CSS custom properties from the tokens, as design/tokens.css holds them (written by scripts/05_design_css.py)."""
+    def val(v):
+        v = v if isinstance(v, str) else next(iter(v.values()))
+        return f"var(--{v[1:-1]})" if v.startswith("{") else v
+    theme = TOKENS["color"]["themes"][0]["id"]
+    out = ["/* Die Türsteher — generated from config/design_system.json by scripts/05_design_css.py; do not edit by hand */",
+           f':root, [data-theme="{theme}"] {{']
+    out += [f"  --{t['name']}: {val(t['value'])};" for t in TOKENS["color"]["tokens"]]
+    out += ["}", ":root {"]
+    for fam in ("spacing", "radius", "stroke"):
+        out += [f"  --{t['name']}: {t['value']};" for t in TOKENS.get(fam, {}).get("tokens", [])]
+    out += [f"  --font-{k}: {v};" for k, v in TOKENS["type"]["families"].items()]
+    out.append("}")
+    for g in TOKENS["type"]["groups"]:
+        for st in g["styles"]:
+            fam = st.get("family", g["family"])
+            rules = [f"font-family: var(--font-{fam})", f"font-size: {st['fontSize']}", f"line-height: {st['lineHeight']}",
+                     f"font-weight: {st['fontWeight']}"] + ([f"letter-spacing: {st['letterSpacing']}"] if "letterSpacing" in st else [])
+            out.append(f".{st['name']} {{ {'; '.join(rules)}; }}")
+    return "\n".join(out) + "\n"
 
 
 # ---------------- text and layout on images (OpenCV BGR arrays) ----------------

@@ -1,11 +1,11 @@
 """Check that every visual uses the design system: no hard-coded colours or fonts outside tuersteher.style.
 
 Run:  python scripts/04_check_style.py            exit 0 = clean, exit 1 = findings (file:line and what to use instead)
-Input:  scripts/*.py, src/tuersteher/*.py (except style.py), notebooks/*.ipynb (code cells)
+Input:  scripts/*.py, src/tuersteher/*.py (except style.py), notebooks/*.ipynb (code cells), design/tokens.css
 Output: a list on the terminal; writes nothing.
 
 Why: colours, fonts and sizes live in one place (config/design_system.json, read by src/tuersteher/style.py,
-decision 64/65), so charts, overlays, the renderer and the slides cannot drift apart. A hex code or an RGB tuple in a
+decisions 64-67; rules in design/README.md), so charts, overlays, the renderer and the slides cannot drift apart. A hex code or an RGB tuple in a
 script is a second source of truth. Run it before every commit that adds or changes a visual.
 """
 import argparse
@@ -42,7 +42,7 @@ def code_of(p: Path) -> list[tuple[int, str]]:
 def main():
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     files = sorted(ROOT.glob("scripts/*.py")) + sorted(ROOT.glob("src/tuersteher/*.py")) + sorted(ROOT.glob("notebooks/*.ipynb"))
-    files = [f for f in files if f.name not in ("style.py", "04_check_style.py")]
+    files = [f for f in files if f.name not in ("style.py", "04_check_style.py", "05_design_css.py")]
     found, unstyled = [], []
     for f in files:
         lines = code_of(f)
@@ -55,6 +55,11 @@ def main():
                     found.append(f"{f.relative_to(ROOT)}:{n}: {hint}\n    {line.strip()[:110]}")
         if f.suffix == ".py" and f.name not in MASK_ONLY and DRAWS.search(text) and "tuersteher import style" not in text:
             unstyled.append(f"{f.relative_to(ROOT)}: draws a visual but does not import tuersteher.style")
+    sys.path.insert(0, str(ROOT / "src"))
+    from tuersteher import style
+    css = ROOT / "design/tokens.css"
+    if not css.exists() or css.read_text(encoding="utf-8") != style.css():
+        unstyled.append("design/tokens.css: stale or missing, run scripts/05_design_css.py")
     for x in found + unstyled:
         print(x)
     print(f"{len(found) + len(unstyled)} finding(s) in {len(files)} files")
