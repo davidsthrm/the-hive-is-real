@@ -4,6 +4,10 @@ Run:  .venv/bin/python scripts/40_survival.py                         tau fit on
       .venv/bin/python scripts/40_survival.py --boot 1000 --lrt-boot 499       more resamples (default 500 / 199)
       .venv/bin/python scripts/40_survival.py --pipeline <tracks name> --stays-tag <tag>   another pipeline (e.g. a link model)
       .venv/bin/python scripts/40_survival.py --visuals                  plus slide visuals (slide style, src/tuersteher/style.py)
+      .venv/bin/python scripts/40_survival.py --final-test               after the one-time test: the FROZEN tau (manifest) on the
+                                                                          whole of 2123 (seq 15-89) and 2125 (seq 0-20), no fit:
+                                                                          Kaplan-Meier, median, restricted mean, share (a) per
+                                                                          recording -> reports/phase5/survival/<pipeline>__final/
 Input:  data/tracks/rec2123_seq<a>-<b>/<pipeline>/stays__<tag>.csv for every contiguous non-test run of splits/split_v1.json
         (2123 seq 15-29, 35-66, 72-89 = 65 sequences, 32.5 min; scripts/32_track.py + scripts/33_stays.py, commands printed
         if a run is missing); data/ground_truth/stays_V1_rec2123_seq063-065.csv (val hand stays, a check only)
@@ -79,10 +83,131 @@ ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)"
 ap.add_argument("--no-v1", action="store_true", help="skip the V1 hand-stay check")
 ap.add_argument("--visuals", action="store_true", help="also draw slide visuals into reports/phase5/visuals/")
 ap.add_argument("--out", type=Path, default=ROOT / "reports/phase5/survival", help="output root (default reports/phase5/survival)")
+ap.add_argument("--final-test", action="store_true", help="after the one-time test: apply the FROZEN tau (no fit) to the "
+                "whole of 2123 and 2125: Kaplan-Meier, median, restricted mean, share per recording (testgate)")
 a = ap.parse_args()
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
 nan = float("nan")
+
+
+def q95(v):
+    v = np.asarray(v, float); v = v[np.isfinite(v)]
+    return [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))] if len(v) else [nan, nan]
+
+# ---------------------------------------------------------------- --final-test: the FROZEN tau on whole recordings (no fit)
+if a.final_test:
+    import subprocess
+    from tuersteher import testgate
+    testgate.require("40_survival.py", "frozen tau on whole 2123 + 2125 (no refit)")
+    man = json.loads(testgate.MANIFEST.read_text())
+    TAU, T0 = man["tau"]["value"], man["stays"]["min_stay_s"]
+    STAY_ARGS = man["stays"]["args"] + ["--bee-scale"]
+    RUNS = [(2123, list(range(15, 90))), (2125, list(range(0, 21)))]
+    OUT = a.out / f"{a.pipeline}__final"; OUT.mkdir(parents=True, exist_ok=True)
+    clip_err = {}                                             # the estimator's measured error on the test clips (numbers only)
+    for c_, rec_ in (("T1", 2123), ("T3", 2125)):
+        p_ = ROOT / f"reports/phase4/test/{c_}__primary.json"
+        if p_.exists():
+            r_ = json.loads(p_.read_text())
+            clip_err[rec_] = dict(clip=c_, diff=r_["km_known_diff"], ci95=r_["ci95"]["km_known_diff"])
+    res, curves = dict(date=datetime.now().isoformat(timespec="seconds"), script="scripts/40_survival.py --final-test",
+                       pipeline=a.pipeline, tau=TAU, t0=T0, L=a.L, boot=a.boot, seed=a.seed, frozen_from=rel(testgate.MANIFEST),
+                       note="tau applied unchanged (decision 48); no fit on these data", recordings={}), {}
+    for rec, seqs in RUNS:
+        d = ROOT / "data/tracks" / f"rec{rec}_seq{seqs[0]:03d}-{seqs[-1]:03d}" / a.pipeline
+        r = subprocess.run([sys.executable, str(ROOT / "scripts/33_stays.py"), "--tracks", str(d), *STAY_ARGS, "--print-tag"],
+                           cwd=ROOT, capture_output=True, text=True)
+        f = d / r.stdout.strip()
+        if r.returncode or not f.exists():
+            sys.exit(f"Stopped: stays of rec {rec} seq {seqs[0]}-{seqs[-1]} missing ({rel(f)}); run 32_track.py --final-test "
+                     f"and 33_stays.py {' '.join(STAY_ARGS)} first")
+        m = json.loads((d / "meta.json").read_text())
+        if m["rec"] != rec or m["seqs"] != seqs or m["frames"] != SEQ_FRAMES * len(seqs):
+            sys.exit(f"Stopped: {rel(d)}/meta.json does not match rec {rec} seq {seqs[0]}-{seqs[-1]}")
+        S_ = []
+        with open(f, newline="") as fh:
+            for x in csv.DictReader(fh):
+                sf, ef = int(x["start_frame"]), int(x["end_frame"])
+                if rec == 2125 and sf < 600:                      # camera set-up (split_v1: rec2125 seq 000 frames 0-600)
+                    continue
+                S_.append((((ef - sf + 1) / FPS), x["start_censored"] == "1", x["end_censored"] == "1",
+                           x["end_type"] == "lost", seqs[sf // SEQ_FRAMES]))
+        t = np.array([s[0] for s in S_]); sc = np.array([s[1] for s in S_]); ec = np.array([s[2] for s in S_])
+        lost = np.array([s[3] for s in S_]); sq = np.array([s[4] for s in S_])
+        sets = {"a": (~sc & (t > T0), ~ec), "a0": (~sc, ~ec), "a_ended": (~sc & (t > T0), ~ec | lost)}
+
+        def stats(ix):
+            out = {}
+            for k_, (msk, ev) in sets.items():
+                j = ix[msk[ix]]
+                out[f"share_{k_}"] = sv.km_at(t[j], ev[j], TAU)
+            j = ix[sets["a"][0][ix]]; ev = sets["a"][1][j]
+            out.update(median_s=sv.km_quantile(t[j], ev, 0.5), rmst_L=sv.rmst(t[j], ev, a.L))
+            return out
+
+        allix = np.arange(len(t))
+        point = stats(allix)
+        groups = [np.nonzero(sq == s)[0] for s in sorted(set(sq))]
+        rng = np.random.default_rng(a.seed)
+        B = [stats(np.concatenate([groups[p] for p in rng.integers(0, len(groups), len(groups))])) for _ in range(a.boot)]
+        msk, ev = sets["a"]
+        res["recordings"][str(rec)] = dict(
+            seqs=[seqs[0], seqs[-1]], n_sequences=len(groups), minutes=round(len(seqs) * SEQ_FRAMES / FPS / 60 - (600 / FPS / 60 if rec == 2125 else 0), 2),
+            stays_file=rel(f), n_stays=len(t), n_arrivals=int((~sc).sum()), n_arrivals_t0=int(msk.sum()),
+            n_ends_observed=int(ev[msk].sum()), n_lingering=int((msk & (t > TAU)).sum()),
+            **{k_: v_ for k_, v_ in point.items()}, **{f"{k_}_ci95": q95([b[k_] for b in B]) for k_ in point},
+            test_clip_error=clip_err.get(rec))
+        K = sv.km(t[msk], ev[msk]); lo, hi = sv.km_band(K)
+        curves[rec] = (K, lo, hi, t[msk & ~ev])
+        with open(OUT / f"km_{rec}.csv", "w", newline="") as fh:
+            w_ = csv.writer(fh); w_.writerow(["t_s", "S", "lo95", "hi95", "at_risk", "ends"])
+            w_.writerows([[round(u, 4), round(s, 5), round(l_, 5), round(h_, 5), int(n_), int(d_)]
+                          for u, s, l_, h_, n_, d_ in zip(K["u"], K["S"], lo, hi, K["n"], K["d"])])
+    (OUT / "summary.json").write_text(json.dumps(res, indent=1, default=float))
+    ci = lambda R, k, p=2: f"{R[k]:.{p}f} [{R[k + '_ci95'][0]:.{p}f}, {R[k + '_ci95'][1]:.{p}f}]"
+    md = [f"# Frozen tau on whole recordings (tau {TAU:g} s, arrivals > {T0:g} s, no refit)", "",
+          f"Generated by `scripts/40_survival.py --final-test` on {res['date'][:10]}; pipeline {a.pipeline}; tau and t0 from "
+          f"`{rel(testgate.MANIFEST)}` (decision 48: applied unchanged). Kaplan-Meier on arrivals (observed start, D4) longer than "
+          f"t0, lost = censored (decision 83); 95 % intervals: cluster bootstrap over sequences, B {a.boot}, seed {a.seed}; they "
+          "cover sampling only. The estimator's own error, measured once on a hand-clicked 60-s test clip per recording, is "
+          "listed next to it (decision 98). n lingering = arrivals seen longer than tau (stays lost before tau enter the share "
+          "through censoring, not this count). With few observed ends the median rests on few events: its interval can "
+          "touch the estimate.", "",
+          "| recording | minutes | stays | arrivals > t0 (observed ends) | n lingering | **share (a) S(tau)** | (a0) all arrivals | (a) lost = ended | "
+          f"median dwell (s) | restricted mean to {a.L:g} s (s) | test-clip error of (a) |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for rec, R in res["recordings"].items():
+        ce = R["test_clip_error"]
+        md.append(f"| {rec} | {R['minutes']:.1f} | {R['n_stays']} | {R['n_arrivals_t0']} ({R['n_ends_observed']}) | {R['n_lingering']} | **{ci(R, 'share_a')}** | "
+                  f"{ci(R, 'share_a0')} | {ci(R, 'share_a_ended')} | {ci(R, 'median_s', 1)} | {ci(R, 'rmst_L', 1)} | "
+                  + (f"{ce['clip']} {ce['diff']:+.2f} [{ce['ci95'][0]:+.2f}, {ce['ci95'][1]:+.2f}]" if ce else "-") + " |")
+    (OUT / "summary.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from tuersteher import style
+    style.use("report")
+    fig, ax = plt.subplots(figsize=(7.5, 4.6))
+    for k_, (rec, (K, lo, hi, cens)) in enumerate(curves.items()):
+        col, ls = ("ink", "-") if k_ == 0 else ("ink-2", (0, (6, 3)))
+        u = np.concatenate([[T0], K["u"]]); S = np.concatenate([[1], K["S"]])
+        L_ = np.concatenate([[1], lo]); H_ = np.concatenate([[1], hi])
+        tl = max(cens.max() if len(cens) else 0, u[-1])
+        if tl > u[-1]:                                            # flat until the last (censored) stay, as Kaplan-Meier is drawn
+            u, S, L_, H_ = np.append(u, min(tl, 120)), np.append(S, S[-1]), np.append(L_, L_[-1]), np.append(H_, H_[-1])
+        keep = u <= 120
+        ax.fill_between(u[keep], L_[keep], H_[keep], step="post", color=style.C["rule"], lw=0)
+        R = res["recordings"][str(rec)]
+        style.km(ax, u[keep], S[keep], col, label=f"{rec}: share > tau {R['share_a']:.2f} (n {R['n_arrivals_t0']})",
+                 censor_t=np.unique(np.round(cens[cens <= 120])), ls=ls)
+    style.tau(ax, TAU, label=f"tau {TAU:g} s")
+    ax.set_xlim(0, 120); ax.set_xlabel("stay on the board (s)"); ax.set_ylabel("share still on the board, S(t)")
+    ax.set_title("Kaplan-Meier of arrivals > t0, whole recordings (lost = censored; band = 95 % log-log)")
+    ax.legend(loc="upper right")
+    fig.tight_layout(); fig.savefig(OUT / "km_final.png"); plt.close(fig)
+    print(f"wrote {rel(OUT)}")
+    sys.exit(0)
 
 # ---------------------------------------------------------------- runs (contiguous non-test 2123 sequences)
 blocks = json.loads((ROOT / "splits/split_v1.json").read_text())["blocks_rec2123"]
@@ -159,11 +284,6 @@ def cluster_boot(fun, mask, B, seed):
         pick = rng.integers(0, len(G), len(G))
         out.append(fun(np.concatenate([G[p] for p in pick])))
     return np.array(out, float)
-
-
-def q95(v):
-    v = np.asarray(v, float); v = v[np.isfinite(v)]
-    return [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))] if len(v) else [nan, nan]
 
 
 OBS = ~SC                                                     # D4: arrivals (observed start)
@@ -395,12 +515,10 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-SURF, INK, INK2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e0"
-BLUE, ORANGE, NEUTRAL = "#2a78d6", "#eb6834", "#6f6e69"
-plt.rcParams.update({"figure.facecolor": SURF, "axes.facecolor": SURF, "savefig.facecolor": SURF, "axes.edgecolor": MUTED,
-                     "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2, "text.color": INK, "font.size": 10,
-                     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": GRID,
-                     "grid.linewidth": 0.8})
+from tuersteher import style as _sty  # noqa: E402  (design system: tokens only through style.py)
+_sty.use("report")
+INK, INK2, MUTED = _sty.C["ink"], _sty.C["ink-2"], _sty.C["muted"]
+MODEL, HAND, PASS_C, LING_C = _sty.C["green"], _sty.C["ink"], _sty.C["pass"], _sty.C["linger"]   # colour roles
 tau = bc2["tc"]
 
 
@@ -416,38 +534,38 @@ def step(ax, K, lo, hi, col, label, tmax, t_from=0.0):
 fig, ax = plt.subplots(figsize=(7.2, 4.4))
 tmax = 120
 K, lo, hi = km_sum["all"]["curve"]
-step(ax, K, lo, hi, BLUE, f"predicted arrivals > {a.t0:g} s (n {km_sum['all']['n']})", tmax, a.t0)
+step(ax, K, lo, hi, MODEL, f"predicted arrivals > {a.t0:g} s (n {km_sum['all']['n']})", tmax, a.t0)
 tt = np.linspace(a.t0, tmax, 400)
-ax.plot(tt, sv.mix_surv_trunc(f2, tt), color=INK, lw=1.5, ls="--",
+ax.plot(tt, sv.mix_surv_trunc(f2, tt), color=INK2, lw=1.5, ls="--",
         label=f"two-process fit (means {f2['mean_s'][0]:.1f} s / {f2['mean_s'][1]:.0f} s)")
 s0 = sv.mix_surv(f2, [a.t0])[0]                     # the two components on the same truncated scale: two straight lines
-for kk, (col, nm_) in enumerate(((BLUE, "passing component"), (NEUTRAL, "lingering component"))):
+for kk, (col, nm_) in enumerate(((PASS_C, "passing component"), (LING_C, "lingering component"))):
     ax.plot(tt, f2["w"][kk] * np.exp(-f2["lam"][kk] * tt) / s0, color=col, lw=1, ls=":", label=nm_)
 if v1:
     Kv, lov, hiv = v1["curve"]
-    step(ax, Kv, lov, hiv, ORANGE, f"V1 hand stays, observed start (val, n {v1['n']})", tmax)
-ax.axvspan(*tau_ci, color=NEUTRAL, alpha=0.12, lw=0)
+    step(ax, Kv, lov, hiv, HAND, f"V1 hand stays, observed start (val, n {v1['n']})", tmax)
+ax.axvspan(*tau_ci, color=_sty.C["rule"], lw=0)
 ax.axvline(tau, color=INK, lw=1)
-ax.text(tau, 0.012, f"  τ = {tau:.1f} s", color=INK, fontsize=9, va="bottom")
+ax.text(tau, 0.012, f"  τ = {tau:.1f} s", color=INK, va="bottom")
 ax.set_yscale("log"); ax.set_ylim(0.01, 1.05); ax.set_xlim(0, tmax)
 ax.set_xlabel("time on the landing board (s)"); ax.set_ylabel("share of stays still on the board (log)")
-ax.legend(frameon=False, fontsize=8.5, loc="upper right")
-fig.tight_layout(); fig.savefig(OUT / "km_logsurvivor.png", dpi=200); plt.close(fig)
+ax.legend(loc="upper right")
+fig.tight_layout(); fig.savefig(OUT / "km_logsurvivor.png"); plt.close(fig)
 
 # 2. share over tau (arrival estimators only; the all-stays number is a biased comparison value, not drawn)
 fig, ax = plt.subplots(figsize=(7.2, 4.0))
 tg = np.array([r["tau"] for r in share_rows])
-for est, col, ls, lab in (("arrivals_t0", BLUE, "-", f"arrivals > {a.t0:g} s (same population as the τ fit)"),
-                          ("arrivals", NEUTRAL, "--", "all arrivals, incl. flicker-length stays")):
+for est, col, ls, lab in (("arrivals_t0", MODEL, "-", f"arrivals > {a.t0:g} s (same population as the τ fit)"),
+                          ("arrivals", INK2, "--", "all arrivals, incl. flicker-length stays")):
     v = np.array([r[est] for r in share_rows]); l_ = np.array([r[est + "_lo"] for r in share_rows]); h_ = np.array([r[est + "_hi"] for r in share_rows])
     ax.fill_between(tg, l_, h_, color=col, alpha=0.15, lw=0)
     ax.plot(tg, v, ls, marker="o", color=col, lw=2, ms=5, label=lab)
-ax.axvspan(*tau_ci, color=NEUTRAL, alpha=0.12, lw=0); ax.axvline(tau, color=INK, lw=1)
-ax.text(tau, 0.02, f"  τ = {tau:.1f} s", color=INK, fontsize=9)
+ax.axvspan(*tau_ci, color=_sty.C["rule"], lw=0); ax.axvline(tau, color=INK, lw=1)
+ax.text(tau, 0.02, f"  τ = {tau:.1f} s", color=INK)
 ax.set_xscale("log"); ax.set_xticks(tg); ax.set_xticklabels([f"{x:g}" for x in tg])
 ax.set_ylim(0, 1); ax.set_xlabel("threshold τ (s)"); ax.set_ylabel("share of lingering stays S(τ)")
-ax.legend(frameon=False, fontsize=8.5)
-fig.tight_layout(); fig.savefig(OUT / "share_over_tau.png", dpi=200); plt.close(fig)
+ax.legend()
+fig.tight_layout(); fig.savefig(OUT / "share_over_tau.png"); plt.close(fig)
 print("figures:", rel(OUT / "km_logsurvivor.png"), rel(OUT / "share_over_tau.png"))
 
 if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size

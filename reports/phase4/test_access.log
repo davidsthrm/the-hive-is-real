@@ -22,3 +22,12 @@ RUN END	2026-11-25T21:15:13	reports/models/yolo26/eval/final_test/y26s_l12_n40_s
 ACCESS	2026-11-25T21:15:13	31_detect_video.py	rec 2123 seq [30, 31, 32, 33, 34, 67, 68, 69, 70, 71]	manifest 7dac480c90d61f9e
 ACCESS	2026-11-25T22:03:04	31_detect_video.py	rec 2125 seq [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]	manifest 7dac480c90d61f9e
 ACCESS	2026-11-25T23:02:17	32_track.py	rec 2123 seq [30, 31, 32, 33, 34, 67, 68, 69, 70, 71]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:22:59	32_track.py	rec 2125 seq [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:24:01	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:24:20	40_survival.py	frozen tau on whole 2123 + 2125 (no refit)	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:25:08	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:25:27	40_survival.py	frozen tau on whole 2123 + 2125 (no refit)	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:26:10	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:26:30	40_survival.py	frozen tau on whole 2123 + 2125 (no refit)	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:26:47	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-25T23:27:06	40_survival.py	frozen tau on whole 2123 + 2125 (no refit)	manifest 7dac480c90d61f9e

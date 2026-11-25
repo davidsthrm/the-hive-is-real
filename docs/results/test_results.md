@@ -69,10 +69,42 @@ Source: `reports/phase4/test/summary.md` and `reports/phase4/test/<clip>__<varia
 1. **Finding bees transfers:** detector AP50 0.98 on 2123 and 0.97 on 2125 (gap +0.009 [−0.006, +0.023]); the non-learning baseline drops from 0.69 to 0.30. Learning pays off most where the setup changes (S.29–30).
 2. **The lingering verdict per bee is right in about 6 of 10 cases** on test (F1 0.58 on 2123, 0.65 on 2125, chance about 0.25), lower than on val (0.72): V1 was the clip every tracking choice was tuned on.
 3. **The share is the weak link:** −0.24 on the 2123 test clip, +0.14 on the 2125 clip; a single clip is not enough to tell the sign of the bias. Per-window shares of whole recordings (§4) therefore carry an estimator error of the order of ±0.25 on top of their sampling interval; trends within a recording are more robust than levels (the same pipeline errs in the same way within one setup — an assumption, not tested).
-4. Limits: one 60-s test clip per recording; cluster-bootstrap intervals over stays are optimistic; one unseen setup.
+4. **Whole recordings (§4):** 2123 0.43 [0.41, 0.45] of 6,512 arrivals lingered (37.5 min, 0.37–0.49 per 5-min window, no trend); 2125 0.72 [0.65, 0.78] of 837 (10.3 min), but 80 % of the 2125 arrivals end censored, so that share depends on the censoring assumption (lost = ended: 0.47). The two recordings are not compared as bee behaviour.
+5. Limits: one 60-s test clip per recording; cluster-bootstrap intervals over stays are optimistic; one unseen setup.
 
-## 4. Whole recordings: share per 5-min window and per recording (step 7, filled after the run)
-*Pending:* `scripts/50_share.py --final-test --visuals` on 2123 seq 15–89 and 2125 seq 0–20 (frozen settings), and `scripts/40_survival.py` in the frozen-τ mode (Kaplan–Meier, median, restricted mean L = 30 s, share (a) per recording).
+## 4. Whole recordings: share per 5-min window and per recording (steps 7–8, 25.11.2026)
+Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test blocks) and 2125 (seq 0–20, 10.3 min without the 10-s camera set-up): `32_track.py` / `33_stays.py --final-test`, then `scripts/50_share.py --final-test --visuals` (per window, D6) and `scripts/40_survival.py --final-test` (per recording; τ and t0 from the manifest, **no refit**, decision 48). Share (a) = Kaplan–Meier S(τ = 12 s) on arrivals (observed start) longer than 0.25 s, lost = censored. n lingering = arrivals seen on the board longer than τ (a stay censored before τ enters the share through Kaplan–Meier, not this count). Intervals: cluster bootstrap over sequences (B 1,000 for windows, 500 per recording); **they cover sampling only, not the estimator error of §2.1.** Sources: `reports/phase6/share/y26s_l12_n40_s0__bytetrack_b1s__P1__tau12_final/{summary.md,windows.csv,summary.json}`, `reports/phase5/survival/y26s_l12_n40_s0__bytetrack_b1s__P1__final/{summary.md,summary.json,km_2123.csv,km_2125.csv}`.
+
+### 4.1 Per recording
+| recording | minutes | stays | arrivals > 0.25 s (observed ends) | n lingering | **share (a)** | (a0) all arrivals | (a) lost = ended | median dwell (s) | restricted mean to 30 s (s) | estimator error on the test clip |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2123 | 37.5 | 26,823 | 6,512 (2,985) | 1,053 | **0.43** [0.41, 0.45] | 0.38 [0.36, 0.40] | 0.33 [0.32, 0.35] | 7.8 [7.0, 8.8] | 13.7 [13.2, 14.2] | T1 −0.24 [−0.38, −0.09] |
+| 2125 | 10.3 | 4,309 | 837 (161) | 156 | **0.72** [0.65, 0.78] | 0.68 [0.62, 0.75] | 0.47 [0.43, 0.52] | 44.3 [28.0, 44.3] | 21.3 [19.5, 22.8] | T3 +0.14 [−0.09, +0.37] |
+
+- 2123 whole (0.43) agrees with the non-test part used for τ (0.42 [0.40, 0.45], 5,511 arrivals): the test blocks add nothing unusual.
+- **2125 rests on censoring:** 80 % of its arrivals end censored (into a crowd 47 %, lost 27 %, image border 6 %; 2123: 54 %), only 161 of 837 have an observed end. Kaplan–Meier carries those bees along with the ones still at risk, so the share depends on the censoring assumption much more than in 2123: 0.72 with lost = censored, 0.47 with lost = ended (only `lost` switched; crowd ends stay censored). The 2125 median (44.3 s) sits on a step of few events, so its interval touches the estimate.
+- **The gap 2123 vs. 2125 (0.43 vs. 0.72) is not a finding about the bees.** The two recordings differ in setup, crowding and tracking quality as well, and the measured clip errors have opposite signs (2123 −0.24, 2125 +0.14). One unseen setup only.
+
+### 4.2 Per 5-min window (recording clock; a stay belongs to the window it starts in)
+| rec | window (min) | seqs | covered (min) | stays | arrivals > 0.25 s | n lingering | **share (a)** [95 %] |
+|---|---|---|---|---|---|---|---|
+| 2123 | 5–10 | 15–19 | 2.5 (partial) | 1,703 | 379 | 63 | 0.46 [0.40, 0.53] |
+| 2123 | 10–15 | 20–29 | 5.0 | 3,326 | 732 | 132 | 0.46 [0.41, 0.52] |
+| 2123 | 15–20 | 30–39 | 5.0 | 3,609 | 1,018 | 162 | 0.43 [0.37, 0.48] |
+| 2123 | 20–25 | 40–49 | 5.0 | 3,306 | 780 | 162 | 0.49 [0.45, 0.53] |
+| 2123 | 25–30 | 50–59 | 5.0 | 4,056 | 1,006 | 127 | 0.37 [0.32, 0.44] |
+| 2123 | 30–35 | 60–69 | 5.0 | 3,997 | 882 | 130 | 0.43 [0.38, 0.48] |
+| 2123 | 35–40 | 70–79 | 5.0 | 3,454 | 856 | 136 | 0.41 [0.37, 0.46] |
+| 2123 | 40–45 | 80–89 | 5.0 | 3,372 | 859 | 141 | 0.41 [0.37, 0.47] |
+| 2125 | 0–5 | 0–9 | 4.8 | 2,352 | 412 | 70 | 0.64 [0.57, 0.72] |
+| 2125 | 5–10 | 10–19 | 5.0 | 1,775 | 387 | 81 | 0.79 [0.69, 0.89] |
+| 2125 | 10–15 | 20 | 0.5 (partial) | 182 | 38 | 5 | 0.78 (one sequence: no interval) |
+
+- 2123: 0.37–0.49 per window over 40 min, no trend; the windows' intervals overlap. 2125: two full windows, 0.64 and 0.79.
+- **What a window number can and cannot say:** its interval is sampling only; the estimator's error measured on a 60-s clip of the same recording (§2.1) is of the order of ±0.25 and was never measured on a 5-min window. Changes between windows of one recording are read as "no clear change", not as a trend.
+
+### 4.3 Visuals (local PNG, drawn from the numbers above)
+Slide style: `reports/phase6/visuals/share_windows_final.png` (share per window, both recordings, whole-recording share with interval and n), `reports/phase6/visuals/km_panel_final.png` (results panel: Kaplan–Meier per recording with τ and censoring ticks). Report style: `reports/phase6/share/…_final/share_over_time.png` (share (a) and (a0) per window, traffic), `reports/phase5/survival/…__final/km_final.png` (Kaplan–Meier with 95 % band per recording).
 
 ## 5. Files
 | what | file |
