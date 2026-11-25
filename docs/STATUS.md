@@ -14,14 +14,15 @@ Current state and next steps only. Why things were decided: [decisions.md](decis
 | 6 | Pass-through vs. lingering + share, renderer v2 | ✅ built 23.11. (`scripts/50_share.py`, `scripts/51_render_v2.py`); 2125 and the test blocks after the test (`--final-test`, gated) |
 | 7–9 | Discussion · 3 German slides or one page · Q&A prep · rehearsal (15 min) | 🔄 draft v0 23.11. ([presentation/slides_v0.md](presentation/slides_v0.md)); PowerPoint design v8 25.11. (all numbers still placeholders; Intro close-ups + DHBW logo, decision 90); Q&A prep with longer answers ([presentation/qa_prep.md](presentation/qa_prep.md), 23.11.; technology explainers with German speaking lines (24.11.): [models.md §0](method/models.md), [tracking.md §0](method/tracking.md), [survival.md](method/survival.md) (new), [evaluation_plan.md §0](method/evaluation_plan.md), labelling tools in [labelling_howto.md](method/labelling_howto.md), decoder in [setup.md](reference/setup.md); doc contradictions found by the audit resolved (decision 89); open checks: naive share on today's scorer, crowd variants at Level 3, measured split leak — all val only); final 27.–30.11. after the test, rehearsal 27.–30.11. |
 
-## Schedule (updated 25.11.: test overnight Wed→Thu, everything done Thu, Fri free, rehearsal Sat–Mon)
+## Schedule (updated 25.11. evening: what is left)
+**Left:** Phase 4 = tracker race (decision 91) + freeze + one-time test; Phase 5 = survival times on test / 2125 with the frozen τ; Phase 6 = demo render (done for V1; optional 2125 clip); Phases 7–9 = fill the finished slides, rehearsal; repo tidy-up after the test ([tidy_plan_2026-11-26.md](tidy_plan_2026-11-26.md)). Open: what "path tracks analysis" means (test tracking quality from `36g`, hybrid HOTA on V1, or a position heatmap of lingering stays).
+
 | Date | David | Claude (fresh chat) |
 |---|---|---|
-| Mi 25.11. morning | train-track windows (TR clicks) | – |
-| Mi 25.11. day | tracker decision + fine-tuning on V1 (val only; link model adopted only if > 0.04 better than P1 without hurting the share); commit | if P1 changes: new stay args in `36g`, re-run `40_survival.py` (τ) and `50_share.py`, fresh dry run, commit |
-| Mi 25.11. evening | **freeze** (`36g --freeze --tau 12 --min-stay-s 0.25 --t1-scored-s 60`, τ only if unchanged), commit manifest + log, then start the **overnight chain** (below) | – |
-| Do 26.11. | results into the finished slide design; last steps; **presentation done** | tracking + stays + `50_share.py --final-test --visuals` on whole 2123 / 2125 (~1 h), results into STATUS / decisions / README, results sheet + test visuals for the slides, Q&A answers with test numbers, check every slide number against its source; **then the repo tidy-up** ([tidy_plan_2026-11-26.md](tidy_plan_2026-11-26.md): reports/ by pipeline step, docs slimmed; after every `--final-test` run, before the slides are final) |
-| Fr 27.11. | done (buffer) | – |
+| Mi 25.11. day | TR02/TR03 clicks → **tracker race** (decision 91: paired vs. P1 on V1); **cut-off ~20:00**: no decision by then = freeze with P1 (every candidate so far ties with it) | if the winner is not P1: new stay args in `36g`, re-run `40_survival.py` (τ) and `50_share.py`, fresh dry run; log the race result as decision 92 |
+| Mi 25.11. evening | commit → **freeze** (`36g --freeze --tau 12 --min-stay-s 0.25 --t1-scored-s 60`) → commit manifest + log → start the **overnight chain** (below) | freeze checks, start the chain detached |
+| Do 26.11. | results into the finished slides; **presentation done** | (1) test results into STATUS / decisions / README + results sheet + test visuals; (2) tracking + stays on whole 2123 / 2125, `50_share.py --final-test --visuals`; (3) **Phase 5 on test/2125**: small `40_survival.py` mode that applies the frozen τ (no refit): KM curve, median dwell, share per recording; (4) optional 2125 renderer still/clip; (5) Q&A answers with test numbers, check every slide number; (6) repo tidy-up (after all `--final-test` runs) |
+| Fr 27.11. | buffer | buffer |
 | Sa 28.–Mo 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request; PR `phase4/tracking` → `main` after the rehearsals |
 | Di 01.12. | presentation | |
 
