@@ -60,6 +60,10 @@ ap.add_argument("--dump", type=Path, help="write one row per GT stay with its ma
                 "to this CSV (diagnosis; numbers only)")
 ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples (default 2000)")
 ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
+ap.add_argument("--paired-block-s", type=float, default=0.0, help="paired comparison (decision 91): resample time blocks of this "
+                "length (s) instead of units; with the same seed every run draws the identical blocks, so per-draw differences "
+                "between two runs are paired (0 = off, the default unit bootstrap)")
+ap.add_argument("--save-boot", type=Path, help="write the per-draw bootstrap values (F1, P, R, km_share_diff, ...) to this JSON")
 ap.add_argument("--out", type=Path, help="write <name>.json/.md here (e.g. reports/phase4/level3)")
 ap.add_argument("--name", help="report name (default: clip + pred file name)")
 ap.add_argument("--eval-until-s", type=float, help="score only the first N s of the clip window (overrides the registry; the "
@@ -356,10 +360,18 @@ def score(gt, pred, tau, taus, gate, min_tiou, boot, seed):
     res["km_events_true"] = sum(1 for g in gt if not (g["sc"] or g["ec"]))      # fully observed stays = KM events;
     res["km_events_pred"] = sum(1 for p in pred if not (p["sc"] or p["ec"]))    # few events = S(tau) rests on few ends
     rng = np.random.default_rng(seed)
+    if a.paired_block_s:                                        # block of each unit = its start frame (GT stay, else prediction)
+        bf = max(1, int(round(a.paired_block_s * 59.94)))
+        blk = [((g or p)["s"]) // bf for g, p, _ in U]
+        nb = max(blk) + 1 if blk else 1
+        members = [[i for i, b_ in enumerate(blk) if b_ == k] for k in range(nb)]
     B = {k: [] for k in ("F1", "P", "R", "share_true", "share_pred", "dwell_abs_err_median", "km_share_true", "km_share_pred", "km_share_diff",
                          "km_known_true", "km_known_pred", "km_known_diff")}
     for _ in range(boot):
-        Ub = [U[i] for i in rng.integers(0, len(U), len(U))]
+        if a.paired_block_s:
+            Ub = [U[i] for k in rng.integers(0, nb, nb) for i in members[k]]
+        else:
+            Ub = [U[i] for i in rng.integers(0, len(U), len(U))]
         Lb = lingering(Ub, tau)
         for k in ("F1", "P", "R", "share_true", "share_pred"):
             B[k].append(Lb[k])
@@ -373,6 +385,9 @@ def score(gt, pred, tau, taus, gate, min_tiou, boot, seed):
     sd = np.array(B["share_pred"]) - np.array(B["share_true"])
     res["share_diff"] = L["share_pred"] - L["share_true"]
     res["ci95"]["share_diff"] = [float(np.nanpercentile(sd, 2.5)), float(np.nanpercentile(sd, 97.5))]
+    res["bootstrap"] = f"blocks of {a.paired_block_s:g} s (paired)" if a.paired_block_s else "units"
+    if a.save_boot:
+        a.save_boot.write_text(json.dumps({k: [float(x) for x in v] for k, v in B.items()}))
     return res
 
 

@@ -45,6 +45,7 @@ ap.add_argument("--from-gt", action="store_true", help="build triplets from Davi
                 "config/train_tracks_v1.json) instead of P1 tracks: clean positives and clicked-bee negatives")
 ap.add_argument("--data", choices=["tracks", "gt"], default="tracks", help="train on P1-track triplets (default) or clicked ones")
 ap.add_argument("--resume", action="store_true", help="continue training from the last epoch checkpoint of this seed")
+ap.add_argument("--tag", default="", help="suffix for the clicked-window triplets and the run name (a new data version, e.g. _tr123)")
 ap.add_argument("--run", help="model run name for --eval (default: the one --train just wrote)")
 a = ap.parse_args()
 
@@ -210,13 +211,13 @@ if a.build and a.from_gt:
         used.append(c["id"]); print(f"{c['id']} seq {s:03d}: {len(bees)} clicked bees, {len(A) - n0} clean triplets")
     if not A:
         sys.exit("Stopped: no clicked train windows yet")
-    np.savez_compressed(ID / "gt_triplets.npz", crops=np.stack(crops), a=np.array(A), p=np.array(Pp), n=np.array(N), seqs=np.array(used))
+    np.savez_compressed(ID / f"gt_triplets{a.tag}.npz", crops=np.stack(crops), a=np.array(A), p=np.array(Pp), n=np.array(N), seqs=np.array(used))
 
 if a.train:
     import torch
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
-    T = np.load(ID / ("gt_triplets.npz" if a.data == "gt" else "train_triplets.npz"))
+    T = np.load(ID / (f"gt_triplets{a.tag}.npz" if a.data == "gt" else "train_triplets.npz"))
     crops, A_, P_, N_ = T["crops"], T["a"], T["p"], T["n"]
     net = make_net().to(dev)
     opt = torch.optim.AdamW(net.parameters(), lr=2e-3, weight_decay=1e-4)
@@ -224,7 +225,7 @@ if a.train:
     loss_f = torch.nn.TripletMarginLoss(margin=0.2)
     n, bs = len(A_), 256
     log = []
-    run = f"emb64_tri{'_gt' if a.data == 'gt' else ''}_s{a.seed}_e{a.epochs}"
+    run = f"emb64_tri{'_gt' if a.data == 'gt' else ''}{a.tag}_s{a.seed}_e{a.epochs}"
     od = ROOT / "data/models/identity" / run
     od.mkdir(parents=True, exist_ok=True)
     ck, start = od / "checkpoint.pt", 0
@@ -254,7 +255,7 @@ if a.train:
     torch.save(net.state_dict(), od / "weights.pt")
     (od / "run_info.json").write_text(json.dumps({"date": datetime.now().isoformat(timespec="seconds"), "seed": a.seed, "epochs": a.epochs,
                                                   "triplets": int(n), "train_seqs": T["seqs"].tolist(), "loss_per_epoch": log, "device": dev,
-                                                  "data": a.data, "data_sha256": hashlib.sha256((ID / ("gt_triplets.npz" if a.data == "gt" else "train_triplets.npz")).read_bytes()).hexdigest()[:16]}, indent=1))
+                                                  "data": a.data, "data_sha256": hashlib.sha256((ID / (f"gt_triplets{a.tag}.npz" if a.data == "gt" else "train_triplets.npz")).read_bytes()).hexdigest()[:16]}, indent=1))
     a.run = a.run or run
     print("wrote", od.relative_to(ROOT))
 

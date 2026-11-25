@@ -10,6 +10,12 @@ in the previous frame) by centroid distance under a gate;
 unmatched detections with conf >= conf_new start tracks; a track unmatched for more than track_buffer frames ends.
 Tracks born inside a chunk have no point until the next chunk and keep their last position.
 
+mode="point" (a colleague's scheme, 25.11.): the CoTracker point OWNS the identity. Within a chunk a track is where its
+point is; detections are only looked up (nearest within gate_px, Hungarian) to fill the row, never to move an identity.
+At each chunk start the point is re-anchored on the nearest confident detection (Hungarian, snap_px), unmatched
+confident detections (conf >= conf_new) farther than new_px from every point start new tracks (so a new bee waits at
+most one chunk), and a track without any detection under its point for more than track_buffer frames ends.
+
 The board strip is split into two overlapping tiles (x 0-580, 500-1080) so CoTracker's 384 x 512 input keeps a bee at
 almost full resolution. Rows are emitted only for matched detections, like the Ultralytics trackers.
 """
@@ -18,7 +24,7 @@ import torch
 from ultralytics.trackers.utils.matching import linear_assignment   # lap.lapjv, as in scripts/33_stays.py
 
 DEFAULTS = dict(tracker_type="cotracker", window=16, conf_high=0.6, conf_low=0.1, conf_new=0.7, gate_px=15.0,
-                gate_lost_px=25.0, low_active_only=True, track_buffer=60, tiles=[[0, 580], [500, 1080]], device="mps",
+                gate_lost_px=25.0, low_active_only=True, track_buffer=60, mode="match", snap_px=10.0, new_px=15.0, tiles=[[0, 580], [500, 1080]], device="mps",
                 checkpoint="data/models/cotracker3/scaled_offline.pth")
 
 
@@ -73,6 +79,8 @@ class CoTrackAssoc:
         return out
 
     def _chunk(self):
+        if self.c["mode"] == "point":
+            return self._chunk_point()
         c, rows = self.c, []
         y0 = self.c["y0"]
         for t in self.tracks.values():
@@ -128,3 +136,52 @@ class CoTrackAssoc:
         if p is None or "born" in t:
             return np.array(t["anchor"])
         return np.array(t["anchor"]) + (p[j] - p[t["aj"]])
+
+    # -------------------------------------------------------------- mode "point": the point owns the identity
+    @staticmethod
+    def _assign(P, D, gate):
+        """Hungarian match of points P (n, 2) to detections D (m, >=2) under a distance gate: list of (i, k)."""
+        if not len(P) or not len(D):
+            return []
+        dist = np.hypot(P[:, None, 0] - D[None, :, 0], P[:, None, 1] - D[None, :, 1])
+        matches, _, _ = linear_assignment(np.where(dist <= gate, dist, 1e6), thresh=1e5)
+        return [(int(i), int(k)) for i, k in matches]
+
+    def _chunk_point(self):
+        c, rows = self.c, []
+        g0, _, dets0 = self.buf[0]
+        D0 = np.array([[d[6], d[7], d[4]] for d in dets0], np.float64).reshape(-1, 3)
+        conf0 = np.where(D0[:, 2] >= c["conf_high"])[0]
+        tids = list(self.tracks)
+        P0 = np.array([self.tracks[t]["anchor"] for t in tids], np.float64).reshape(-1, 2)
+        used = set()
+        for i, k in self._assign(P0, D0[conf0], c["snap_px"]):          # re-anchor on the nearest confident detection
+            self.tracks[tids[i]]["anchor"] = (D0[conf0[k], 0], D0[conf0[k], 1]); used.add(int(conf0[k]))
+        for k in conf0:                                                    # new bees: confident, far from every point
+            if k in used or D0[k, 2] < c["conf_new"]:
+                continue
+            if len(P0) and np.hypot(*(P0 - D0[k, :2]).T).min() <= c["new_px"]:
+                continue
+            tid = self.next_id; self.next_id += 1
+            self.tracks[tid] = dict(anchor=(D0[k, 0], D0[k, 1]), lost=0)
+        pts = self._points(c["y0"])
+        start = 0 if self.first else 1
+        tids = list(self.tracks)
+        for j in range(start, len(self.buf)):
+            g, _, dets = self.buf[j]
+            D = np.array([[d[6], d[7], d[4]] for d in dets], np.float64).reshape(-1, 3)
+            ok = np.where(D[:, 2] >= c["conf_low"])[0]
+            P = np.array([pts[t][j] for t in tids], np.float64).reshape(-1, 2)
+            hit = set()
+            for i, k in self._assign(P, D[ok], c["gate_px"]):
+                rows.append((g, tids[i], int(ok[k]))); hit.add(i)
+            for i, t in enumerate(tids):
+                self.tracks[t]["lost"] = 0 if i in hit else self.tracks[t]["lost"] + 1
+        L = len(self.buf) - 1
+        for t in tids:
+            self.tracks[t]["anchor"] = tuple(pts[t][L])
+        for t in [t for t, v in self.tracks.items() if v["lost"] > c["track_buffer"]]:
+            del self.tracks[t]
+        self.buf = self.buf[-1:]
+        self.first = False
+        return rows
