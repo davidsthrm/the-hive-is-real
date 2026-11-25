@@ -1,0 +1,28 @@
+<!-- @dsCard group="Daten" width=1920 height=560 subtitle="Schema: jeder Balken ist ein Aufenthalt, τ trennt passieren von verweilen" -->
+<!doctype html>
+<html lang="de" data-theme="paper">
+<head><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><meta charset="utf-8"><title>Threshold — preview</title>
+<style>html,body{margin:0;background:var(--paper)} .wrap{padding:var(--space-6) var(--space-7);box-sizing:border-box;width:1920px}</style>
+</head>
+<body>
+<div class="wrap ts-root">
+<svg class="ts-tau" viewBox="0 0 1696 416" width="1696" height="416" role="img" aria-label="Schema: Aufenthalte als Balken auf einer Zeitachse, links von τ Salbei (passiert), rechts Violett (verweilt)">
+  <!-- one bar = one stay on the landing board; colour by total duration; bar lengths are schematic, not data -->
+  <text class="t-ink" x="648" y="32">τ = <tspan class="ts-slot">‹Wert›</tspan> s</text>
+  <rect class="pass"   x="0" y="56"  width="180"  height="32"/>
+  <rect class="pass"   x="0" y="104" width="420"  height="32"/>
+  <rect class="linger" x="0" y="152" width="980"  height="32"/>
+  <rect class="pass"   x="0" y="200" width="96"   height="32"/>
+  <rect class="pass"   x="0" y="248" width="560"  height="32"/>
+  <rect class="linger" x="0" y="296" width="1500" height="32"/>
+  <text class="tick" x="1516" y="322">zensiert: Clip endet</text>
+  <line class="tau" x1="632" y1="44" x2="632" y2="352"/>
+  <line class="axis" x1="0" y1="352" x2="1696" y2="352"/>
+  <text class="tick" x="0" y="400">0 s</text>
+  <text class="t-pass" x="208" y="400">passiert</text>
+  <text class="t-linger" x="664" y="400">verweilt</text>
+  <text class="tick" x="1696" y="400" text-anchor="end">Zeit auf dem Flugbrett →</text>
+</svg>
+</div>
+</body>
+</html>

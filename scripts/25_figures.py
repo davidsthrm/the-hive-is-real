@@ -20,8 +20,10 @@ Why this way:
 - Charts read the saved score files, never the model: re-drawing never changes a number (same idea as the renderer).
 - Overlays use the scorer's own matching (scoring.match), so a green outline is exactly a "right" in the report.
 - Only the val split: test stays locked until the end of Phase 4.
-- Colours: categorical blue = grey variant, orange = crowd-class variant, neutral grey = baselines; seed 1 is dashed /
-  hollow, so colour never carries identity alone. Right / false / missed use the fixed status colours plus a legend.
+- Colours, font and sizes come from the design system via tuersteher.style (config/design_system.json, decision 64):
+  green = our model (grey variant), violet = crowd-class variant, baseline grey = baselines, seq-1/2/3 = 10/20/40 train
+  frames; seed 1 is dashed / hollow, so colour never carries identity alone. Right / false / missed use the status
+  tokens plus a legend; text on frames is IBM Plex Sans on a paper strip, never on the pixels.
 """
 import argparse
 import csv
@@ -53,25 +55,22 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from pycocotools import mask as M  # noqa: E402
+from tuersteher import style  # noqa: E402
 from tuersteher.scoring import BEE, load_predictions, match, roi_in_strip  # noqa: E402
 
-# reference palette (dataviz skill, light mode); validated: blue/orange pass all six checks
-SURF, INK, INK2, MUTED, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#8a8984", "#e6e5e0"
-BLUE, ORANGE, NEUTRAL = "#2a78d6", "#eb6834", "#6f6e69"
-GOOD, CRIT, WARN = "#0ca30c", "#d03b3b", "#fab219"
-plt.rcParams.update({"figure.facecolor": SURF, "axes.facecolor": SURF, "savefig.facecolor": SURF, "axes.edgecolor": MUTED,
-                     "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2, "text.color": INK, "font.size": 10,
-                     "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": GRID,
-                     "grid.linewidth": 0.8, "axes.axisbelow": True, "legend.frameon": False})
-
-SIZE = {10: "#86b6ef", 20: "#2a78d6", 40: "#184f95"}     # one hue, light -> dark = more train frames (sequential ramp)
+style.use("report")                                       # design system (decision 64): paper, ink, IBM Plex Sans
+C = style.C
+SURF, INK, INK2, MUTED = C["paper"], C["ink"], C["ink-2"], C["muted"]
+MODEL, VARIANT, NEUTRAL = C["green"], C["violet"], C["baseline"]
+GOOD, CRIT, WARN = C["good"], C["crit"], C["warn"]
+SIZE = {10: C["seq-1"], 20: C["seq-2"], 40: C["seq-3"]}  # one hue, light -> dark = more train frames (sequential ramp)
 STYLE = {  # name -> label, colour, line style, filled marker
     "baseline_naive_l12_val": ("baseline naive", NEUTRAL, ":", False),
     "baseline_l12_val": ("baseline tuned", NEUTRAL, "-", True),
-    "y26s_grey_n10_s0_l12_val": ("YOLO26s grey, seed 0", BLUE, "-", True),
-    "y26s_grey_n10_s1_l12_val": ("YOLO26s grey, seed 1", BLUE, "--", False),
-    "y26s_crowdclass_n10_s0_val": ("YOLO26s crowd class, seed 0 (v1.1)", ORANGE, "-", True),   # only scored on the v1.1 labels
-    "y26s_crowdclass_n10_s1_val": ("YOLO26s crowd class, seed 1 (v1.1)", ORANGE, "--", False),
+    "y26s_grey_n10_s0_l12_val": ("YOLO26s grey, seed 0", MODEL, "-", True),
+    "y26s_grey_n10_s1_l12_val": ("YOLO26s grey, seed 1", MODEL, "--", False),
+    "y26s_crowdclass_n10_s0_val": ("YOLO26s crowd class, seed 0 (v1.1)", VARIANT, "-", True),   # only scored on the v1.1 labels
+    "y26s_crowdclass_n10_s1_val": ("YOLO26s crowd class, seed 1 (v1.1)", VARIANT, "--", False),
 }
 if LC:
     STYLE = {k: v for k, v in STYLE.items() if k.startswith("baseline")}
@@ -83,13 +82,13 @@ missing = sorted(set(STYLE) - set(ev))
 if missing:
     sys.exit(f"Stopped: score files missing under reports/models/: {missing} (run 22_eval_masks.py first)")
 SUB = "2123 all"
-foot = lambda fig, txt: fig.text(0.01, 0.01, txt, ha="left", va="bottom", fontsize=8, color=MUTED)
+foot = lambda fig, txt: fig.text(0.01, 0.01, txt, ha="left", va="bottom", fontsize=8, color=INK2)
 
 
 def save(fig, name):
     fig.savefig(a.out / name, dpi=200)
     plt.close(fig)
-    print("wrote", (a.out / name).relative_to(ROOT))
+    print("wrote", a.out / name)
 
 
 # 1. scores with intervals: two panels (AP50 | F1), one row per model, dot + 95 % interval
@@ -100,16 +99,16 @@ for ax, key, title in zip(axes, ["AP50", "F1"], ["Mask AP50", "F1 at the operati
         lab, col, ls, filled = STYLE[n]
         g = ev[n]["groups"][SUB][key]
         lo, hi = g["ci_frames"]
-        ax.plot([lo, hi], [y, y], color=col, lw=2, solid_capstyle="round")
+        ax.plot([lo, hi], [y, y], color=col, lw=2)
         ax.plot(g["value"], y, "o", ms=8, color=col, mfc=col if filled else SURF, mew=2)
         right = hi < 0.85                                     # label beside the interval, on the side with room
         ax.text(hi + 0.02 if right else lo - 0.02, y, f"{g['value']:.3f}", va="center",
                 ha="left" if right else "right", fontsize=9, color=INK2)
-    ax.set_xlim(0, 1.0); ax.set_title(title, loc="left", fontsize=11, color=INK)
+    ax.set_xlim(0, 1.0); ax.set_title(title)
     ax.grid(axis="y", visible=False)
 axes[0].set_yticks(range(len(names)), [STYLE[n][0] for n in names[::-1]])
 fig.suptitle(("YOLO26s by number of train frames" if LC else "Detector M1") + " vs. non-learning baseline on val (2123, 12 frames, 740 bees)",
-             x=0.01, y=0.99, ha="left", fontsize=12)
+             x=0.01, y=0.99, ha="left")
 foot(fig, "Dot = score, line = 95 % bootstrap interval over frames. Hollow = seed 1. Operating point = best F1 on val. "
           + ("Labels v1.2." if LC else "Labels v1.2 (crowd class: v1.1)."))
 fig.tight_layout(rect=(0, 0.05, 1, 0.97)); save(fig, "scores_val.png")
@@ -128,7 +127,7 @@ for n in names[1:]:
             markeredgecolor=col)
 ax.set_xlim(0, 1.01); ax.set_ylim(0, 1.01); ax.set_xlabel("recall (share of labelled bees found)")
 ax.set_ylabel("precision (share of detections that are bees)")
-ax.set_title("Precision-recall on val, mask IoU >= 0.5", loc="left", fontsize=11)
+ax.set_title("Precision-recall on val, mask IoU >= 0.5")
 ax.legend(loc="lower left", fontsize=9)
 foot(fig, "Dots = operating points (best F1). Naive baseline (AP50 0.01) not shown.")
 fig.tight_layout(rect=(0, 0.04, 1, 1)); save(fig, "pr_val.png")
@@ -136,7 +135,7 @@ fig.tight_layout(rect=(0, 0.04, 1, 1)); save(fig, "pr_val.png")
 # 3. training curves: Ultralytics' own val metric (no ignore regions), epoch of best.pt = max box+mask mAP50:95
 run_dirs = {p.parent.name: p.parent for p in (ROOT / "data/models").glob("**/run_info.json") if p.parent.name in RUNS}
 panels = [(f"l12_n{n}", SIZE[n], f"{n} train frames") for n in (10, 20, 40)] if LC else \
-         [("grey_n10", BLUE, "grey variant (crowds greyed out)"), ("crowdclass_n10", ORANGE, "crowd-class variant (mean of bee + crowd class)")]
+         [("grey_n10", MODEL, "grey variant (crowds greyed out)"), ("crowdclass_n10", VARIANT, "crowd-class variant (mean of bee + crowd class)")]
 fig, axes = plt.subplots(1, len(panels), figsize=(5 * len(panels), 3.6), sharey=True)
 for ax, (variant, col, title) in zip(axes, panels):
     for seed, ls in [(0, "-"), (1, "--")]:
@@ -151,19 +150,12 @@ for ax, (variant, col, title) in zip(axes, panels):
         b = int(np.argmax(fit))
         ax.plot(ep, m, ls, color=col, lw=1.6, label=f"seed {seed}: best.pt = epoch {ep[b]}, stopped at {ep[-1]}")
         ax.plot(ep[b], m[b], "o", ms=8, color=col, mfc=col if seed == 0 else SURF, mew=2, zorder=5)
-    ax.set_title(title, loc="left", fontsize=11); ax.set_xlabel("epoch"); ax.legend(loc="lower right", fontsize=8.5)
+    ax.set_title(title); ax.set_xlabel("epoch"); ax.legend(loc="lower right", fontsize=8.5)
 axes[0].set_ylabel("Ultralytics val mask mAP50:95"); axes[0].set_ylim(0, 1)
-fig.suptitle(("Learning curve runs" if LC else "Training on 10 frames") + ": Ultralytics' validation metric per epoch", x=0.01, y=0.99, ha="left", fontsize=12)
+fig.suptitle(("Learning curve runs" if LC else "Training on 10 frames") + ": Ultralytics' validation metric per epoch", x=0.01, y=0.99, ha="left")
 foot(fig, "Ultralytics' metric knows no ignore regions and only picks best.pt; reported scores come from 22_eval_masks.py. "
           "Early stop after 100 epochs without gain.")
 fig.tight_layout(rect=(0, 0.05, 1, 0.97)); save(fig, "training_curves.png")
-
-# matching of the overlay run (the scorer's own rules)
-coco = json.loads((ROOT / "data/converted" / a.gt / "coco/val.json").read_text())
-images, anns = coco["images"], coco["annotations"]
-preds, _, _ = load_predictions(ROOT / "data/predictions" / f"{a.overlay_run}_val.json", images)
-frames = match(images, anns, preds)
-conf = ev[f"{a.overlay_run}_val" if LC else f"{a.overlay_run}_l12_val"]["conf"]
 
 # 4a. learning curve (set learning_curve): three small multiples, one axis each, seeds side by side
 if LC:
@@ -177,23 +169,33 @@ if LC:
             for n in (10, 20, 40):
                 g = ev[f"y26s_l12_n{n}_s{s}_val"]["groups"][SUB][key]
                 lo, hi = g["ci_frames"]
-                ax.plot([n + dx, n + dx], [lo, hi], color=SIZE[n], lw=2, solid_capstyle="round")
+                ax.plot([n + dx, n + dx], [lo, hi], color=SIZE[n], lw=2)
                 ax.plot(n + dx, g["value"], "o", ms=8, color=SIZE[n], mfc=SIZE[n] if s == 0 else SURF, mew=2, zorder=5)
                 xs.append(n + dx); ys.append(g["value"])
             ax.plot(xs, ys, "-" if s == 0 else "--", color=INK2, lw=1, zorder=1, label=f"seed {s}")
         ax.text(7, lo_y + 0.004, f"\u2193 baseline {base[key]['value']:.2f} (below the axis)", va="bottom", ha="left", fontsize=8.5, color=INK2)
         if key == "F1":
-            ax.axhline(hc["F1"]["value"], color=GOOD, lw=1.2, ls="-.")
+            ax.axhline(hc["F1"]["value"], color=INK, lw=1, ls=(0, (6, 5)))      # human ceiling: dashed ink line
             ax.text(41.5, hc["F1"]["value"], f"human\n{hc['F1']['value']:.3f}", va="center", ha="left", fontsize=8.5, color=INK2)
         ax.set_xticks([10, 20, 40]); ax.set_xlim(6, 48); ax.set_xlabel("train frames")
         top = max(ev[f"y26s_l12_n{n}_s{s}_val"]["groups"][SUB][key]["ci_frames"][1] for n in (10, 20, 40) for s in (0, 1))
-        ax.set_ylim(lo_y, min(1.0, top + 0.03)); ax.set_title(title, loc="left", fontsize=11)
+        ax.set_ylim(lo_y, min(1.0, top + 0.03)); ax.set_title(title)
     axes[0].legend(loc="lower right", fontsize=8.5, bbox_to_anchor=(1.0, 0.08))
     fig.suptitle("Learning curve on val (2123, 12 frames, 740 bees): more frames help finding bees a little, not the outlines",
-                 x=0.01, y=0.99, ha="left", fontsize=12)
+                 x=0.01, y=0.99, ha="left")
     foot(fig, "Dot = score, bar = 95 % bootstrap interval over frames; hollow / dashed = seed 1. Nested subsets (scripts/27_train_subsets.py), labels v1.2.\n"
               "Human ceiling: 2 val frames re-labelled blind (F1 only, no AP for hand labels). Y axes are zoomed and do not start at 0.")
     fig.tight_layout(rect=(0, 0.08, 1, 0.95)); save(fig, "learning_curve_val.png")
+
+if LC and a.no_overlays:
+    sys.exit()                                                # charts only: no frames needed
+
+# matching of the overlay run (the scorer's own rules)
+coco = json.loads((ROOT / "data/converted" / a.gt / "coco/val.json").read_text())
+images, anns = coco["images"], coco["annotations"]
+preds, _, _ = load_predictions(ROOT / "data/predictions" / f"{a.overlay_run}_val.json", images)
+frames = match(images, anns, preds)
+conf = ev[f"{a.overlay_run}_val" if LC else f"{a.overlay_run}_l12_val"]["conf"]
 
 # 4. confidence bins (set m1_prelabel): right / false alarm / ignored, plus share right per bin
 if not LC:
@@ -214,12 +216,12 @@ if not LC:
                  fontsize=7.5, color=INK2)
     ax1.set_ylim(0, CAP * 1.45); ax1.set_ylabel(f"scored detections\n(axis cut at {CAP})")
     ax1.legend(loc="upper center", fontsize=8.5, bbox_to_anchor=(0.45, 1.0))
-    ax1.set_title(f"Where the confidence threshold cuts: {a.overlay_run} on val", loc="left", fontsize=11)
+    ax1.set_title(f"Where the confidence threshold cuts: {a.overlay_run} on val")
     share = np.where(c_tp + c_fp > 0, c_tp / np.maximum(c_tp + c_fp, 1), np.nan)
     ax2.plot(mid, share, "-o", color=INK2, ms=5, lw=1.6)
     ax2.set_ylim(0, 1.05); ax2.set_ylabel("share right\n(scored only)"); ax2.set_xlabel("confidence")
     for ax in (ax1, ax2):
-        ax.axvline(conf, color=INK, lw=1, ls="--")
+        ax.axvline(conf, color=INK, lw=1, ls=(0, (6, 5)))
     ax1.text(conf + 0.01, CAP * 0.75, f"operating point {conf:.2f}", fontsize=8.5, color=INK)
     foot(fig, f"Bins of 0.05. Not shown: {int(IG.sum())} detections inside crowd / unsure regions (not scored). "
               "Basis for the pre-label thresholds.")
@@ -228,8 +230,8 @@ if not LC:
 if a.no_overlays:
     sys.exit()
 
-# 5. overlays: right (green), false alarm (red), missed bee (yellow), ignore regions (grey), ROI (white)
-bgr = lambda h: tuple(int(h[i:i + 2], 16) for i in (5, 3, 1))
+# 5. overlays: right (good), false alarm (crit), missed bee (warn), ignore regions (muted), ROI (paper hairline)
+bgr = style.bgr
 od = a.out / f"overlays_{a.overlay_run}"
 od.mkdir(exist_ok=True)
 tiles = []
@@ -265,21 +267,14 @@ for f in frames:
             outline(M.decode(g["segmentation"]), bgr(WARN), 3); n_miss += 1
     canvas = cv2.addWeighted(shade, 0.35, canvas, 0.65, 0)
     poly = (roi_in_strip(im["rec"]) * 2).astype(np.int32)
-    cv2.polylines(canvas, [poly], True, (255, 255, 255), 1, cv2.LINE_AA)
+    cv2.polylines(canvas, [poly], True, bgr("paper"), 1, cv2.LINE_AA)
     n_tp, n_fp = int((keep & f["tp"][0]).sum()), int((keep & f["fp"][0]).sum())
-    bar = np.full((44, canvas.shape[1], 3), 252, np.uint8)
-    txt = f"{im['file_name']}  ({im.get('phase', '')})   right {n_tp}   false alarm {n_fp}   missed {n_miss}   conf >= {conf:.2f}"
-    cv2.putText(bar, txt, (12, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (11, 11, 11), 2, cv2.LINE_AA)
-    tile = np.vstack([bar, canvas])
+    txt = f"{im['file_name']} ({im.get('phase', '')})      right {n_tp}      false alarm {n_fp}      missed {n_miss}      conf >= {conf:.2f}"
+    tile = style.caption(canvas, txt, size=26)
     cv2.imwrite(str(od / im["file_name"]), tile)
     tiles.append(tile)
-legend = np.full((50, tiles[0].shape[1], 3), 252, np.uint8)
-x = 12
-for lab, col in [("right", GOOD), ("false alarm", CRIT), ("missed bee", WARN), ("crowd / unsure (ignored)", MUTED),
-                 ("landing board ROI", "#ffffff")]:
-    cv2.rectangle(legend, (x, 14), (x + 28, 36), bgr(col), -1); cv2.rectangle(legend, (x, 14), (x + 28, 36), (82, 81, 78), 1)
-    cv2.putText(legend, lab, (x + 38, 33), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (11, 11, 11), 2, cv2.LINE_AA)
-    x += 60 + 16 * len(lab)
+legend = style.legend(tiles[0].shape[1], [("right", "good"), ("false alarm", "crit"), ("missed bee", "warn"),
+                                           ("crowd / unsure (ignored)", "muted"), ("landing board ROI", "paper")], size=26)
 sheet = cv2.resize(np.vstack([legend] + tiles), None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)   # back to native size
 cv2.imwrite(str(od / "contact_sheet.png"), sheet)
-print(f"wrote {len(tiles)} overlays + contact_sheet.png to {od.relative_to(ROOT)} (dataset pixels: local only)")
+print(f"wrote {len(tiles)} overlays + contact_sheet.png to {od} (dataset pixels: local only)")

@@ -1,0 +1,47 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="de" data-theme="paper">
+<head><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css">
+<meta charset="utf-8">
+<title>Die Türsteher</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--paper); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .tint { fill:var(--green-tint); }
+  .pass { fill:var(--pass); }
+  .linger { fill:var(--linger); }
+  .band { rx:var(--radius-0); }
+  .tau { stroke:var(--ink); stroke-width:var(--stroke-tau); }
+  .words { position:absolute; left:var(--space-5); bottom:var(--space-5); max-width:440px; }
+  .name { margin:0; font-size:80px; line-height:.95; font-weight:600; letter-spacing:-.02em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 2px; font-size:14px; line-height:20px; color:var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      green-tint 168×288 (the passing zone, full height); violet bands 528×48 bleeding off the right and 312×48; sage bands 120×48 and 72×48; about 35 % of 960×288
+  arrangement a strip of unequal bands, all starting at the same left edge like stays starting at 0 s; colour by total length (sage = passed, violet = lingered)
+  pattern     the literal motif, the threshold: ONE ink rule (stroke-tau) at x = 168 splits sage (pass) from violet (linger); the system's signature and the left edge of every slide's evidence panel, chosen over a dot grid because τ is what only this project has
+  scales      band height space-5 (48), gaps space-2 (16), insets space-3 (24); zone width 7 × space-3; corners radius-0; rule stroke-tau
+-->
+<rect class="tint band" x="0" y="0" width="168" height="288"/>
+<rect class="pass band" x="0" y="24" width="120" height="48"/>
+<rect class="linger band" x="0" y="88" width="528" height="48"/>
+<rect class="pass band" x="0" y="152" width="72" height="48"/>
+<rect class="linger band" x="0" y="216" width="312" height="48"/>
+<line class="tau" x1="168" y1="0" x2="168" y2="288"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Die<br>Türsteher</h1>
+<p class="tag">Wie lange bleibt eine Biene auf dem Flugbrett?</p>
+</div>
+</div>
+</body>
+</html>

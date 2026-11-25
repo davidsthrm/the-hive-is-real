@@ -1,0 +1,39 @@
+<!-- @dsCard group="Folien" width=1920 height=1080 subtitle="Folie 2, gespiegelt: das Demo-Video links in voller Höhe (startet bei Klick), Stationen 4–6 rechts" -->
+<!doctype html>
+<html lang="de" data-theme="paper">
+<head><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../../bundle.css"><meta charset="utf-8"><title>MethodSlide — preview</title>
+<style>
+  html,body{margin:0;background:var(--paper)}
+
+</style>
+</head>
+<body>
+<section class="ts-slide ts-slide--mirror" aria-label="Folie 2, Methode">
+  <svg class="ts-combs" viewBox="0 0 1920 1080" width="1920" height="1080" aria-hidden="true"><polygon points="510,930 330,1242 -30,1242 -210,930 -30,618 330,618"/><polygon points="1430,40 1305,257 1055,257 930,40 1055,-177 1305,-177"/></svg>
+  <div class="ts-slide__body">
+    <nav class="ts-story" aria-label="Kapitel 2 von 3"><div class="ts-story__ch" data-state="done"><span class="ts-story__cells"><i></i><i></i><i></i></span><span class="ts-story__label">Intro</span></div><div class="ts-story__ch" data-state="now" aria-current="step"><span class="ts-story__cells"><i></i><i></i><i></i></span><span class="ts-story__label">Methode</span></div><div class="ts-story__ch" data-state="next"><span class="ts-story__cells"><i></i><i></i><i></i></span><span class="ts-story__label">Ergebnisse &amp; Diskussion</span></div></nav>
+    <h2 class="ts-title">Wir messen nur die Zeit</h2>
+    <div class="ts-main">
+      <div class="ts-row">
+        <div class="ts-station"><span class="ts-station__n">4</span><h3 class="ts-station__head">Finden</h3><p class="ts-station__text">YOLO26s-seg zeichnet jede Biene als Maske. Gelernt aus 40 Frames, von Hand gelabelt.</p></div>
+        <div class="ts-station"><span class="ts-station__n">5</span><h3 class="ts-station__head">Verfolgen</h3><p class="ts-station__text">Tracking folgt jeder Biene. Die Uhr läuft, solange ihr Mittelpunkt auf dem Brett liegt.</p></div>
+      </div>
+      <div class="ts-station"><span class="ts-station__n">6</span><h3 class="ts-station__head">Trennen</h3><p class="ts-station__text">Kaplan–Meier mit zensierten Aufenthalten, τ aus den eigenen Daten. <span class="ts-src">Kaplan &amp; Meier 1958; Sibly et al. 1990</span></p><svg class="ts-tau" viewBox="0 0 1128 200" width="1088" height="193" role="img" aria-label="Schema: Aufenthalte als Balken, links von τ passiert, rechts verweilt">
+          <text class="t-ink" x="376" y="26">τ = <tspan class="ts-slot">‹Wert›</tspan> s</text>
+          <rect class="pass" x="0" y="40" width="140" height="20"/>
+          <rect class="linger" x="0" y="68" width="700" height="20"/>
+          <rect class="pass" x="0" y="96" width="260" height="20"/>
+          <rect class="linger" x="0" y="124" width="1128" height="20"/>
+          <line class="tau" x1="360" y1="34" x2="360" y2="156"/>
+          <line class="axis" x1="0" y1="156" x2="1128" y2="156"/>
+          <text class="t-pass" x="0" y="196">passiert</text>
+          <text class="t-linger" x="384" y="196">verweilt</text>
+          <text class="tick" x="1128" y="196" text-anchor="end">Zeit auf dem Brett →</text>
+        </svg></div>
+    </div>
+    <footer class="ts-foot"><b>Die Türsteher</b><span>Schutera, Mark, thehiveisreal (2026), CC BY-NC 4.0</span></footer>
+  </div>
+  <button class="ts-panel" aria-label="Demo abspielen"><span class="ts-panel__cap"><b style="color:var(--ink)">Demo ▸</b> Klick: abspielen<br><span class="ts-slot">‹Renderer-Video, lokal›</span></span></button>
+</section>
+</body>
+</html>
