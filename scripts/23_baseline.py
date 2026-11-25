@@ -25,6 +25,11 @@ the trained detector has to beat. Two variants, because the naive one shows what
 give and the tuned one shows how far hand-set rules go. Known built-in weakness: a bee that sits still for the
 whole sequence is part of the background and is never found - exactly the lingering bees this project is about.
 Recording 2125 has other bee sizes and another board; its values are not set (they must not be tuned there).
+--bee-scale (24.11., David: baseline on the 2125 test frames too) converts only the pixel sizes to the recording's bee
+length from config/roi.json (half a bee: 20 px in 2123, 30 px in 2125, measured in Phase 2; the rule the tracker uses,
+decision 83): lengths x 1.5 (sigma, peak window, peak height), areas x 2.25 (hole, smallest blob, typical bee). Colour
+and contrast thresholds stay as set on 2123, as the detector stays as trained on 2123: nothing is tuned on 2125, so the
+2123 -> 2125 gap of the baseline is a fair transfer test next to the detector's.
 """
 import argparse
 import json
@@ -42,14 +47,28 @@ BG_FRAMES = list(range(0, 1800, 30))     # 60 frames, 0.5 s apart
 P = {"yellow": 2.5, "thr": 16, "hole": 150, "area_min": 200, "area_bee": 600, "split_from": 1.7,
      "peak_window": 19, "peak_min": 4, "sigma": 1.5, "area_spread": 0.5,     # tuned variant
      "naive_thr": 25}
+P_2123 = dict(P)
+HALF_BEE = {2123: 20, 2125: 30}            # config/roi.json "front": half a bee length per recording (Phase 2)
+
+
+def params_for(rec, bee_scale):
+    """The 2123 values; with bee scale, pixel lengths x k and areas x k^2 for the recording's bee size (k = 1 in 2123)."""
+    q = dict(P_2123)
+    if bee_scale:
+        k = HALF_BEE[rec] / HALF_BEE[2123]
+        q.update(hole=P_2123["hole"] * k * k, area_min=P_2123["area_min"] * k * k, area_bee=P_2123["area_bee"] * k * k,
+                 sigma=P_2123["sigma"] * k, peak_min=P_2123["peak_min"] * k,
+                 peak_window=int(round(P_2123["peak_window"] * k)) // 2 * 2 + 1)        # odd window
+    return q
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--split", choices=["train", "val", "test"], default="val", help="labelled frames to predict (default val)")
 ap.add_argument("--variant", choices=["tuned", "naive"], default="tuned", help="tuned (default) or naive")
 ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/ that lists the frames")
 ap.add_argument("--name", help="output name (default baseline or baseline_naive)")
-ap.add_argument("--rec", type=int, choices=[2123], help="only the frames of this recording (the baseline is defined for 2123 "
-                "only; the test split also holds 2125 frames)")
+ap.add_argument("--rec", type=int, choices=[2123, 2125], help="only the frames of this recording (2125 needs --bee-scale)")
+ap.add_argument("--bee-scale", action="store_true", help="convert the pixel sizes to each recording's bee length (needed for "
+                "2125; no effect in 2123)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test run at the end of Phase 4")
 a = ap.parse_args()
 
@@ -65,8 +84,8 @@ if OUT.exists():
 images = json.loads((ROOT / "data/converted" / a.gt / "coco" / f"{a.split}.json").read_text())["images"]
 if a.rec:                                                 # e.g. the test split: the baseline is defined for 2123 only
     images = [im for im in images if im["rec"] == a.rec]
-if any(im["rec"] != 2123 for im in images):
-    sys.exit("Stopped: the baseline's sizes and colours are set for recording 2123 only (docs/open-questions.md).")
+if any(im["rec"] != 2123 for im in images) and not a.bee_scale:
+    sys.exit("Stopped: the baseline's sizes are set for recording 2123; other recordings need --bee-scale (docs/open-questions.md).")
 
 
 def difference(frame, bg):
@@ -179,6 +198,7 @@ preds = []
 for rec, seq in sorted({(im["rec"], im["seq"]) for im in images}):
     wanted = [im for im in images if (im["rec"], im["seq"]) == (rec, seq)]
     y0, y1 = STRIP[rec]
+    P = params_for(rec, a.bee_scale)                      # the functions above read the module-level P
     video = ROOT / f"data/raw/videos/rec{rec}_seq{seq:03d}.mp4"
     strips = {i: f[y0:y1] for i, f in read_frames(video, BG_FRAMES + [im["frame"] for im in wanted])}
     roi = np.zeros((y1 - y0, strips[0].shape[1]), np.uint8)
@@ -190,6 +210,7 @@ for rec, seq in sorted({(im["rec"], im["seq"]) for im in images}):
         print(f"{im['file_name']}: {len(dets)} detections")
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
-OUT.write_text(json.dumps({"info": {"model": name, "variant": a.variant, "script": "scripts/23_baseline.py", "params": P,
+OUT.write_text(json.dumps({"info": {"model": name, "variant": a.variant, "script": "scripts/23_baseline.py", "params": P_2123,
+                                    "bee_scale": a.bee_scale, "params_per_rec": {r: params_for(r, a.bee_scale) for r in sorted({im["rec"] for im in images})},
                                     "background_frames": len(BG_FRAMES)}, "predictions": preds}))
 print(f"\nWrote {OUT.relative_to(ROOT)} ({len(preds)} detections on {len(images)} frames)")

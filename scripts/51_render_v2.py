@@ -3,6 +3,7 @@
 Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1 \
           --stays stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0.csv --tau 12.5 --start 0 --end 20
       ... --scale 1.5          bigger output (slides)
+      ... --start 25 --still --scale 2      one frame as PNG (slide still; local only, git-ignored)
 Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), <tracks>/<stays csv> (scripts/33_stays.py), the detection
         cache the tracking names (masks), data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
 Output: reports/phase6/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all].mp4, H.264
@@ -51,6 +52,7 @@ ap.add_argument("--end", type=float, help="end, seconds into the clip (default: 
 ap.add_argument("--scale", type=float, default=1.0, help="output scale (default 1.0 = 1080 px wide)")
 ap.add_argument("--labels", choices=["lingering", "all"], default="lingering", help="dwell-time labels on lingering bees "
                 "only (default; ~80 bees on the board crowd the picture) or on every bee")
+ap.add_argument("--still", action="store_true", help="write only the frame at --start as a PNG (slide still)")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the one-time test)")
 a = ap.parse_args()
 
@@ -66,12 +68,15 @@ if rec == 2125 or set(seqs) & set(blocks["test"]):
     testgate.require("51_render_v2.py", f"{meta['span']} {a.start:g}-{a.end}s")
 f0 = int(round(a.start * fps))
 f1 = min(meta["frames"], int(round((a.end if a.end is not None else a.start + 20) * fps)))
+if a.still:
+    f1 = f0 + 1
 if not 0 <= f0 < f1:
     sys.exit(f"Stopped: empty frame range {f0}-{f1}")
 stays_path = T / a.stays
 tag = stays_path.stem.replace("stays__", "")
 OUT = ROOT / "reports/phase6/render" / (f"{meta['span']}__{T.name}__{tag}__tau{a.tau:g}_{a.start:g}-{f1 / fps:.0f}s"
-                                        + (f"_s{a.scale:g}" if a.scale != 1 else "") + ("_all" if a.labels == "all" else "") + ".mp4")
+                                        + (f"_s{a.scale:g}" if a.scale != 1 else "") + ("_all" if a.labels == "all" else "")
+                                        + (".png" if a.still else ".mp4"))
 
 import cv2  # noqa: E402
 from pycocotools import mask as M  # noqa: E402
@@ -123,28 +128,42 @@ roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][
 det_dir = ROOT / meta["detections"]
 
 
+Z = a.scale                                    # everything is drawn at output resolution (sharp lines and text)
+lw = lambda w: max(1, int(round(w * Z)))
+
+
 def dashed(img, pts, col):
     for p, q in zip(pts, np.roll(pts, -1, 0)):
-        n = max(int(np.hypot(*(q - p)) // 12), 1)
+        n = max(int(np.hypot(*(q - p)) // (12 * Z)), 1)
         for k in range(0, n, 2):
             a_, b_ = p + (q - p) * k / n, p + (q - p) * min(k + 1, n) / n
-            cv2.line(img, tuple(int(v) for v in a_), tuple(int(v) for v in b_), col, 1, cv2.LINE_AA)
+            cv2.line(img, tuple(int(v) for v in a_), tuple(int(v) for v in b_), col, lw(1), cv2.LINE_AA)
 
 
 def label(img, txt, org, col, scale=0.42):
-    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), 3, cv2.LINE_AA)
-    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, scale, col, 1, cv2.LINE_AA)
+    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, scale * Z, (0, 0, 0), lw(3), cv2.LINE_AA)
+    cv2.putText(img, txt, org, cv2.FONT_HERSHEY_SIMPLEX, scale * Z, col, lw(1), cv2.LINE_AA)
 
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 BAR = 30
 W, H = int(1080 * a.scale) // 2 * 2, int((y1 - y0 + BAR) * a.scale) // 2 * 2      # even sizes for H.264
-codec = "avc1"
-vw = cv2.VideoWriter(str(OUT), cv2.VideoWriter_fourcc(*codec), fps, (W, H))
-if not vw.isOpened():
+codec = "png" if a.still else "avc1"
+
+
+class StillWriter:                                     # --still: the one frame as PNG, same drawing code
+    def write(self, img):
+        cv2.imwrite(str(OUT), img)
+
+    def release(self):
+        pass
+
+
+vw = StillWriter() if a.still else cv2.VideoWriter(str(OUT), cv2.VideoWriter_fourcc(*codec), fps, (W, H))
+if not a.still and not vw.isOpened():
     codec = "mp4v"
     vw = cv2.VideoWriter(str(OUT), cv2.VideoWriter_fourcc(*codec), fps, (W, H))
-if not vw.isOpened():
+if not a.still and not vw.isOpened():
     sys.exit(f"Stopped: no video writer could be opened for {rel(OUT)}")
 for i, s in enumerate(seqs):
     lo, hi = max(f0 - i * SEQ_FRAMES, 0), min(f1 - i * SEQ_FRAMES, SEQ_FRAMES)
@@ -163,7 +182,9 @@ for i, s in enumerate(seqs):
         if not ok:
             sys.exit(f"Stopped: could not decode frame {k} of seq {s}")
         img = frame[y0:y1].copy()
-        dashed(img, roi.astype(float), (255, 255, 255))
+        if Z != 1:
+            img = cv2.resize(img, (W, H - int(round(BAR * Z))), interpolation=cv2.INTER_CUBIC)
+        dashed(img, roi.astype(float) * Z, (255, 255, 255))
         g = i * SEQ_FRAMES + k
         n_on, n_ling = 0, 0
         for st, det, cx, cy in by_frame.get(g, []):
@@ -173,16 +194,17 @@ for i, s in enumerate(seqs):
             col = HONEY if ling else BLUE
             m = M.decode({"size": [y1 - y0, 1080], "counts": cache[k][det][9]})
             cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            cv2.drawContours(img, cs, -1, col, 2 if ling else 1, cv2.LINE_AA)
+            cs = [np.round((c_.astype(np.float32) + 0.5) * Z - 0.5).astype(np.int32) for c_ in cs]
+            cv2.drawContours(img, cs, -1, col, lw(2) if ling else lw(1), cv2.LINE_AA)
             if ling or a.labels == "all":                     # Hershey font: no '≥', so '>='
-                label(img, (">=" if st["sc"] else "") + f"{dwell:.0f}s", (int(cx) + 6, int(cy - y0) - 6), col)
+                label(img, (">=" if st["sc"] else "") + f"{dwell:.0f}s", (int((cx + 6) * Z), int((cy - y0 - 6) * Z)), col)
         done = done_ends[:bisect.bisect_left(done_ends, (g, False))]          # completed before this frame
-        bar = np.full((BAR, 1080, 3), PANEL, np.uint8)
+        bar = np.full((int(round(BAR * Z)), W, 3), PANEL, np.uint8)
         txt = (f"{g / fps:5.1f} s   tau {a.tau:g} s   on board {n_on}   lingering now {n_ling}   "
                f"completed stays (start + end seen) {len(done)}, of them > tau {sum(x[1] for x in done)}")
-        cv2.putText(bar, txt, (10, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(bar, txt, (int(10 * Z), int(20 * Z)), cv2.FONT_HERSHEY_SIMPLEX, 0.5 * Z, (255, 255, 255), lw(1), cv2.LINE_AA)
         out = np.vstack([bar, img])
-        vw.write(cv2.resize(out, (W, H)) if out.shape[:2] != (H, W) else out)
+        vw.write(cv2.resize(out, (W, H)) if out.shape[:2] != (H, W) else out)           # only rounding to even sizes
     cap.release()
 vw.release()
 print(f"Wrote {rel(OUT)} ({f1 - f0} frames, {len(stays)} stays in range, codec {codec})")

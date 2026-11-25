@@ -69,6 +69,11 @@ ap.add_argument("--nb-conf", type=float, default=0.25, help="crowd rule: detecti
 ap.add_argument("--hive-px", type=float, default=25, help="open end/start this close to the ROI top edge = hive (default 25 px)")
 ap.add_argument("--border-px", type=float, default=15, help="centroid this close to the image side = image_border (default 15 px)")
 ap.add_argument("--min-s", type=float, default=0.0, help="drop stays shorter than this (default 0 = keep all)")
+ap.add_argument("--fly-speed", type=float, default=0.0, help="landing rule (stay protocol v1, decision 74): a detection is airborne "
+                "while the track's median centroid speed over +-fly-window frames exceeds this (px/s in 2123 pixels; 0 = off). "
+                "Airborne frames count as off the board: a stay starts with the landing ('landed') and ends with the take-off "
+                "('flew_off'); a piece that is only flight leaves no stay")
+ap.add_argument("--fly-window", type=int, default=3, help="half window (frames) of the median speed (default 3 = 7 frames)")
 ap.add_argument("--relink-mode", choices=["unambiguous", "global"], default="unambiguous",
                 help="re-linking: only unambiguous pairs (default) or global minimum-cost stitching")
 ap.add_argument("--relink-overlap-s", type=float, default=0.0, help="global: a start may lie this long before the end (default 0)")
@@ -110,13 +115,14 @@ HALF_BEE = {2123: 20, 2125: 30}                  # config/roi.json "front": half
 if a.bee_scale and rec != 2123:                  # pixel settings are written in 2123 pixels (1 bee ~ 40 px)
     k_ = HALF_BEE[rec] / HALF_BEE[2123]
     for key in ("relink_dist", "relink_speed", "crowd_d", "hive_px", "border_px", "cut_jump", "cut_slit_jump", "cut_slit_band",
-                "occ_witness_px", "occ_dist"):
+                "occ_witness_px", "occ_dist", "fly_speed"):
         setattr(a, key, getattr(a, key) * k_)
 roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.float32)
 tag = (f"f{a.flicker_s:g}_g{a.relink_gap_s:g}_d{a.relink_dist:g}_k{a.crowd_k}_cd{a.crowd_d:g}_nc{a.nb_conf:g}"
        f"_h{a.hive_px:g}_b{a.border_px:g}" + (f"_min{a.min_s:g}" if a.min_s else "")
        + (f"_G_o{a.relink_overlap_s:g}_v{a.relink_speed:g}_hv{a.relink_hive}" if a.relink_mode == "global" else "")
        + (f"_m{a.relink_margin:g}" if a.relink_mode == "global" and a.relink_margin else "")
+       + (f"_fly{a.fly_speed * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}_w{a.fly_window}" if a.fly_speed else "")
        + ("_bs" if a.bee_scale else "")
        + (f"_L{a.relink_model.parent.name}_p{a.relink_p_min:g}" if a.relink_model and a.relink_mode == "global" else "")
        + (f"_C{a.consensus.name[-12:]}" if a.consensus else "")
@@ -176,6 +182,26 @@ def top_y(x):
     return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
 
 
+air = set()                                             # (track, frame) of airborne detections (--fly-speed)
+if a.fly_speed:
+    w_ = a.fly_window
+    for tid in list(rows):
+        rs = sorted(rows[tid])
+        if len(rs) < 2:
+            continue
+        f_ = np.array([r[0] for r in rs], float)
+        step = np.hypot(np.diff([r[1] for r in rs]), np.diff([r[2] for r in rs])) / np.maximum(np.diff(f_), 1) * fps
+        step = np.r_[step[0], step]                               # speed into each row (first row: speed out of it)
+        pad = np.r_[np.full(w_, np.nan), step, np.full(w_, np.nan)]
+        med = np.nanmedian(np.lib.stride_tricks.sliding_window_view(pad, 2 * w_ + 1), axis=1)
+        out_ = []
+        for r, m in zip(rs, med):
+            if m > a.fly_speed:
+                air.add((tid, r[0]))
+                r = (r[0], r[1], r[2], 0) + tuple(r[4:])
+            out_.append(r)
+        rows[tid] = out_
+
 segs = []  # dict per on-board run
 for tid, rs in rows.items():
     rs.sort()
@@ -196,7 +222,9 @@ for tid, rs in rows.items():
         # the track is seen off board right before / after the run (within the flicker gap) -> it crossed the ROI line
         crossed_in = bool(before) and not before[-1][3] and s[0] - before[-1][0] <= flick + 1
         crossed_out = bool(after) and not after[0][3] and after[0][0] - e[0] <= flick + 1
-        segs.append(dict(tracks=[tid], start=s, end=e, crossed_in=crossed_in, crossed_out=crossed_out,
+        landed = bool(before) and (tid, before[-1][0]) in air and s[0] - before[-1][0] <= flick + 1
+        flew_off = bool(after) and (tid, after[0][0]) in air and after[0][0] - e[0] <= flick + 1
+        segs.append(dict(tracks=[tid], start=s, end=e, crossed_in=crossed_in, crossed_out=crossed_out, landed=landed, flew_off=flew_off,
                          pts=[(r[0], r[1], r[2]) for r in run], rows=run))
 
 
@@ -204,6 +232,8 @@ def closed_start(sg):
     s = sg["start"]
     if s[0] == 0:
         return "clip_start"
+    if sg.get("landed"):
+        return "landed"
     if sg["crossed_in"]:
         return "entered_board"
     if s[1] < a.border_px or s[1] > 1079 - a.border_px:
@@ -215,6 +245,8 @@ def closed_end(sg):
     e = sg["end"]
     if e[0] == n_frames - 1:
         return "clip_end"
+    if sg.get("flew_off"):
+        return "flew_off"
     if sg["crossed_out"]:
         return "left_board"
     if e[1] < a.border_px or e[1] > 1079 - a.border_px:

@@ -15,3 +15,5 @@ ultralytics==8.4.208
 # SAM 3 text prompts and YOLOE in Ultralytics (scripts/37_sam.py, 24_predict.py --text; decision 71); installed 17.11.2026
 timm
 clip @ git+https://github.com/ultralytics/CLIP.git
+# CoTracker3 point tracker (scripts/32_track.py --tracker cotracker, attempt 17 in docs/method/tracking.md); not on PyPI, pinned commit
+cotracker @ git+https://github.com/facebookresearch/co-tracker.git@82e02e8029753ad4ef13cf06be7f4fc5facdda4d

@@ -11,10 +11,10 @@ Input:  the frozen pipeline (decisions 82-84): detector v1 data/models/session2/
 Output: reports/phase4/freeze/freeze_manifest.json   every frozen value + sha256 of every frozen file (numbers only)
         reports/phase4/test_access.log               FREEZE / RUN START / RUN END lines; every script run with --final-test
                                                      adds an ACCESS line (src/tuersteher/testgate.py) and refuses without a FREEZE
-        --run: Level 1 reports/models/yolo26/eval/final_test/, reports/models/baseline/eval/final_test/ (baseline: 2123 frames
-               only, it is not defined for 2125); Level 3 reports/phase4/test/<clip>__<variant>.json/.md + summary.md;
+        --run: Level 1 reports/models/yolo26/eval/final_test/, reports/models/baseline/eval/final_test/ (baseline on 2125
+               with its pixel sizes converted by the bee length, nothing tuned there; decided 24.11.); Level 3 reports/phase4/test/<clip>__<variant>.json/.md + summary.md;
                tracks/stays in data/ (git-ignored)
-        --dry-run: Level 1 + Level 3 on val into --scratch (new val prediction files data/predictions/dryrun_*_val.json),
+        --dry-run: Level 1 + Level 3 on val into --scratch (new val prediction files data/predictions/dryrun2_*_val.json),
                plus a check of the 2125 stays file name; nothing is logged, no test data is read
 
 Rules (AGENTS.md "Evaluation protocol", decisions 48, 69, 81, 83, lecture S.44; review 23.11.):
@@ -28,7 +28,8 @@ Rules (AGENTS.md "Evaluation protocol", decisions 48, 69, 81, 83, lecture S.44; 
   enough (done flag / furthest frame only), and pins their sha256 in the RUN START line before the first test frame or
   label is read. It runs once: a second --run is refused, --resume only continues a started, unfinished run with the
   same test answers.
-- Level 1: 24_predict.py / 23_baseline.py on the test frames, 22_eval_masks.py with the val operating point (--conf).
+- Level 1: 24_predict.py / 23_baseline.py on the test frames (baseline per recording, 2125 with --bee-scale; a failing
+  2125 baseline is logged, not fatal), 22_eval_masks.py with the val operating point (--conf).
   Level 3: 31 -> 32 -> 33 on T1 (2123 seq 070-071) and T3 (2125 seq 007-008) with the frozen settings, scored by
   36_eval_stays.py with tau; primary = click lag 15 + bee scale + lost censored (decision 83); variants without click lag,
   lost = ended, and for T3 without bee scale (stays and scorer in raw pixels; in 2123 bee scale changes nothing). V1 is
@@ -145,17 +146,41 @@ def stays_name(tdir, bee_scale):
 
 # ---------------------------------------------------------------- the chain (shared by --run and --dry-run)
 def level1(split, final, out_det, out_base, conf, conf_base, prefix=""):
-    """Detector and baseline on the labelled frames of `split`, scored at the val operating points."""
+    """Detector and baseline on the labelled frames of `split`, scored at the val operating points. The baseline runs per
+    recording: 2123 with its own values (the proven path; a failure stops the run), 2125 with --bee-scale (pixel sizes
+    converted by the bee length of config/roi.json, decided 24.11.; a failure there is logged and the run goes on with
+    the 2123 baseline only, scored on 2123 frames). The parts are merged, so 22_eval_masks.py reports the 2123 - 2125 gap."""
     tf = ["--final-test"] if final else []
     det_pred = ROOT / f"data/predictions/{prefix}{DET_NAME}_{split}.json"
     if not det_pred.exists():
         sh([PY, "scripts/24_predict.py", "--run", DET_RUN, "--split", split, "--name", f"{prefix}{DET_NAME}", *tf], final)
+    recs = sorted({im["rec"] for im in json.loads((ROOT / f"data/converted/v1.2_round12_img2/coco/{split}.json").read_text())["images"]})
+    parts, failed = [], []
+    for rec in recs:
+        part = ROOT / f"data/predictions/{prefix}baseline_rec{rec}_{split}.json"
+        if not part.exists():
+            cmd = [PY, "scripts/23_baseline.py", "--split", split, "--rec", rec, "--name", f"{prefix}baseline_rec{rec}", *tf] \
+                + (["--bee-scale"] if rec != 2123 else [])
+            if rec == 2123:
+                sh(cmd, final)
+            else:
+                print("$", " ".join(str(c) for c in cmd), flush=True)
+                if subprocess.run([str(c) for c in cmd], cwd=ROOT).returncode:
+                    failed.append(rec)
+                    if final:
+                        with LOG.open("a") as fh:
+                            fh.write(f"NOTE\t{now()}\tbaseline rec {rec} failed; Level 1 baseline scored on 2123 only\n")
+        if part.exists():
+            parts.append(part)
     base_pred = ROOT / f"data/predictions/{prefix}baseline_{split}.json"
     if not base_pred.exists():
-        sh([PY, "scripts/23_baseline.py", "--split", split, "--rec", "2123", "--name", f"{prefix}baseline", *tf], final)
+        P_ = [json.loads(p_.read_text()) for p_ in parts]
+        base_pred.write_text(json.dumps({"info": dict(P_[0]["info"], parts=[rel(p_) for p_ in parts]),
+                                         "predictions": [x for q in P_ for x in q["predictions"]]}))
+    base_recs = json.loads(base_pred.read_text())["info"]["parts"]
+    rec_filter = [] if len(base_recs) == len(recs) else ["--rec", "2123"]          # a failed part: score 2123 frames only
     outs = []
-    for pred, conf_, out, nm, rec in ((det_pred, conf, out_det, DET_NAME, []), (base_pred, conf_base, out_base, "baseline_l12",
-                                                                               ["--rec", "2123"])):
+    for pred, conf_, out, nm, rec in ((det_pred, conf, out_det, DET_NAME, []), (base_pred, conf_base, out_base, "baseline_l12", rec_filter)):
         if not (Path(out) / f"{nm}_{split}.json").exists():         # 22_eval_masks.py writes <name>_<split>.json
             sh([PY, "scripts/22_eval_masks.py", "--pred", rel(pred), "--split", split, "--conf", conf_, "--out", out,
                 "--name", nm, *rec, *tf], final)
@@ -245,7 +270,7 @@ if a.dry_run:
         sys.exit(f"Stopped: unexpected 2125 stays names {n_bs} / {n_raw}")
     print(f"2125 stays names: bee scale {n_bs}, raw {n_raw}")
     l1 = level1("val", False, a.scratch / "level1_det", a.scratch / "level1_base", json.loads((ROOT / DET_VAL).read_text())["conf"],
-                json.loads((ROOT / BASE_VAL).read_text())["conf"], prefix="dryrun_")
+                json.loads((ROOT / BASE_VAL).read_text())["conf"], prefix="dryrun2_")
     res = level3("V1", a.tau_dry, False, out, mss, track_root=a.scratch / "tracks")
     res += [Path(p) for p in level3("V1", a.tau_dry, False, a.scratch / "level3_10s", mss, track_root=a.scratch / "tracks",
                                      t_scored=10)[:1]]
@@ -284,7 +309,8 @@ if a.freeze:
         frozen_at=now(), git_commit=git("rev-parse", "HEAD").strip(), git_branch=git("rev-parse", "--abbrev-ref", "HEAD").strip(),
         detector=dict(run=DET_RUN, weights_sha256=w_sha, predict_args=cache_meta["predict_args"],
                       operating_conf=json.loads((ROOT / DET_VAL).read_text())["conf"], operating_conf_from=DET_VAL),
-        baseline=dict(variant="tuned", recordings=[2123], operating_conf=json.loads((ROOT / BASE_VAL).read_text())["conf"],
+        baseline=dict(variant="tuned", recordings={"2123": "own values", "2125": "--bee-scale (pixel sizes x bee length)"},
+                      operating_conf=json.loads((ROOT / BASE_VAL).read_text())["conf"],
                       operating_conf_from=BASE_VAL),
         tracker=dict(args=TRACK_ARGS, tracker_config=p1["tracker_config"], buffer_s=p1["buffer_s"], fps=p1["fps"]),
         stays=dict(args=STAY_ARGS, bee_scale=True, tag_2123=P1_TAG_2123, min_stay_s=a.min_stay_s),

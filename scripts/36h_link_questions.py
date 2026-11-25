@@ -11,7 +11,8 @@ Output: data/identity/links/AL_pool.csv          every candidate link of the cho
 
 What David sees: piece A (yellow ring, trail) until it ends, piece B (cyan ring, trail) from where it starts, in a
 2x zoom of the board around the gap, looping in real time. He answers S same bee, D different bees (crossed, swapped,
-a neighbour), H A went into the hive (different), U can't tell, Z undo. The model's own guess is never shown, so there
+a neighbour), H A went into the hive (different), F a flying bee is involved (a stay starts with the landing, so this is
+not a link question: kept as a count of flying bees among the candidates, left out of the labels), U can't tell, Z undo. The model's own guess is never shown, so there
 is nothing to agree with (acceptance bias, lecture S.49); the pieces themselves are tracker output, allowed in train
 data only (S.46).
 
@@ -250,7 +251,7 @@ def prepare():
 
 def counts():
     v = [e["answer"] for e in state["answers"].values()]
-    return {"n": len(v), "S": v.count("S"), "D": v.count("D"), "H": v.count("H"), "U": v.count("U"), "pool": len(cands)}
+    return {"n": len(v), "S": v.count("S"), "D": v.count("D"), "H": v.count("H"), "F": v.count("F"), "U": v.count("U"), "pool": len(cands)}
 
 
 PAGE = r"""<!doctype html><html><head><meta charset="utf-8"><title>Same bee?</title><style>
@@ -260,26 +261,37 @@ main{padding:16px;max-width:900px}h1{font-size:18px;margin:0 0 6px}#info,#cnt{co
 canvas{display:block;background:#000;margin:10px 0;border-radius:6px;max-width:100%}
 .keys span{display:inline-block;margin:4px 8px 0 0;padding:6px 10px;border:1px solid #5a4e36;border-radius:6px;cursor:pointer}
 kbd{font-weight:700;color:var(--a)}#bar{height:8px;background:#2a2418;position:relative;border-radius:4px;width:440px;max-width:100%}
-#bar div{position:absolute;top:0;height:8px;border-radius:4px}#ph{width:2px;background:#fff}</style></head><body><main>
+#bar div{position:absolute;top:0;height:8px;border-radius:4px}#ph{width:2px;background:#fff}
+#prog{height:14px;background:#2a2418;border-radius:7px;overflow:hidden;margin:6px 0 2px;max-width:440px}#pf{height:100%;width:0;background:linear-gradient(90deg,#c98a12,#ffd700);transition:width .3s}
+#ptxt{font-size:13px;color:var(--fg)}
+#ms{margin:6px 0;font-size:14px;letter-spacing:.5px}#ms span{display:inline-block;margin-right:8px;color:var(--mut)}#ms span.ok{color:#8fd16a;font-weight:700}
+#flash{position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#8fd16a;color:#16130d;font-weight:700;padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .4s}</style></head><body><main>
 <h1>Is <span style="color:var(--a)">A</span> the same bee as <span style="color:var(--b)">B</span>?</h1>
 <div id="info">loading…</div><canvas id="cv" width="440" height="440"></canvas><div id="bar"><div id="ba"></div><div id="bb"></div><div id="ph"></div></div>
 <div class="keys"><span data-k="S"><kbd>S</kbd> same bee</span><span data-k="D"><kbd>D</kbd> different bees</span>
-<span data-k="H"><kbd>H</kbd> A went into the hive</span><span data-k="U"><kbd>U</kbd> can't tell</span><span data-k="Z"><kbd>Z</kbd> undo</span></div>
-<p id="cnt"></p><p style="color:var(--mut);font-size:13px">Space pause · ← → step · O overlay on/off · , . slower/faster.
+<span data-k="H"><kbd>H</kbd> A went into the hive</span><span data-k="F"><kbd>F</kbd> flying bee</span><span data-k="U"><kbd>U</kbd> can't tell</span><span data-k="Z"><kbd>Z</kbd> undo</span></div>
+<div id="ms"></div><div id="prog"><div id="pf"></div></div><div id="ptxt"></div><div id="flash"></div><p id="cnt"></p><p style="color:var(--mut);font-size:13px">Space pause · ← → step · O overlay on/off · , . slower/faster (starts at 0.8x).
 Judge the bees in the video, the rings only show which pieces are asked about.</p></main><script>
-let q=null,imgs={raw:[],ovl:[]},i=0,play=true,ovl=true,speed=1,t=null;const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+let q=null,imgs={raw:[],ovl:[]},i=0,play=true,ovl=true,speed=0.8,t=null;const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 function load(){fetch('/next').then(r=>r.json()).then(d=>{if(!d.q){document.getElementById('info').textContent='No open candidates left.';return}
 q=d.q;imgs={raw:q.raw.map(s=>{let m=new Image();m.src=s;return m}),ovl:q.ovl.map(s=>{let m=new Image();m.src=s;return m})};i=0;
 document.getElementById('info').textContent=q.info;cnt(d.counts);bar();})}
-function cnt(c){document.getElementById('cnt').textContent=`${c.n} answered (same ${c.S} · different ${c.D} · hive ${c.H} · can't tell ${c.U}) of ${c.pool} candidates`}
+const STEP_MS=100,times=[];let lastDone=null;
+function prog(c){const done=Math.floor(c.n/STEP_MS),goal=(done+1)*STEP_MS,inb=c.n-done*STEP_MS,use=c.S+c.D+c.H;
+let h='';for(let k=1;k<=Math.max(5,done+1);k++)h+=k<=done?`<span class="ok">✓ ${k*STEP_MS}</span>`:`<span>○ ${k*STEP_MS}</span>`;
+document.getElementById('ms').innerHTML=h;document.getElementById('pf').style.width=`${100*inb/STEP_MS}%`;
+if(lastDone!==null&&done>lastDone){const f=document.getElementById('flash');f.textContent=`✓ ${done*STEP_MS} answers done`;f.style.opacity=1;setTimeout(()=>f.style.opacity=0,2500)}lastDone=done;
+let pace='';if(times.length>2){const d=(times[times.length-1]-times[0])/1000/(times.length-1);pace=` · ${d.toFixed(1)} s per answer · ~${Math.ceil(d*(goal-c.n)/60)} min to ${goal}`}
+document.getElementById('ptxt').textContent=`${c.n} / ${goal} · ${use} usable link labels${pace}`}
+function cnt(c){prog(c);document.getElementById('cnt').textContent=`${c.n} answered (same ${c.S} · different ${c.D} · hive ${c.H} · flying ${c.F} · can't tell ${c.U}) of ${c.pool} candidates`}
 function bar(){const n=q.ovl.length*q.step,ba=document.getElementById('ba'),bb=document.getElementById('bb');
 ba.style.cssText=`left:0;width:${100*(q.fe-q.f0)/n}%;background:var(--a)`;bb.style.cssText=`left:${100*(q.fs-q.f0)/n}%;right:0;background:var(--b);opacity:.8`}
 function draw(){if(!q)return;const L=ovl?imgs.ovl:imgs.raw;if(!L.length)return;i=(i+L.length)%L.length;const m=L[i];
 if(m.complete)cx.drawImage(m,0,0,440,440);document.getElementById('ph').style.left=`${100*i/L.length}%`}
 function tick(){if(play){i++;draw()}t=setTimeout(tick,50/speed)}tick();
-function answer(k){if(!q&&k!=='Z')return;fetch('/answer',{method:'POST',body:JSON.stringify({cand:q?q.cand:null,answer:k})}).then(r=>r.json()).then(d=>{cnt(d.counts);load()})}
+function answer(k){if(!q&&k!=='Z')return;if(k!=='Z'){times.push(Date.now());if(times.length>21)times.shift()}fetch('/answer',{method:'POST',body:JSON.stringify({cand:q?q.cand:null,answer:k})}).then(r=>r.json()).then(d=>{cnt(d.counts);load()})}
 document.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>answer(e.dataset.k));
-document.onkeydown=e=>{const k=e.key.toUpperCase();if('SDHUZ'.includes(k)&&k.length==1)answer(k);else if(e.key==' '){play=!play;e.preventDefault()}
+document.onkeydown=e=>{const k=e.key.toUpperCase();if('SDHUFZ'.includes(k)&&k.length==1)answer(k);else if(e.key==' '){play=!play;e.preventDefault()}
 else if(e.key=='ArrowRight'){play=false;i++;draw()}else if(e.key=='ArrowLeft'){play=false;i--;draw()}else if(k=='O'){ovl=!ovl;draw()}
 else if(e.key==','){speed=Math.max(.25,speed/2)}else if(e.key=='.'){speed=Math.min(2,speed*2)}};load();</script></body></html>"""
 
