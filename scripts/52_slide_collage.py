@@ -7,6 +7,8 @@ Run:  .venv/bin/python scripts/52_slide_collage.py --final-test                 
       .venv/bin/python scripts/52_slide_collage.py --image my_collage.png --pptx deck.pptx --out deck_collage.pptx
                                                     put a finished picture into the panel (no video read, no test gate)
 Input:  data/raw/videos/rec<REC>_seq<IDX>.mp4 (1080 x 1920, 9:16); with --pptx the slide deck (slide 1, shape '!!panel')
+Labels: with --pptx two small chips "Aufnahme 2123" / "Aufnahme 2125" (10 pt, ink-2 on paper) sit in the top right corner
+        of each half, so slide 3's "one new recording" has a name on slide 1 (--no-labels leaves them out).
 Output: reports/phase6/slides/intro_collage.png (git-ignored: dataset pixels, licence CC-BY-NC-4.0, never in Git,
         Notion, the knowledge base or a hosted artifact); with --pptx a copy of the deck with the collage in the panel
         and the panel's placeholder text removed. The deck itself stays local (it now holds dataset pixels).
@@ -41,6 +43,7 @@ ap.add_argument("--frame", action="append", default=[], help="REC:SEQ:SECONDS, e
 ap.add_argument("--pptx", type=Path, help="slide deck to put the collage into (slide 1, shape '!!panel')")
 ap.add_argument("--out", type=Path, help="output deck (required with --pptx; the input is never overwritten)")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (all of 2125; only after the freeze)")
+ap.add_argument("--no-labels", action="store_true", help="no recording chips on the collage")
 ap.add_argument("--image", type=Path, help="use this finished picture instead of cutting frames (needs --pptx); it should "
                 "have the panel's ratio (about 0.85 : 1), else it is stretched")
 a = ap.parse_args()
@@ -137,6 +140,23 @@ if a.pptx:
         if f'spid="{idm}"' in x:
             sys.exit("Stopped: the panel's placeholder text is animated; remove it by hand")
         x = x.replace(blk, "")
+    # recording chips, top right of each half (positions from the panel's box, so they follow the deck)
+    if not a.no_labels:
+        m = re.search(r'name="!!panel".*?<a:off x="(\d+)" y="(\d+)"/><a:ext cx="(\d+)" cy="(\d+)"/>', x, re.S)
+        px, py, pw, ph = (int(v) for v in m.groups())
+        nid = max(int(i) for i in re.findall(r'<p:cNvPr id="(\d+)"', x)) + 1
+        cw, chh, pad = int(3.0 * 360000), int(0.62 * 360000), int(0.35 * 360000)
+        for k, rec in enumerate((2123, 2125)):
+            cx0, cy0 = px + pw - pad - cw, py + k * ph // 2 + pad
+            x = x.replace("</p:spTree>", (
+                f'<p:sp><p:nvSpPr><p:cNvPr id="{nid + k}" name="!!f-rec{rec}" descr="Aufnahme {rec}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
+                f'<p:spPr><a:xfrm><a:off x="{cx0}" y="{cy0}"/><a:ext cx="{cw}" cy="{chh}"/></a:xfrm>'
+                '<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 50000"/></a:avLst></a:prstGeom>'
+                '<a:solidFill><a:srgbClr val="FCFCFB"><a:alpha val="90000"/></a:srgbClr></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr>'
+                '<p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
+                '<a:p><a:pPr algn="ctr"/><a:r><a:rPr lang="de-DE" sz="1000" dirty="0"><a:solidFill><a:srgbClr val="52514E"/></a:solidFill>'
+                '<a:latin typeface="IBM Plex Sans"/><a:cs typeface="IBM Plex Sans"/></a:rPr>'
+                f'<a:t>Aufnahme {rec}</a:t></a:r></a:p></p:txBody></p:sp></p:spTree>'), 1)
     ct = tmp / "[Content_Types].xml"; t = ct.read_text("utf-8")
     if 'Extension="png"' not in t:
         t = re.sub(r"(<Types[^>]*>)", r'\1<Default Extension="png" ContentType="image/png"/>', t, count=1)
@@ -147,4 +167,4 @@ if a.pptx:
         for p in files:
             z.write(p, p.relative_to(tmp).as_posix())
     shutil.rmtree(tmp)
-    print(f"Wrote {a.out} (slide 1: collage in the panel, placeholder text removed). Keep it local: it holds dataset pixels.")
+    print(f"Wrote {a.out} (slide 1: collage in the panel, placeholder text removed{"" if a.no_labels else ", recording chips"}). Keep it local: it holds dataset pixels.")
