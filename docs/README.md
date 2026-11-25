@@ -21,6 +21,7 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 | [evaluation_plan.md](method/evaluation_plan.md) | §0 terms (bootstrap, COCO matching, mostly tracked, HOTA/IDF1, bee-size scaling); Levels 1–3, metrics, ground truth, human ceiling |
 | [models.md](method/models.md) | §0 how the technologies work (CNN, YOLO-seg architecture, YOLO26/11/v8, YOLOE, SAM 2.1/3, baseline); every detector tried: kind, config, Kaggle sessions and GPU time, results, why |
 | [tracking.md](method/tracking.md) | §0 how tracking works (SORT core, ByteTrack, the six other trackers, stitching, censoring); every tracker and stitching method tried, the diagnosis, the product pipeline P1, limits |
+| [results/README.md](results/README.md) | results tracker: every headline number for the slides with interval, n, source and a plain explanation (why we did it, how it works, what it won); final race; test filled in after the run |
 | [survival.md](method/survival.md) | how the survival analysis works and why: censoring, Kaplan–Meier, two-process fit, τ criterion, LR/bootstrap/BIC, cluster bootstrap, share S(τ), known weak points (24.11.) |
 | [annotation_policy_v1.2.md](method/annotation_policy_v1.2.md) | how bees are labelled (current, frozen; older versions in `archive/`) |
 | [labelling_howto.md](method/labelling_howto.md) | X-AnyLabeling setup and workflow |

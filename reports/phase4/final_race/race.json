@@ -1,0 +1,218 @@
+{
+ "rule": "decision 91",
+ "tau": 12.0,
+ "block_s": 3.0,
+ "boot": 2000,
+ "rows": [
+  {
+   "name": "P1",
+   "label": "P1: ByteTrack + tight stitching",
+   "F1": 0.7199999999999999,
+   "F1_ci": [
+    0.514233449477352,
+    0.8271604938271604
+   ],
+   "P": 0.7682926829268293,
+   "R": 0.6774193548387096,
+   "share_err": 0.008258232143005917,
+   "share_err_ci": [
+    -0.04034389442432384,
+    0.07912505053310392
+   ],
+   "mostly_tracked": 0.437125748502994,
+   "n_pred": 372,
+   "dF1": 0.0,
+   "dF1_ci": [
+    0.0,
+    0.0
+   ],
+   "dAbsShare": 0.0,
+   "dAbsShare_ci": [
+    0.0,
+    0.0
+   ],
+   "adds": "reference (decision 83)"
+  },
+  {
+   "name": "P1_link",
+   "label": "P1 + learned link model",
+   "F1": 0.7241379310344828,
+   "F1_ci": [
+    0.5172135706340378,
+    0.8271863272964592
+   ],
+   "P": 0.7777777777777778,
+   "R": 0.6774193548387096,
+   "share_err": 0.011224050227822135,
+   "share_err_ci": [
+    -0.03836332258094885,
+    0.08263101639868886
+   ],
+   "mostly_tracked": 0.4550898203592814,
+   "n_pred": 370,
+   "dF1": 0.0041379310344829,
+   "dF1_ci": [
+    0.0,
+    0.014097166591769033
+   ],
+   "dAbsShare": 0.0029658180848162186,
+   "dAbsShare_ci": [
+    -0.0065974645607891425,
+    0.00882533868800817
+   ],
+   "adds": "stitching costs from a logistic regression on 1,079 links labelled from 255 hand-followed train bees + ~300 answers",
+   "verdict": "tie on F1 and share: the simpler P1 wins"
+  },
+  {
+   "name": "P1_id_s0",
+   "label": "P1 + bee identity (seed 0)",
+   "F1": 0.7241379310344828,
+   "F1_ci": [
+    0.5282811528094548,
+    0.8284835011946889
+   ],
+   "P": 0.7777777777777778,
+   "R": 0.6774193548387096,
+   "share_err": 0.006838561200410043,
+   "share_err_ci": [
+    -0.043916326369952345,
+    0.0770561944749587
+   ],
+   "mostly_tracked": 0.4491017964071856,
+   "n_pred": 369,
+   "dF1": 0.0041379310344829,
+   "dF1_ci": [
+    0.0,
+    0.017537449762513813
+   ],
+   "dAbsShare": -0.0014196709425958742,
+   "dAbsShare_ci": [
+    -0.012347441878581686,
+    0.01064404350305401
+   ],
+   "adds": "appearance distance from an identity network trained on clean pairs of 255 hand-followed train bees",
+   "verdict": "tie on F1 and share: the simpler P1 wins"
+  },
+  {
+   "name": "P1_id_s1",
+   "label": "P1 + bee identity (seed 1)",
+   "F1": 0.7199999999999999,
+   "F1_ci": [
+    0.514233449477352,
+    0.8271604938271604
+   ],
+   "P": 0.7682926829268293,
+   "R": 0.6774193548387096,
+   "share_err": 0.0038227307000960886,
+   "share_err_ci": [
+    -0.046580328721583325,
+    0.07251269096621145
+   ],
+   "mostly_tracked": 0.4491017964071856,
+   "n_pred": 369,
+   "dF1": 0.0,
+   "dF1_ci": [
+    0.0,
+    0.0
+   ],
+   "dAbsShare": -0.004435501442909828,
+   "dAbsShare_ci": [
+    -0.014908869583364378,
+    0.01070983060969883
+   ],
+   "adds": "the same network, second seed (seed spread, S.44)",
+   "verdict": "tie on F1 and share: the simpler P1 wins"
+  },
+  {
+   "name": "P2",
+   "label": "own centroid tracker + stitching",
+   "F1": 0.5894736842105263,
+   "F1_ci": [
+    0.32142857142857145,
+    0.7016119216122693
+   ],
+   "P": 0.5773195876288659,
+   "R": 0.6021505376344086,
+   "share_err": -0.14756477057074424,
+   "share_err_ci": [
+    -0.1872930021000824,
+    -0.06612579924186526
+   ],
+   "mostly_tracked": 0.437125748502994,
+   "n_pred": 596,
+   "dF1": -0.1305263157894736,
+   "dF1_ci": [
+    -0.19652576577792027,
+    -0.0538137115477414
+   ],
+   "dAbsShare": 0.13930653842773832,
+   "dAbsShare_ci": [
+    -0.012105311987668989,
+    0.17505595610374794
+   ],
+   "adds": "mask-centroid matching instead of boxes (best raw tracker of the search)",
+   "verdict": "worse than P1 on lingering F1"
+  },
+  {
+   "name": "cot_point",
+   "label": "CoTracker3, point owns identity",
+   "F1": 0.7215189873417722,
+   "F1_ci": [
+    0.48979591836734687,
+    0.8
+   ],
+   "P": 0.8769230769230769,
+   "R": 0.6129032258064516,
+   "share_err": -0.08288056314472048,
+   "share_err_ci": [
+    -0.18176015916595056,
+    0.013117511516931475
+   ],
+   "mostly_tracked": 0.281437125748503,
+   "n_pred": 587,
+   "dF1": 0.0015189873417723598,
+   "dF1_ci": [
+    -0.045011500191615116,
+    0.10114907196219534
+   ],
+   "dAbsShare": 0.07462233100171456,
+   "dAbsShare_ci": [
+    -0.052173848259387735,
+    0.1632167964649173
+   ],
+   "adds": "a colleague's scheme: CoTracker3 point per bee, re-anchored on a detection every 16 frames",
+   "verdict": "tie on F1 and share: the simpler P1 wins"
+  },
+  {
+   "name": "cot_match",
+   "label": "CoTracker3 as motion model",
+   "F1": 0.6979865771812079,
+   "F1_ci": [
+    0.4126902307314678,
+    0.8119891008174387
+   ],
+   "P": 0.9285714285714286,
+   "R": 0.5591397849462365,
+   "share_err": -0.0297397738103492,
+   "share_err_ci": [
+    -0.10202692175456403,
+    0.08964452103789099
+   ],
+   "mostly_tracked": 0.2994011976047904,
+   "n_pred": 701,
+   "dF1": -0.022013422818791928,
+   "dF1_ci": [
+    -0.10179633143580018,
+    -0.004880326780075732
+   ],
+   "dAbsShare": 0.021481541667343285,
+   "dAbsShare_ci": [
+    -0.03531467605455396,
+    0.08582553559577773
+   ],
+   "adds": "CoTracker3 predicts each bee's motion, detections matched every frame",
+   "verdict": "worse than P1 on lingering F1"
+  }
+ ],
+ "winner": "P1"
+}

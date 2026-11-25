@@ -360,9 +360,9 @@ def score(gt, pred, tau, taus, gate, min_tiou, boot, seed):
     res["km_events_true"] = sum(1 for g in gt if not (g["sc"] or g["ec"]))      # fully observed stays = KM events;
     res["km_events_pred"] = sum(1 for p in pred if not (p["sc"] or p["ec"]))    # few events = S(tau) rests on few ends
     rng = np.random.default_rng(seed)
-    if a.paired_block_s:                                        # block of each unit = its start frame (GT stay, else prediction)
-        bf = max(1, int(round(a.paired_block_s * 59.94)))
-        blk = [((g or p)["s"]) // bf for g, p, _ in U]
+    if a.paired_block_s:                                        # block of each unit = the middle frame of its GT stay (else of
+        bf = max(1, int(round(a.paired_block_s * 59.94)))      # the prediction); the start would put every bee present in
+        blk = [(((g or p)["s"] + (g or p)["e"]) // 2) // bf for g, p, _ in U]   # frame 0 into the first block
         nb = max(blk) + 1 if blk else 1
         members = [[i for i, b_ in enumerate(blk) if b_ == k] for k in range(nb)]
     B = {k: [] for k in ("F1", "P", "R", "share_true", "share_pred", "dwell_abs_err_median", "km_share_true", "km_share_pred", "km_share_diff",

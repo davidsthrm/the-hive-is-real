@@ -112,6 +112,48 @@
    "kind": "dead",
    "share": -0.021671392990411653,
    "source": "search_V1/more/mask_split_1p6_g1_d20.json"
+  },
+  {
+   "step": "Flight speed rule",
+   "note": "stays start at landing",
+   "value": 0.449,
+   "kind": "dead",
+   "source": "reports/phase4/level3/flight/ (best of 150-600 px/s)"
+  },
+  {
+   "step": "Yes/no link answers",
+   "note": "active learning, 300 answers",
+   "value": 0.455,
+   "kind": "dead",
+   "source": "reports/phase4/linking/V1_P1tight_link_lr_v1_p0.2.json"
+  },
+  {
+   "step": "CoTracker3 motion",
+   "note": "point tracker predicts motion",
+   "value": 0.365,
+   "kind": "dead",
+   "source": "reports/phase4/level3/cotracker/ (best mostly tracked)"
+  },
+  {
+   "step": "CoTracker3 point",
+   "note": "point owns the identity",
+   "value": 0.377,
+   "kind": "dead",
+   "source": "reports/phase4/level3/cotracker/ (best mostly tracked)"
+  },
+  {
+   "step": "Hand-tracked links",
+   "note": "255 train bees, link model",
+   "value": 0.455,
+   "kind": "dead",
+   "source": "reports/phase4/final_race/P1_link.json"
+  },
+  {
+   "step": "Clean-pair identity",
+   "note": "255 train bees, 2 seeds",
+   "value": 0.449,
+   "kind": "dead",
+   "source": "reports/phase4/final_race/P1_id_s0.json"
   }
  ],
  "ceilings": {

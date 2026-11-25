@@ -300,17 +300,19 @@ JRN = ROOT / "reports/phase4/level3/journey.json"
 if JRN.exists():
     J_ = json.loads(JRN.read_text())
     M_ = J_["milestones"]; ce = J_["ceilings"]
-    fig, ax = plt.subplots(figsize=(17, 7))
-    fig.subplots_adjust(left=0.05, right=0.98, top=0.9, bottom=0.25)
-    bg_comb(fig)
     n = len(M_); xs = np.arange(1, n + 1)
+    fig, ax = plt.subplots(figsize=(max(17, 1.05 * n + 1), 7))       # ~1 inch per attempt keeps the labels apart
+    fig.subplots_adjust(left=0.04, right=0.99, top=0.9, bottom=0.25)
+    bg_comb(fig)
     import textwrap
     TWO = {"ByteTrack, defaults": "ByteTrack,\ndefaults", "Fair scorer": "Fair\nscorer", "152 tracker settings": "152 tracker\nsettings",
            "Own mask tracker": "Own mask\ntracker", "Merge-aware tracker": "Merge-aware\ntracker", "Loose stitching": "Loose\nstitching",
            "Detector NMS 0.8 / 0.9 / none": "Detector NMS\n0.8 / 0.9 / none", "Tight stitching": "Tight\nstitching",
            "Own centroid tracker": "Own centroid\ntracker", "Cut and re-stitch": "Cut and\nre-stitch", "Two trackers agree": "Two trackers\nagree",
            "Learned identity": "Learned\nidentity", "Hidden-bee witness": "Hidden-bee\nwitness",
-           "Forward x backward": "Forward x\nbackward", "Split merged masks": "Split merged\nmasks"}
+           "Forward x backward": "Forward x\nbackward", "Split merged masks": "Split merged\nmasks",
+           "Flight speed rule": "Flight\nspeed rule", "Yes/no link answers": "Yes/no link\nanswers", "CoTracker3 motion": "CoTracker3\nmotion",
+           "CoTracker3 point": "CoTracker3\npoint", "Hand-tracked links": "Hand-tracked\nlinks", "Clean-pair identity": "Clean-pair\nidentity"}
     ax.axhspan(*ce["perfect_stitching"], color=BAND, zorder=0)
     ax.axhspan(*ce["some_track_on_bee"], color="#f6ead0", zorder=0)
     ax.text(0.58, ce["perfect_stitching"][1] - 0.012, "perfect stitching of today's pieces", ha="left", va="top", fontsize=9.5, color=B_INK2)
@@ -321,7 +323,7 @@ if JRN.exists():
     ib = next(i for i, m in enumerate(M_) if m["kind"] == "best")
     ax.plot(xs[keep], [M_[i]["value"] for i in keep], color=B_INK2, lw=1.8, ls=(0, (1, 2.5)), dash_capstyle="round", zorder=2)
     ax.plot([xs[ib], n + 0.3], [M_[ib]["value"]] * 2, color=B_INK, lw=1.2, ls=(0, (6, 3)), zorder=1)
-    ax.text(xs[ib] + 0.3, M_[ib]["value"] + 0.01, "P1 level", ha="left", va="bottom", fontsize=9, color=B_INK)
+    ax.text(n + 0.3, M_[ib]["value"] + 0.008, "P1 level", ha="right", va="bottom", fontsize=9, color=B_INK)
     for i, m in enumerate(M_):
         x, y = xs[i], m["value"]
         if m["kind"] == "best":
@@ -332,14 +334,16 @@ if JRN.exists():
             hexm(ax, x, y, "#c9c4ba", size=380, ec=B_MUTED, lw=1.2, z=5)
         else:
             ax.scatter([x], [y], s=420, marker="h", facecolors=B_SURF, edgecolors=HONEY, linewidths=2.6, zorder=5)
-        ax.text(x, y + 0.045, f"{y:.0%}", ha="center", va="bottom", fontsize=11 if m["kind"] == "best" else 10,
+        below = m["kind"] == "dead" and y < M_[ib]["value"] - 0.02 and i > ib     # keep the label off the P1 line
+        ax.text(x, y - 0.045 if below else y + 0.045, f"{y:.0%}", ha="center", va="top" if below else "bottom",
+                fontsize=11 if m["kind"] == "best" else 10,
                 weight="bold" if m["kind"] == "best" else "normal", color=B_INK)
         if "share" in m and m["kind"] in ("best", "side"):
             ax.text(x, y - 0.05, f"share {m['share']:+.2f}", ha="center", va="top", fontsize=8.5,
                     color=B_INK if m["kind"] == "best" else "#b4541f")
         ax.text(x, -0.04, TWO.get(m["step"], m["step"]), transform=ax.get_xaxis_transform(),
                 ha="center", va="top", fontsize=9.5, weight="bold" if m["kind"] == "best" else "normal", color=B_INK, linespacing=1.15)
-        ax.text(x, -0.15, textwrap.fill(m["note"], 17), transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8,
+        ax.text(x, -0.15, textwrap.fill(m["note"], 15), transform=ax.get_xaxis_transform(), ha="center", va="top", fontsize=8,
                 color=B_MUTED, linespacing=1.15)
     fig.canvas.draw()
     bee(ax, xs[ib] + 0.32, M_[ib]["value"] + 0.13, 0.32, ang=-35, z=8)
@@ -351,8 +355,8 @@ if JRN.exists():
     ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0], ["0 %", "25 %", "50 %", "75 %", "100 %"])
     ax.set_ylabel("bees followed through >= 80 % of their stay")
     ax.spines["bottom"].set_visible(False)
-    fig.text(0.01, 0.01, "V1 val, 30 s, 167 hand-clicked stays, detector v1; attempts 21.-23.11. in the order made; share = error of the predicted "
-             "share of stays > 10 s. Literature (other metric, inside the hive, trained identity): Bozek et al. 2021, ~79 % of trajectories over 5 min.",
+    fig.text(0.01, 0.01, "V1 val, 30 s, 167 hand-clicked stays, detector v1; attempts 21.-25.11. in the order made; share = error of the predicted "
+             "share of stays > 10 s (scorer of 23.11.). Literature (other metric, inside the hive, trained identity): Bozek et al. 2021, ~79 % of trajectories over 5 min.",
              fontsize=8.3, color=B_MUTED)
     save(fig, "tracking_journey")
 

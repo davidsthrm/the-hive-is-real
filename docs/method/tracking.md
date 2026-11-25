@@ -95,6 +95,22 @@ Best setting per tracker on V1 before stitching (456 runs in `reports/phase4/lev
 - **Why not the others:** appearance trackers (Deep OC-SORT, BoT-SORT with ReID) rely on features learned on people (in our runs ReID was off, because the detection cache holds no pixels, §0.1), and all bees look alike, so appearance adds little (our own bee-identity network confirmed it, attempt 12). Camera-motion compensation is useless with a fixed camera. OC-SORT assumes smooth, almost straight motion; bees turn on the spot. TrackTrack makes few stays but merges bees (precision 0.66).
 - **Simple first** (lecture S.30, S.76): no extra model, deterministic, fast, part of Ultralytics, so it adds no maintenance burden.
 
+## 1c. Final race (decision 91 rule, decision 92 result)
+`scripts/36i_final_race.py`: every remaining candidate against P1 on the same resampled video (paired block bootstrap, 3-s blocks by the stay's middle frame, 2,000 draws), τ 12 s, stays ≥ 0.25 s. Rule fixed before the race: lingering F1 decides beyond the paired interval, then the share error, then simplicity.
+
+| candidate | lingering F1 | Δ F1 vs P1 [paired 95 %] | share error | verdict |
+|---|---|---|---|---|
+| **P1** | **0.72** | – | +0.008 | **winner** |
+| P1 + link model (TR + answers) | 0.72 | +0.004 [+0.000, +0.014] | +0.011 | tie |
+| P1 + identity network (seed 0 / 1) | 0.72 | +0.004 / +0.000 | +0.007 / +0.004 | tie |
+| CoTracker3, point owns the identity | 0.72 | +0.002 [−0.045, +0.101] | −0.083 | tie |
+| CoTracker3 as motion model | 0.70 | −0.022 [−0.102, −0.005] | −0.030 | worse |
+| own centroid tracker + stitching | 0.59 | −0.131 [−0.197, −0.054] | −0.148 | worse |
+
+Share error here = all stays (the tie-break of decision 91). On the **headline share** of decision 89 (arrivals > 0.25 s, true 0.63) the order is the same and clearer: P1 −0.06, link model −0.05, identity −0.06 / −0.07, CoTracker as motion model −0.16, CoTracker point-owns-identity −0.28, own tracker −0.35.
+
+Absolute intervals of the block bootstrap are wide ([0.51, 0.83] for P1) because neighbouring stays share crowds and errors; the paired differences are narrow because those shared errors cancel. The slides quote the unit bootstrap of the scorer ([0.64, 0.79]), the same method the one-time test uses, and name the block width as the honest uncertainty in the Discussion.
+
 ## 2. Diagnosis: why bees get lost (`scripts/36d_track_diagnosis.py`)
 - The detector finds the bee (conf >= 0.25, 15 px) in >= 80 % of its frames for **84 %** of the stays; some track is on the bee for **78–91 %**, but **one** track for only **25–31 %**.
 - At track deaths the neighbour takes over the bee's spot (44–72 %). The spot then holds a **normal-size** mask in 73 % of the cases and a merged double-size mask in only 15 %: mostly **one bee hides the other**, and the camera sees only the top one.
@@ -123,6 +139,8 @@ Best setting per tracker on V1 before stitching (456 runs in `reports/phase4/lev
 | 16 | learned link model (logistic regression, 13 features) from 300 yes/no answers on train sequences (`36h`, `36f`) | 0.455 inside P1's gates (F1 0.77, share −0.01); 0.38–0.42 with loose gates | below the +0.04 bar: P1 stays | `reports/phase4/linking/` |
 | 16b | link model `link_lr_v2` with the hand-followed train tracks (TR01 87 + TR02 27 bees → 628 more labels, 805 in total, 227 same bee; leave-one-sequence-out AUC on the TR sequences 0.80 / 0.76) | lingering F1 at τ 12: 0.72 [0.65, 0.79] = P1, share +0.01, mostly tracked 0.443 vs 0.437 | no gain: inside P1's tight gates few ambiguous joins are left | `reports/phase4/linking/` |
 | 12b | bee identity network on clean pairs from the hand-followed train bees (3,036 triplets from TR01/TR02, `36e --from-gt`) in P1's stitching | V1 pair AUC 0.76 / 0.70 / 0.64 at 0.5 / 1 / 2 s (track-trained 0.66 / 0.63 / 0.60, raw pixels 0.74 / 0.69 / 0.65); lingering F1 0.72, share +0.00, mostly tracked 0.455 | no gain beyond noise: clean labels fixed the network, but appearance barely separates neighbouring bees | `reports/phase4/identity/` |
+| 12c | identity network on clean pairs from all 255 hand-followed train bees (TR01–TR03, 7,808 triplets, seeds 0 and 1) | neighbour AUC 0.80 / 0.74 / 0.68 (seed 0) and 0.83 / 0.77 / 0.71 (seed 1) at 0.5 / 1 / 2 s, first learned method above raw pixels (0.74 / 0.69 / 0.65); final race: ties with P1 | tie → P1 (decision 92) | `reports/phase4/final_race/` |
+| 16c | link model `link_lr_v3` (1,079 labels: 255 hand-followed train bees + ~300 answers) | final race: ΔF1 +0.004 [+0.000, +0.014], share tie | tie → P1 (decision 92) | `reports/phase4/final_race/` |
 | 17 | CoTracker3 (Meta, Karaev et al. 2024) as the motion model: a point per tracked bee, carried 16 frames on the GPU, then matched to the detections in two rounds (`32_track.py --tracker cotracker`, `src/tuersteher/cotrack.py`); 17 settings (gates 6/10/15 px, lost gate 10/20/25 px, low-confidence round on/off) × with/without P1 stitching | lingering F1 at τ 12: best 0.70 [0.61, 0.78] vs ByteTrack 0.71 / P1 0.72; mostly tracked ≤ 0.365 vs 0.437 | dead end: its motion prediction is excellent (after 16 frames 1.7 px from the next detection vs 3.8 px for "didn't move"), but bees move slowly, so motion was never the problem; a point on a hidden bee follows the bee on top | `reports/phase4/level3/cotracker/` |
 | 17b | CoTracker3, "point owns the identity" (a colleague's scheme, 25.11.: re-anchor the point on a detection every 16 frames, detections only fill the rows; `--set mode=point`), gates 10/15 px, buffer 1/2 s | lingering F1 0.72 [0.64, 0.80] (= P1), share −0.08 to −0.13, mostly tracked ≤ 0.38, mean single-ID coverage 0.62 (ByteTrack 0.61; the colleague reports 0.77 vs 0.55 on 50 own tracks) | dead end: same F1 as P1, worse share | `reports/phase4/level3/cotracker/` |
 | – | landing rule: airborne while median speed > 150–600 px/s (`33_stays.py --fly-speed`), stays start at the landing | 0.41–0.45, share −0.11 to −0.02 | dead end: finds 0–1 of 3 clicked landings, 1–3 of 8 take-offs; the tracker never follows a real flight, hovering pieces are slow | `reports/phase4/level3/flight/` |
