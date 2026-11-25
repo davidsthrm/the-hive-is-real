@@ -15,7 +15,7 @@ from pathlib import Path
 
 import _bootstrap  # noqa: F401
 import cv2
-import numpy as np
+from tuersteher import style
 from tuersteher.data import DATA_DIR, EXPECTED, PROJECT_ROOT, RAW_DIR, probe_video, read_frames
 
 PNG_MB = 3.5        # measured size of one 1080x1920 PNG frame
@@ -55,14 +55,10 @@ for vp in videos:
             cv2.imwrite(str(out_dir / f"f{i:04d}.png"), img)
         h, w = img.shape[:2]
         t = cv2.resize(img, (args.thumb, int(h * args.thumb / w)))
-        cv2.putText(t, f"{vp.stem}  f{i}", (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-        thumbs.append(t)
+        thumbs.append(style.caption(t, f"{vp.stem} f{i}", size=18))   # caption on paper, not on the pixels
 
     n_kept = len(thumbs)
-    cols = 4
-    while len(thumbs) % cols:
-        thumbs.append(np.zeros_like(thumbs[0]))
-    sheet = np.vstack([np.hstack(thumbs[r:r + cols]) for r in range(0, len(thumbs), cols)])
+    sheet = style.grid(thumbs, cols=4)
     sheet_path = PROJECT_ROOT / "reports" / "phase0" / "contact_sheets" / f"contact_{vp.stem}.jpg"
     sheet_path.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(sheet_path), sheet, [cv2.IMWRITE_JPEG_QUALITY, 85])

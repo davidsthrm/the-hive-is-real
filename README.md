@@ -18,16 +18,18 @@ Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in th
 - **Phase 3 done (16.11.):** detector v1 (YOLO26s-seg, 40 train frames) reaches validation mask AP50 0.984 (95 % interval 0.980–0.989) against 0.642 for the tuned baseline; F1 0.957 on all 12 val frames; on the 2 blindly re-labelled frames the detector reaches F1 0.962 vs. human agreement 0.968. Learning curve 10 / 20 / 40 frames: small gains for finding bees, none for outline sharpness.
 - **Phase 4 (since 16.11.):** detector selection closed (21.11.): fifteen trained variants and SAM 3 zero-shot are tied with detector v1 or worse. The bottleneck is tracking: after 15 attempts the product pipeline P1 (ByteTrack + tight stitching) follows 44 % of the hand-clicked bees through at least 80 % of their stay (goal 75 %); the limit is bees hidden under other bees. Hand-clicked train tracks for a learned link model are being added (decision 84). Freeze and one-time test: Thu 26.11. (runner `scripts/36g_final_test.py`, dry-run on the val clip passes).
 - **Phase 5–6 (built and independently reviewed 23.11., non-test 2123 video):** dwell times of the bees arriving on the board in 32.5 min of video split into two processes (passing, mean 3.2 s; lingering, mean ~100 s); the threshold between them is **τ ≈ 12 s** (95 % interval 10.1–14.2, provisional until the freeze). Share of arrivals staying longer than τ: **42 % (40–45 %)**, between 37 % and 49 % in each 5-minute window, no trend. On the hand-clicked val clip the pipeline gets this share within −0.06 (interval −0.25 to +0.15) and finds lingering stays with F1 0.72. Renderer v2 shows each bee's dwell time and colours lingering bees. The freeze-and-test runner refuses any test access before the freeze.
+- **Presentation frame (24.11.):** slide design system "Die Türsteher" (decision 94) and the hand-off [docs/presentation_brief.md](docs/presentation_brief.md) with a number ledger; open results stay slots until measured.
 - **Final presentation:** 01.12.2026 (DHBW, Prof. Schutera). Details: [docs/STATUS.md](docs/STATUS.md).
 
 ## Repository
 ```
 AGENTS.md             instructions for every coding agent (CLAUDE.md only imports it)
-config/               landing-board ROI, label classes and flags, label fix lists (versioned)
+config/               landing-board ROI, label classes and flags, label fix lists (versioned), design-system tokens
+design/               design system for slides and every visual: rules, CSS, components and slide templates
 splits/split_v1.json  frozen train/val/test split
 docs/                 research, evaluation plan, lecture rules, decisions, status, policy (old versions in archive/), how-tos, slide drafts
 scripts/              numbered pipeline scripts (0x setup, 1x Phase 2, 2x Phase 3, 3x Phase 4, 4x Phase 5, 5x Phase 6)
-src/tuersteher/       shared helpers (dataset access, label conversion, scoring, tracking, survival analysis)
+src/tuersteher/       shared helpers (dataset access, label conversion, scoring, tracking, survival analysis, style = design system for every visual)
 notebooks/            Kaggle GPU notebooks
 reports/models/       scores and charts per model (baseline, human ceiling, yolo26) + run log
 reports/phaseN/       other generated results per phase (label and data reports; images stay local)

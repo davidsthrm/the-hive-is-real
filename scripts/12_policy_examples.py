@@ -5,11 +5,14 @@ Output: reports/phase2/policy/E<n>_<name>.jpg   one close-up per example (3x, RO
         reports/phase2/policy/examples_sheet.jpg all examples on one sheet
 Sources are the step-1 crops (frame 900 of each sequence); boxes are in crop coordinates.
 """
+import argparse
 import json
 from pathlib import Path
 
+import _bootstrap  # noqa: F401
 import cv2
 import numpy as np
+from tuersteher import style
 
 ROOT = Path(__file__).resolve().parents[1]
 CROPS = ROOT / "reports/phase2/crops"
@@ -34,11 +37,6 @@ EXAMPLES = [
 ]
 
 
-def put(img, text, org, s=0.7):
-    cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, s, (0, 0, 0), 5)
-    cv2.putText(img, text, org, cv2.FONT_HERSHEY_SIMPLEX, s, (255, 255, 255), 2)
-
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tiles = []
@@ -49,9 +47,9 @@ def main():
         cut = img[y0:y1, x0:x1]
         big = cv2.resize(cut, None, fx=ZOOM, fy=ZOOM, interpolation=cv2.INTER_CUBIC)
         p = ((poly - [x0, y0]) * ZOOM).astype(np.int32)
-        cv2.polylines(big, [p], True, (0, 255, 255), 2, cv2.LINE_AA)
-        put(big, f"{eid} {name}", (8, 26))
-        put(big, f"{seq} f900 x{x0}-{x1} y{y0 + STRIP_Y0[rec]}-{y1 + STRIP_Y0[rec]}", (8, big.shape[0] - 10), 0.5)
+        cv2.polylines(big, [p], True, style.bgr("paper"), 2, cv2.LINE_AA)        # ROI = paper hairline everywhere
+        big = style.caption(big, f"{seq} f900 x{x0}-{x1} y{y0 + STRIP_Y0[rec]}-{y1 + STRIP_Y0[rec]}", size=16, color="ink-2")
+        big = style.caption(big, f"{eid} {name}", size=22, weight=600)
         cv2.imwrite(str(OUT / f"{eid}_{name}.jpg"), big, [cv2.IMWRITE_JPEG_QUALITY, 92])
         tiles.append(big)
     # sheet: tiles scaled to a common height, wrapped into rows of max 1650 px
@@ -61,14 +59,15 @@ def main():
     for t in tiles:
         if w + t.shape[1] > 1650 and row:
             rows.append(row); row, w = [], 0
-        row.append(cv2.copyMakeBorder(t, 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=(40, 40, 40))); w += t.shape[1] + 8
+        row.append(cv2.copyMakeBorder(t, 4, 4, 4, 4, cv2.BORDER_CONSTANT, value=style.bgr("paper"))); w += t.shape[1] + 8
     rows.append(row)
     width = max(sum(t.shape[1] for t in r) for r in rows)
     sheet = np.vstack([cv2.copyMakeBorder(np.hstack(r), 0, 0, 0, width - sum(t.shape[1] for t in r),
-                                          cv2.BORDER_CONSTANT, value=(40, 40, 40)) for r in rows])
+                                          cv2.BORDER_CONSTANT, value=style.bgr("paper")) for r in rows])
     cv2.imwrite(str(OUT / "examples_sheet.jpg"), sheet, [cv2.IMWRITE_JPEG_QUALITY, 90])
     print("sheet", sheet.shape[1], "x", sheet.shape[0], "->", OUT)
 
 
 if __name__ == "__main__":
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()   # --help never runs the script
     main()

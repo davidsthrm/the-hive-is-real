@@ -31,6 +31,13 @@ Every critical line must say `OK`. `torchcodec` and `FFmpeg on PATH` are optiona
 
 **pyenv needs `xz` before it builds Python** (`brew install xz`), otherwise Python lacks the `lzma` module and `import torchvision` (used by Ultralytics) fails. Check with `.venv/bin/python -c "import lzma, torchvision"`. If it fails: `pyenv install --force 3.12.3`; the existing `.venv` keeps working (found 10.11.2026).
 
+**Font for all visuals (design system, decision 95):** charts and image text use IBM Plex Sans. Install it once (free, SIL Open Font License), then clear matplotlib's font cache:
+```bash
+brew install --cask font-ibm-plex-sans font-ibm-plex-mono
+rm -rf ~/.matplotlib/fontlist-*.json
+```
+Check: `.venv/bin/python -c "import sys; sys.path.insert(0,'src'); from tuersteher import style; print(style.font_path(400))"` must print a path, not `None`. For the slides, embed the font in the .pptx (PowerPoint: Options, "Embed fonts in the file").
+
 ### 3. Kaggle (GPU for training runs)
 1. Kaggle account; verify your phone number (needed for GPU and internet in notebooks).
 2. Settings → Secrets (inside a notebook: Add-ons → Secrets): add `HF_TOKEN` with your Hugging Face token.

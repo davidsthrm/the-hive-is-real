@@ -1,0 +1,271 @@
+{
+  "meta": {
+    "source": "Design system \"Die Türsteher\": this file (tokens) and design/ (rules, HTML components) are the source of truth (decision 67); the claude.ai artifact of the same name is only a viewer.",
+    "synced": "2026-11-25",
+    "decision": 67,
+    "note": "Read only through src/tuersteher/style.py. After a change run scripts/05_design_css.py (design/tokens.css) and scripts/04_check_style.py."
+  },
+  "name": "Die Türsteher",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "paper",
+        "name": "Papier"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "paper",
+        "value": "#fcfcfb",
+        "usage": "Folien- und Chart-Hintergrund (aus scripts/25_figures.py, SURF). Die einzige Grundfläche; jede Folie steht darauf."
+      },
+      {
+        "name": "paper-2",
+        "value": "#f3f2ee",
+        "usage": "Ruhige zweite Fläche: Demo-Fenster und Demo-Bühne, Standbild-Platzhalter. Höchstens eine solche Fläche pro Folie, nie als Kasten mit Rahmen."
+      },
+      {
+        "name": "ink",
+        "value": "#0b0b0b",
+        "usage": "Titel, Kennzahlen, Fließtext und die τ-Linie auf `paper` (19,2:1) und `paper-2` (17,6:1)."
+      },
+      {
+        "name": "ink-2",
+        "value": "#52514e",
+        "usage": "Zweite Textstufe auf `paper` (7,7:1) und `paper-2` (7,1:1): Bildunterschriften, Achsenbeschriftung, Fußzeile, Intervalle neben einer Kennzahl."
+      },
+      {
+        "name": "muted",
+        "value": "#8a8984",
+        "usage": "Achslinien, inaktive Schritte im Folien-Fortschritt, Pfeile. Nur Text ab 32 px auf `paper` (3,4:1); kleiner nie als Text, dann `ink-2`."
+      },
+      {
+        "name": "rule",
+        "value": "#e6e5e0",
+        "usage": "Chart-Gitter und die eine Haarlinie über der Fußzeile. Keine Trennlinien zwischen Inhalten (1,2:1, rein dekorativ, trägt nie Bedeutung)."
+      },
+      {
+        "name": "green",
+        "value": "#2d6e4e",
+        "usage": "Markenfarbe und das eigene Modell (YOLO26s, Detektor v1) in Detektor-Charts; Text „passiert“ neben Salbei-Balken. Als Text auf `paper` 5,9:1; `paper` als Text auf `green` 6,1:1."
+      },
+      {
+        "name": "green-deep",
+        "value": "#1f5a40",
+        "usage": "Grüner Text auf `green-tint` (6,6:1), z. B. der Modell-Schritt in der Pipeline."
+      },
+      {
+        "name": "green-tint",
+        "value": "#dcebe1",
+        "usage": "Helle Entlastungsfläche hinter genau einem grünen Element pro Folie, z. B. dem Modell-Schritt in der Pipeline. Nie als Text."
+      },
+      {
+        "name": "sage",
+        "value": "#4f9a70",
+        "usage": "Passierende Bienen: Aufenthalte unter τ, Masken im Renderer. Nur Flächen, Balken und Marken (3,3:1 auf `paper`, Grenze für Marken); als Text dazu `green`."
+      },
+      {
+        "name": "violet",
+        "value": "#4b2f9e",
+        "usage": "Verweilende Bienen: Aufenthalte über τ, ihr Anteil, Masken im Renderer. Die stärkste Farbe des Systems, weil verweilen die gesuchte (positive) Klasse ist. Auch als Text auf `paper` (9,3:1) und `paper-2` (8,5:1); `paper` als Text darauf 9,5:1."
+      },
+      {
+        "name": "baseline",
+        "value": "#6f6e69",
+        "usage": "Die nicht lernende Baseline in jedem Chart (aus 25_figures.py, NEUTRAL). Grau, weil sie Referenz ist, kein Akteur. 5,0:1 auf `paper`."
+      },
+      {
+        "name": "pass",
+        "value": "{sage}",
+        "usage": "Rolle: passierende Biene, Aufenthalt kürzer als τ. Immer links von der τ-Linie. Von Violett in Helligkeit (2,8:1) und Farbton getrennt, auch bei Rot-Grün- und Blau-Gelb-Schwäche (ΔE ≥ 40, Simulation nach Machado et al. 2009)."
+      },
+      {
+        "name": "linger",
+        "value": "{violet}",
+        "usage": "Rolle: verweilende Biene, Aufenthalt länger als τ. Immer rechts von der τ-Linie."
+      },
+      {
+        "name": "seq-1",
+        "value": "#619c7b",
+        "usage": "Lernkurve, 10 Trainingsframes (hellste Stufe; ersetzt #86b6ef). Nur Marken (3,1:1 auf `paper`), nie Text."
+      },
+      {
+        "name": "seq-2",
+        "value": "{green}",
+        "usage": "Lernkurve, 20 Trainingsframes (ersetzt #2a78d6). Gleich `green`, 5,9:1 auf `paper`."
+      },
+      {
+        "name": "seq-3",
+        "value": "#183d2c",
+        "usage": "Lernkurve, 40 Trainingsframes = Detektor v1 (dunkelste Stufe; ersetzt #184f95). Nur Marken."
+      },
+      {
+        "name": "good",
+        "value": "#0ca30c",
+        "usage": "Nur Fehler-Overlays: richtig erkannt (IoU ≥ 0,5). Immer mit Legende und Wort, nie allein durch Farbe (3,3:1, nur Marken)."
+      },
+      {
+        "name": "crit",
+        "value": "#d03b3b",
+        "usage": "Nur Fehler-Overlays: Fehlalarm. Immer mit Legende und Wort."
+      },
+      {
+        "name": "warn",
+        "value": "#fab219",
+        "usage": "Nur Fehler-Overlays: übersehene Biene. Immer mit Legende und Wort; nie als Text auf `paper`."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "sans": "\"IBM Plex Sans\", \"Helvetica Neue\", Arial, sans-serif",
+      "mono": "\"IBM Plex Mono\", Menlo, Consolas, monospace"
+    },
+    "groups": [
+      {
+        "name": "Folie (1920 × 1080)",
+        "family": "sans",
+        "styles": [
+          {
+            "name": "display",
+            "fontSize": "192px",
+            "lineHeight": "184px",
+            "fontWeight": 600,
+            "letterSpacing": "-0.02em",
+            "sample": "0,984",
+            "usage": "Die eine Kennzahl einer Folie (Anteil verweilender Bienen, AP50). Höchstens einmal pro Folie, immer mit Tabellenziffern. PowerPoint: 96 pt."
+          },
+          {
+            "name": "title",
+            "fontSize": "72px",
+            "lineHeight": "80px",
+            "fontWeight": 600,
+            "letterSpacing": "-0.01em",
+            "sample": "Wie lange bleibt eine Biene?",
+            "usage": "Folientitel als Aussage oder Frage, Satzanfang groß, kein Punkt am Ende. Höchstens zwei Zeilen. PowerPoint: 36 pt."
+          },
+          {
+            "name": "body",
+            "fontSize": "44px",
+            "lineHeight": "60px",
+            "fontWeight": 400,
+            "sample": "Die meisten Bienen passieren das Flugbrett in Sekunden.",
+            "usage": "Fließtext und Aufzählungen (22 pt). Höchstens drei Zeilen am Stück, höchstens 34 Zeichen pro Zeile bei halber Folienbreite. PowerPoint: 22 pt."
+          },
+          {
+            "name": "label",
+            "fontSize": "32px",
+            "lineHeight": "44px",
+            "fontWeight": 400,
+            "sample": "95 %-Intervall [0,980–0,989] · n = 12 Frames",
+            "usage": "Kleinste Größe (16 pt): Achsen, Bildunterschriften, Intervalle, Quellen, Fußzeile, Folien-Fortschritt. Nichts auf einer Folie ist kleiner. PowerPoint: 16 pt."
+          },
+          {
+            "name": "label-strong",
+            "fontSize": "32px",
+            "lineHeight": "44px",
+            "fontWeight": 600,
+            "sample": "τ",
+            "usage": "Direkte Beschriftung im Chart („passiert“, „verweilt“, „τ“) und der aktive Schritt im Folien-Fortschritt. PowerPoint: 16 pt."
+          }
+        ]
+      },
+      {
+        "name": "Technisch",
+        "family": "mono",
+        "styles": [
+          {
+            "name": "code",
+            "fontSize": "32px",
+            "lineHeight": "44px",
+            "fontWeight": 400,
+            "sample": "y26s_l12_n40_s0",
+            "usage": "Nur für Modell- und Skriptnamen, wenn sie für eine Rückfrage zählen. Höchstens einmal pro Folie; nie für Labels oder Titel. PowerPoint: 16 pt."
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "note": "Auf der 1920 × 1080-Folie in px; in PowerPoint (16:9, 33,867 × 19,05 cm) gilt 2 px = 1 pt = 0,03528 cm. Basis 8; Abstände trennen Inhalte, keine Linien oder Kästen.",
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "8px",
+        "usage": "Abstand Kennzahl ↔ Intervall, Marke ↔ Beschriftung. PowerPoint: 0,14 cm."
+      },
+      {
+        "name": "space-2",
+        "value": "16px",
+        "usage": "Zwischen Zeilen einer Legende, zwischen Titel und Unterzeile. PowerPoint: 0,28 cm."
+      },
+      {
+        "name": "space-3",
+        "value": "24px",
+        "usage": "Zwischen Aufzählungspunkten. PowerPoint: 0,42 cm."
+      },
+      {
+        "name": "space-4",
+        "value": "32px",
+        "usage": "Zwischen einem Chart und seiner Unterschrift. PowerPoint: 0,56 cm."
+      },
+      {
+        "name": "space-5",
+        "value": "48px",
+        "usage": "Spaltenabstand (Gutter) im 12er-Raster."
+      },
+      {
+        "name": "space-6",
+        "value": "72px",
+        "usage": "Zwischen Titel und Inhalt, zwischen zwei Inhaltsgruppen. PowerPoint: 1,27 cm."
+      },
+      {
+        "name": "space-7",
+        "value": "112px",
+        "usage": "Folienrand links (2,0 cm); oben, unten und rechts vor dem Panel 72 px (`space-6`, 1,27 cm)."
+      },
+      {
+        "name": "panel",
+        "value": "608px",
+        "usage": "Breite des Beweis-Panels rechts, volle Folienhöhe: genau 9:16 wie die Clips (1080 × 1920). PowerPoint: 10,72 × 19,05 cm, links bei 23,14 cm. Seine linke Kante ist die τ-Linie."
+      }
+    ]
+  },
+  "radius": {
+    "note": "Papier ist eckig. Rundung nur für Datenpunkte.",
+    "tokens": [
+      {
+        "name": "radius-0",
+        "value": "0",
+        "usage": "Alles: Balken, Flächen, Demo-Fenster, Bilder."
+      },
+      {
+        "name": "radius-dot",
+        "value": "50%",
+        "usage": "Nur Datenpunkte (Kennzahl im Intervall-Chart) und Legendenpunkte."
+      }
+    ]
+  },
+  "stroke": {
+    "note": "Linienstärken auf der 1920er-Folie.",
+    "tokens": [
+      {
+        "name": "stroke-hair",
+        "value": "2px",
+        "usage": "Gitter, Achsen, Pfeile, die Linie über der Fußzeile."
+      },
+      {
+        "name": "stroke-tau",
+        "value": "4px",
+        "usage": "Die τ-Linie: die einzige kräftige senkrechte Linie im System, immer `ink`."
+      },
+      {
+        "name": "stroke-ci",
+        "value": "8px",
+        "usage": "Konfidenzintervalle als Balken mit eckigen Enden; der Punkt darauf ist 28 px."
+      }
+    ]
+  }
+}

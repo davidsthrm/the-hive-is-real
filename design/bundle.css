@@ -1,0 +1,130 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap");
+
+/* Die Türsteher: component styles (source of truth: design/ in the repo, decision 97). Every value is a token from tokens.json; the canvas is one 1920 × 1080 slide.
+   Layout idea: story on the left, evidence on the right. The left edge of the evidence panel is the τ line,
+   and the panel swings like a door: right on slide 1, left on slide 2 (.ts-slide--mirror), right on slide 3.
+   Previews are static; slide animation rules live in the README. */
+
+.ts-root, .ts-slide { font-family: var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased; }
+
+/* ---------- Slide ---------- */
+.ts-slide {
+  position: relative; box-sizing: border-box; width: 1920px; height: 1080px; overflow: hidden;
+  background: var(--paper); display: grid; grid-template-columns: 1fr var(--panel);
+}
+.ts-slide__body {
+  box-sizing: border-box; min-width: 0; height: 1080px; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-7);
+  display: grid; grid-template-rows: auto auto 1fr auto; row-gap: var(--space-5);
+}
+.ts-title { margin: 0; font-size: 72px; line-height: 80px; font-weight: 600; letter-spacing: -0.01em; }
+.ts-main { min-height: 0; display: flex; flex-direction: column; gap: var(--space-5); }
+.ts-row { display: flex; gap: var(--space-5); align-items: flex-start; }
+.ts-row > * { flex: 1; min-width: 0; }
+.ts-body { font-size: 44px; line-height: 60px; }
+.ts-label { font-size: 32px; line-height: 44px; color: var(--ink-2); }
+.ts-code { font-family: var(--font-mono); font-size: 32px; line-height: 44px; color: var(--ink-2); }
+.ts-foot { display: flex; gap: var(--space-4); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--rule); font-size: 32px; line-height: 44px; color: var(--ink-2); }
+.ts-foot b { color: var(--ink); font-weight: 600; }
+
+/* StoryBar: a honeycomb row, 3 cells per chapter (9 stations). Current chapter ink, done muted, to come rule. */
+.ts-story { display: grid; grid-template-columns: repeat(3, 300px); column-gap: var(--space-4); margin: 0; }
+.ts-story__ch { display: flex; flex-direction: column; gap: var(--space-1); }
+.ts-story__cells { display: flex; gap: var(--space-1); }
+.ts-story__cells i { width: 26px; height: 30px; background: var(--rule); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.ts-story__ch[data-state="done"] i { background: var(--muted); }
+.ts-story__ch[data-state="now"] i { background: var(--ink); }
+.ts-story__label { font-size: 32px; line-height: 44px; color: var(--muted); white-space: nowrap; }
+.ts-story__ch[data-state="now"] .ts-story__label { color: var(--ink); font-weight: 600; }
+
+/* Background combs: two large flat-top hexagons in paper-2, same place on every slide (Morph keeps them still). */
+
+.ts-slide { isolation: isolate; }
+.ts-combs { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.ts-combs polygon { fill: var(--paper-2); }
+
+/* Station: one numbered stop of the story (1-9 across the talk). The number hangs in the left margin. */
+.ts-station { position: relative; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.ts-station__head { margin: 0; font-size: 32px; line-height: 44px; font-weight: 600; }
+.ts-station__n { position: absolute; left: calc(-1 * var(--space-6)); top: 0; font-size: 32px; line-height: 44px; font-weight: 600; color: var(--muted); }
+.ts-station__text { margin: 0; font-size: 32px; line-height: 44px; }
+.ts-src { color: var(--ink-2); white-space: nowrap; }
+
+/* Panel: the evidence, full height on the right. Its left edge is the τ line. Holds a frame, the demo video or a chart. */
+.ts-panel { position: relative; box-sizing: border-box; height: 1080px; background: var(--paper-2); border-left: var(--stroke-tau) solid var(--ink); overflow: hidden; }
+.ts-panel > img, .ts-panel > video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ts-panel__cap { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-6); font-size: 32px; line-height: 44px; color: var(--ink-2); }
+.ts-panel__chart { box-sizing: border-box; height: 100%; padding: var(--space-6) var(--space-5); display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); }
+button.ts-panel { width: 100%; padding: 0; border-top: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
+button.ts-panel:focus-visible { outline: 4px solid var(--ink); outline-offset: -8px; }
+
+/* Mirror (Method slide): panel on the left, tau edge on its right side, story on the right. With Morph the panel swings across. */
+.ts-slide--mirror { grid-template-columns: var(--panel) 1fr; }
+.ts-slide--mirror .ts-slide__body { grid-column: 2; grid-row: 1; padding: var(--space-6) var(--space-7); }
+.ts-slide--mirror > .ts-panel { grid-column: 1; grid-row: 1; border-left: 0; border-right: var(--stroke-tau) solid var(--ink); }
+
+/* Hex panel (Intro only): the panel opens as a comb tip with the true 120-degree hexagon angle. Its top and bottom
+   corners stay at the tau edge of the other slides; only the tip (312 px = 540 px x tan 30) reaches into the body,
+   so the Intro stations keep to 816 px (.ts-main--narrow). The ink edge follows the tip. */
+.ts-panel--hex { position: relative; z-index: 1; margin-left: -312px; border-left: 0;
+  clip-path: polygon(312px 0, 100% 0, 100% 100%, 312px 100%, 0 50%); }
+.ts-panel--hex .ts-panel__edge { position: absolute; left: 0; top: 0; width: 312px; height: 1080px; }
+.ts-panel--hex .ts-panel__edge polyline { fill: none; stroke: var(--ink); stroke-width: 8px; }
+.ts-panel--hex .ts-panel__cap { left: calc(312px + var(--space-4)); }
+.ts-main--narrow { max-width: 816px; }
+
+/* HexImage: a close-up cut as a pointy-top hexagon (bee crops). Up to three per slide, in a comb cluster. */
+.ts-hex { position: relative; margin: 0; width: var(--hex-w, 240px); aspect-ratio: 0.866; background: var(--paper-2);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.ts-hex > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ts-hex__slot { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 var(--space-4); font-size: 32px; line-height: 44px; }
+.ts-combcluster { display: grid; grid-template-columns: repeat(2, var(--hex-w, 240px)); column-gap: var(--space-1); }
+.ts-combcluster > :nth-child(3) { grid-column: 1 / span 2; justify-self: center; margin-top: calc(var(--hex-w, 240px) * -0.29); }
+.ts-hexcap { display: flex; flex-direction: column; gap: var(--space-1); font-size: 32px; line-height: 44px; color: var(--ink-2); }
+
+/* ---------- Meta line: pieces separated by space, never by middle dots ---------- */
+.ts-meta { display: flex; flex-wrap: wrap; column-gap: var(--space-4); row-gap: 0; }
+
+/* ---------- KeyFigure ---------- */
+.ts-key { display: flex; flex-direction: column; gap: var(--space-1); }
+.ts-key__value { font-size: 192px; line-height: 184px; font-weight: 600; letter-spacing: -0.02em; }
+.ts-key__value--green { color: var(--green); }
+.ts-key__value--violet { color: var(--violet); }
+.ts-key__what { font-size: 44px; line-height: 60px; }
+.ts-key__ci { font-size: 32px; line-height: 44px; color: var(--ink-2); }
+
+/* ---------- Facts: name and value rows ---------- */
+.ts-facts { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-4); row-gap: var(--space-1); margin: 0; font-size: 32px; line-height: 44px; }
+.ts-facts dt { color: var(--ink-2); }
+.ts-facts dd { margin: 0; font-weight: 600; }
+
+/* ---------- Threshold (τ) ---------- */
+.ts-tau text { font-family: var(--font-sans); font-size: 32px; }
+.ts-tau .axis { stroke: var(--muted); stroke-width: var(--stroke-hair); }
+.ts-tau .tick { fill: var(--ink-2); }
+.ts-tau .pass { fill: var(--pass); }
+.ts-tau .linger { fill: var(--linger); }
+.ts-tau .tau { stroke: var(--ink); stroke-width: var(--stroke-tau); }
+.ts-tau .t-ink { fill: var(--ink); font-weight: 600; }
+.ts-tau .t-pass { fill: var(--green); font-weight: 600; }
+.ts-tau .t-linger { fill: var(--violet); font-weight: 600; }
+
+/* ---------- Figure (charts) ---------- */
+.ts-fig { margin: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.ts-fig__title { margin: 0; font-size: 44px; line-height: 60px; font-weight: 600; }
+.ts-fig figcaption { font-size: 32px; line-height: 44px; color: var(--ink-2); }
+.ts-fig svg text { font-family: var(--font-sans); font-size: 32px; fill: var(--ink-2); }
+.ts-fig .grid { stroke: var(--rule); stroke-width: var(--stroke-hair); }
+.ts-panel .ts-fig .grid { stroke: var(--muted); }
+.ts-fig .ci-model { stroke: var(--green); stroke-width: var(--stroke-ci); }
+.ts-fig .ci-base { stroke: var(--baseline); stroke-width: var(--stroke-ci); }
+.ts-fig .dot-model { fill: var(--green); }
+.ts-fig .dot-base { fill: var(--baseline); }
+.ts-fig .tau { stroke: var(--ink); stroke-width: var(--stroke-tau); }
+.ts-fig .human { stroke: var(--ink); stroke-width: var(--stroke-hair); stroke-dasharray: 12 10; }
+.ts-fig .v-model { fill: var(--green); font-weight: 600; }
+.ts-fig .v-ink { fill: var(--ink); }
+
+/* ---------- Slot: a result that is not measured yet ---------- */
+/* Visible on purpose (dashed underline, muted) so no placeholder reaches the talk. */
+.ts-slot { color: var(--muted); text-decoration: underline dashed var(--muted); text-decoration-thickness: var(--stroke-hair); text-underline-offset: 0.12em; }
+.ts-tau .ts-slot, .ts-fig .ts-slot { fill: var(--muted); text-decoration: none; }

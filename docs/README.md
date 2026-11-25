@@ -30,7 +30,9 @@ Source of truth for the project (the vault only holds summaries). Sorted by purp
 ## presentation/ – slides (German)
 | file | for |
 |---|---|
-| [design.md](presentation/design.md) | design rules for figures and slide visuals: analysis style vs. slide style "Die Türsteher" (`src/tuersteher/style.py`), colours and their meaning, chart rules |
+| [design.md](presentation/design.md) | design rules for figures and slide visuals: analysis style vs. slide style "Die Türsteher" (`src/tuersteher/style.py`), colours and their meaning, chart rules | (superseded for visuals by the repo design system: [../design/README.md](../design/README.md), decision 97)
+| [design_system.md](design_system.md) | how-to for the design system in code: `tuersteher.style`, chart helpers, `scripts/04_check_style.py`; rules in [design/README.md](../design/README.md) (decisions 94–97) |
+| [presentation_brief.md](presentation_brief.md) | hand-off to the slide chat: frame, story, number ledger with slots (decision 94) |
 | [slides_v0.md](presentation/slides_v0.md) | draft of the three slides: text, one figure per point, speaker timing, Q&A prep (23.11.; numbers filled after the test) |
 | [demo_notes.md](presentation/demo_notes.md) | working notes for the demo and presentation days (git commands to run, 24.11.) |
 | [qa_prep.md](presentation/qa_prep.md) | longer Q&A answers to David's questions (split buffer, split unit, masks vs. boxes, naive share, tracker vs. linking, crowds, test expectation), German |
