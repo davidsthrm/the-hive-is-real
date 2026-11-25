@@ -9,7 +9,8 @@ Input:  stays of the P1 pipeline (scripts/32_track.py + scripts/33_stays.py --be
         with --final-test the full runs data/tracks/rec2123_seq015-089/ and data/tracks/rec2125_seq000-020/ (commands
         printed if missing); data/raw/metadata.csv (start time of every sequence in its recording)
 Output: reports/phase6/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
-        (numbers only; the PNG is drawn from them, no dataset pixels); --visuals: reports/phase6/visuals/share_windows[_final].png
+        (numbers only; the PNG is drawn from them, no dataset pixels); --visuals (slide style, src/tuersteher/style.py):
+        reports/phase6/visuals/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm)
 
 What is computed (docs/research/research_lingering.md section 4 rule 8 = D6, decisions 15, 48, 83):
 - Windows of 5 min on the recording clock (start_time_s from the dataset metadata, windows [0, 300), [300, 600), ...);
@@ -267,26 +268,57 @@ for c, rec in enumerate(recs):
 fig.tight_layout(); fig.savefig(OUT / "share_over_time.png", dpi=200); plt.close(fig)
 print("wrote", rel(OUT))
 
-if a.visuals:   # slide look of scripts/36b_tracker_grid.py / 40_survival.py: transparent, no title, honey = lingering
-    B_INK, B_INK2, B_GRID, HONEY = "#1f1a14", "#57514a", "#ece6d9", "#f5b700"
+if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size
+    from tuersteher import style as st_
+    st_.use("slide")
     VIS = ROOT / "reports/phase6/visuals"; VIS.mkdir(parents=True, exist_ok=True)
-    fig, axs = plt.subplots(1, len(recs), figsize=(3.6 * len(recs) + 2.4, 3.2), squeeze=False, sharey=True)
+    sfx = "_final" if a.final_test else ""
+    pct_fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v * 100:.0f} %")
+    tau_txt = f"\u03c4 = {st_.de(a.tau, 1).replace(',0', '')} s"
+
+    # 1. share of lingering arrivals per 5-min window, one panel per recording (body size)
+    fig, axs = plt.subplots(1, len(recs), figsize=st_.figsize((8.0 * len(recs) + 2.0, 8.0)), squeeze=False, sharey=True)
     for c, rec in enumerate(recs):
-        ax = axs[0, c]; ax.set_facecolor("none")
+        ax = axs[0, c]
         R = [r for r in final if r["rec"] == rec]
         x = np.array([(r["start_min"] + r["end_min"]) / 2 for r in R]); part = np.array([r["partial"] for r in R])
         v = np.array([r["share_arrivals_t0"] for r in R])
         lo = np.array([r["share_arrivals_t0_lo"] for r in R]); hi = np.array([r["share_arrivals_t0_hi"] for r in R])
-        ax.vlines(x, lo, hi, color=B_INK2, lw=2, zorder=2)
-        ax.scatter(x[~part], v[~part], s=150, marker="h", c=HONEY, edgecolors=B_INK, linewidths=1.2, zorder=3)
-        ax.scatter(x[part], v[part], s=150, marker="h", c="none", edgecolors=B_INK, linewidths=1.2, zorder=3)
-        ax.set_ylim(0, 0.8); ax.set_xlabel("minutes into the recording", color=B_INK2)
-        ax.text(0.02, 0.97, f"recording {rec}", transform=ax.transAxes, va="top", color=B_INK, fontsize=10)
-        for sp in ("top", "right"):
-            ax.spines[sp].set_visible(False)
-        ax.tick_params(colors=B_INK2); ax.grid(color=B_GRID)
-        ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
-    axs[0, 0].set_ylabel(f"arrivals staying > {a.tau:g} s", color=B_INK2)
-    fig.patch.set_alpha(0); fig.tight_layout()
-    fig.savefig(VIS / f"share_windows{'_final' if a.final_test else ''}.png", dpi=250, transparent=True); plt.close(fig)
-    print("visual:", rel(VIS / f"share_windows{'_final' if a.final_test else ''}.png"))
+        ax.vlines(x, lo, hi, color=st_.INK_2, lw=st_.CI_PT, zorder=2)
+        ax.scatter(x[~part], v[~part], s=220, marker="h", c=st_.LINGER, edgecolors=st_.INK, linewidths=1.2, zorder=3)
+        ax.scatter(x[part], v[part], s=220, marker="h", c=st_.PAPER, edgecolors=st_.LINGER, linewidths=1.6, zorder=3)
+        ax.set_ylim(0, 0.8); ax.set_xlabel("Minuten in der Aufnahme \u2192")
+        ax.text(0.02, 0.97, f"Aufnahme {rec}", transform=ax.transAxes, va="top", color=st_.INK, fontweight=600)
+        ax.yaxis.set_major_formatter(pct_fmt)
+    axs[0, 0].set_ylabel(f"bleiben > {a.tau:g} s".replace(".", ","))
+    fig.tight_layout(); fig.savefig(VIS / f"share_windows{sfx}.png"); plt.close(fig)
+    print("visual:", rel(VIS / f"share_windows{sfx}.png"))
+
+    # 2. the results panel of slide 3: Kaplan-Meier step curve per recording (arrivals > t0, lost = censored),
+    #    censored stays as short vertical ticks, tau as the one strong line; exactly the panel size (10.72 x 19.05 cm)
+    fig = plt.figure(figsize=st_.figsize(st_.PANEL_CM))
+    W_, H_ = st_.PANEL_CM
+    ax = fig.add_axes([2.6 / W_, 2.6 / H_, (W_ - 2.6 - 1.0) / W_, (H_ - 2.6 - 3.4) / H_])
+    tmax, styles, ends = 75, {0: dict(color=st_.INK, ls="-"), 1: dict(color=st_.INK_2, ls=(0, (6, 3)))}, []
+    for c, rec in enumerate(recs):
+        sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
+        t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
+        K = sv.km(t, ~ec)
+        u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]]); keep = u <= tmax
+        ax.step(u[keep], S[keep], where="post", lw=2, **styles[c % 2])
+        cens = t[ec & (t <= tmax)]                                    # censored stays: tick on the curve at their time
+        Sc = np.array([S[max(np.searchsorted(u, x, side="right") - 1, 0)] for x in cens])
+        ax.plot(cens, Sc, "|", ms=7, mew=1, color=styles[c % 2]["color"])
+        ends.append((S[keep][-1], rec, styles[c % 2]["color"]))
+    for k, (y_, rec, col) in enumerate(sorted(ends, reverse=True)):      # higher curve labelled above, lower below
+        ax.text(tmax, y_ + (0.03 if k == 0 else -0.03), f"{rec}", color=col, ha="right", va="bottom" if k == 0 else "top",
+                fontweight=600)
+    ax.axvline(a.tau, color=st_.INK, lw=st_.TAU_PT)
+    ax.text(a.tau, 1.04, tau_txt, color=st_.INK, ha="center", va="bottom", fontweight=600)
+    ax.text(a.tau / 2, 0.03, "passiert", color=st_.GREEN, ha="center", fontweight=600)
+    ax.text(a.tau + (tmax - a.tau) / 2, 0.03, "verweilt", color=st_.LINGER, ha="center", fontweight=600)
+    ax.set_xlim(0, tmax); ax.set_ylim(0, 1)
+    ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
+    ax.yaxis.set_major_formatter(pct_fmt)
+    fig.savefig(VIS / f"km_panel{sfx}.png"); plt.close(fig)
+    print("visual:", rel(VIS / f"km_panel{sfx}.png"))
