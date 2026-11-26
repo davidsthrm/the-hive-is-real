@@ -2,6 +2,8 @@
 
 Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`).
 
+**Als klickbare Oberfläche im Design „Die Türsteher“:** `docs/lernsuite/app/index.html` im Browser öffnen (neun Stationen, Geschichte Schritt für Schritt, Fragen mit Suche und „sitzt“-Markierung, Karteikarten). Gebaut aus diesen Markdown-Dateien mit `scripts/06_lernsuite_app.py`; nach jeder Änderung hier neu bauen.
+
 ## Die Dateien
 | Datei | Was drin ist | Wann lesen |
 |---|---|---|

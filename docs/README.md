@@ -31,7 +31,7 @@
 | [presentation/presentation_brief.md](presentation/presentation_brief.md) | hand-off to the slide chat: frame, story per slide, number ledger |
 | [presentation/slides_v0.md](presentation/slides_v0.md) | German slide text, one figure per point, speaking plan |
 | [presentation/qa_prep.md](presentation/qa_prep.md) | longer German answers for the Q&A |
-| [lernsuite/README.md](lernsuite/README.md) | **German study guide** for the talk and the Q&A (26.11.): the whole story step by step, every method and architecture, metrics, everything tried, literature map, answers to 38 questions, slide feedback, flash cards |
+| [lernsuite/README.md](lernsuite/README.md) | **German study guide** for the talk and the Q&A (26.11.): the whole story step by step, every method and architecture, metrics, everything tried, literature map, answers to 38 questions, slide feedback, flash cards; click-through app in the design system: `lernsuite/app/index.html` (built by `scripts/06_lernsuite_app.py`) |
 | [../design/README.md](../design/README.md) | design system "Die Türsteher" (rules, components); code how-to: [../design/using_in_code.md](../design/using_in_code.md) |
 
 ## Reference
