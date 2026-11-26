@@ -12,7 +12,7 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 | 3 | labels (92 frames, 5,851 bees) + detector v1 `y26s_l12_n40_s0` | ✅ 16.11. | [models.md](method/models.md), `reports/detector/` |
 | 4 | tracking (P1 = ByteTrack + tight stitching), stay ground truth, freeze, one-time test | ✅ 25.11. | [tracking.md](method/tracking.md), [test_results.md](results/test_results.md), `reports/tracking/`, `reports/test/` |
 | 5 | survival analysis, τ = 12 s | ✅ 23.11., applied to whole recordings 25.11. | [survival.md](method/survival.md), `reports/survival/` |
-| 6 | share per 5-min window, renderer v2; demo clip for the slide-2 hexagon (2125, 140–160 s, decision 99) | ✅ 25./26.11. | `reports/share/`, clip `reports/share/render/demo_hex_2125.mp4` + synced counter card `demo_hex_2125_counter.mp4` (end of clip: passiert 11, verweilt 20; local) |
+| 6 | share per 5-min window, renderer v2; demo clip for the slide-2 hexagon (2125, 140–160 s, decision 99) | ✅ 25./26.11. | `reports/share/`, clip `reports/share/render/demo_hex_2125.mp4` + synced counter card `demo_hex_2125_counter.mp4` (first frame: verweilt 15 = bees already violet; end of clip: passiert 11, verweilt 35; local) |
 | 7–9 | discussion, slides, Q&A, rehearsal | 🔄 | [presentation/](presentation/presentation_brief.md), `design/` |
 
 ## Headline results (details and sources: [results/README.md](results/README.md))
