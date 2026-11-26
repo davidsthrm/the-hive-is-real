@@ -3,10 +3,12 @@
 Run:  .venv/bin/python scripts/53_board_paths.py --final-test                  numbers + report figure
       .venv/bin/python scripts/53_board_paths.py --final-test --visuals        plus the slide visual
       ... --no-detections                                                      skip the detection-density map (faster)
+      ... --lost-ended                                                         sensitivity: a 'lost' end counts as flown off
+                                                                               (observed), as in the test's lost = ended variant
 Input:  the frozen P1 stays of the whole recordings (data/tracks/rec2123_seq015-089/, rec2125_seq000-020/, file names from
         scripts/33_stays.py --print-tag, as in 50_share.py), tau and the shortest counted stay from the freeze manifest,
         config/roi.json, and (map of all detections) the detection cache data/detections/<detector>/.
-Output: reports/share/board_paths_final/summary.md, summary.json, board_paths.png (report, English); --visuals:
+Output: reports/share/board_paths_final[_lost_ended]/summary.md, summary.json, board_paths.png (report, English); --visuals:
         reports/slides/board_paths.png (slide style, German). Only coordinates are drawn, on the ROI outline: no dataset
         pixels in any output.
 
@@ -15,6 +17,10 @@ labels (scope):
 - classes, the same rules as the demo counter card (51_render_v2.py --counter): passing = start and end seen, longer
   than t0 (0.25 s, flicker) and not longer than tau; lingering = reached tau (a '≥' stay by its lower bound, either end
   may be censored). A censored stay that ends before tau is unknown and left out (its dwell share is reported).
+  A take-off ends a stay as 'flew_off' (observed) in the stay protocol (decision 74), but the frozen P1 pipeline has the
+  take-off rule off (--fly-speed, decision 87: it found 1-3 of 8 take-offs on V1), so a predicted take-off ends as
+  'lost' (censored, decision 83) unless the track crosses the ROI line ('left_board'). --lost-ended counts 'lost' as flown
+  off, which lets landed-and-left foragers into 'passing' (and also every bee the tracker simply loses).
 - dwell-weighted positions: a stay's path has a point every 10 frames; each point weighs the time until the next one, so
   the maps show where time is spent, not where bees are seen once. 2125 seq 000 frames 0-600 (camera set-up) are left out.
 - slit band = within --hive-px of the ROI's top edge, the band in which 33_stays.py calls an end 'entered_hive' (25 px in
@@ -59,6 +65,7 @@ ap.add_argument("--seed", type=int, default=0, help="seed for the bootstrap and 
 ap.add_argument("--paths", type=int, default=150, help="paths drawn per class and recording in the figures (default 150)")
 ap.add_argument("--det-step", type=int, default=10, help="map of all detections: every n-th frame (default 10)")
 ap.add_argument("--no-detections", action="store_true", help="skip the map of all detections")
+ap.add_argument("--lost-ended", action="store_true", help="sensitivity: a 'lost' end counts as flown off (observed end)")
 ap.add_argument("--visuals", action="store_true", help="also the slide visual reports/slides/board_paths.png")
 a = ap.parse_args()
 rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
@@ -100,7 +107,7 @@ for rec, seqs in RUNS:
     with open(f, newline="") as fh:
         for r in csv.DictReader(fh):
             s_, e_ = int(r["start_frame"]), int(r["end_frame"])
-            sc, ec = r["start_censored"] == "1", r["end_censored"] == "1"
+            sc, ec = r["start_censored"] == "1", r["end_censored"] == "1" and not (a.lost_ended and r["end_type"] == "lost")
             seq_i = s_ // SEQ_FRAMES
             if rec == 2125 and seqs[seq_i] == 0 and s_ % SEQ_FRAMES < 600:     # camera set-up (split_v1)
                 n_skip += 1; continue
@@ -191,7 +198,7 @@ if not a.no_detections:
                                       slit_share=float(np.mean((D["det_xy"][1] - top) <= D["hive_px"])))
         print(f"rec {rec}: {len(D['det_xy'][0])} detections on the board (every {a.det_step}th frame)")
 
-OUT = ROOT / "reports/share/board_paths_final"; OUT.mkdir(parents=True, exist_ok=True)
+OUT = ROOT / ("reports/share/board_paths_final" + ("_lost_ended" if a.lost_ended else "")); OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "summary.json").write_text(json.dumps({"date": datetime.now().isoformat(timespec="seconds"), "script": "scripts/53_board_paths.py",
                                               "pipeline": a.pipeline, "seed": a.seed, "recordings": {str(k): v for k, v in res.items()}}, indent=1))
 pc = lambda v: f"{v * 100:.0f} %"
@@ -222,12 +229,20 @@ for rec, R in res.items():
         c = R["classes"][nm]
         L.append(f"- {rec} {nm}: start {', '.join(f'{k} {v}' for k, v in c['start_types'].items())}; "
                  f"end {', '.join(f'{k} {v}' for k, v in c['end_types'].items())}")
-L += ["", "How to read 'passing' (selection effect): a passing stay needs an observed end, and a take-off counts as lost "
-      "(censored, decision 83), so foragers that land and fly off again cannot be in this class; what remains is mostly "
-      "bees that come out of the slit and go straight back in (column 'out of and back into the hive'). The passing map "
-      "therefore shows the entrance row by construction; the robust statements are the lingering map (most of all dwell "
-      "time) and the tracking-free map of all detections. The slit band (the pipeline's --hive-px) cuts through the "
-      "entrance row in 2123, so its shares depend on the band width; the median depth needs no threshold.",
+READ = ("How to read 'passing' (selection effect): a passing stay needs an observed end. By the stay protocol a take-off "
+        "is one ('flew_off', decision 74), but the frozen pipeline cannot see take-offs (--fly-speed off, decision 87), so "
+        "a predicted take-off ends as 'lost' (censored, decision 83) unless the track crosses the ROI line ('left_board'). ")
+if a.lost_ended:
+    READ += ("Here 'lost' counts as flown off (--lost-ended): landed-and-left foragers enter 'passing', but so does every "
+             "bee the tracker simply loses, so this is the upper bound of the passing class.")
+else:
+    READ += ("So foragers that land and fly off again rarely reach this class (see --lost-ended); what remains is mostly "
+             "bees that come out of the slit and go straight back in (column 'out of and back into the hive'), and the "
+             "passing map shows the entrance row largely by construction.")
+READ += (" The robust statements are the lingering map (most of all dwell time) and the tracking-free map of all "
+         "detections. The slit band (the pipeline's --hive-px) cuts through the entrance row in 2123, so its shares depend "
+         "on the band width; the median depth needs no threshold.")
+L += ["", READ,
       "", "Caveats: a long stay cut into pieces in a crowd leaves pieces that are neither passing nor lingering (unknown), "
       "so crowds are under-represented in both stay maps; the map of all detections needs no tracking and is the check. "
       "Places, not behaviours. 2125 is one unseen setup and 80 % of its arrivals end censored."]

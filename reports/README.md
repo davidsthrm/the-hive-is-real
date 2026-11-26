@@ -25,7 +25,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `share/…__tau12/` | share of lingering arrivals per 5-min window, non-test 2123 | `summary.md` | 50 |
 | `share/…__tau12_final/` | the same on the whole recordings 2123 + 2125 (**final**) | `summary.md` | 50 `--final-test` |
 | `share/render/` | renderer v2 demo clip and still (local) | | 51 |
-| `share/board_paths_final/` | where on the board stays spend their time: median depth per class, slit band, start/end types (figure local) | `summary.md` | 53 `--final-test` |
+| `share/board_paths_final/` | where on the board stays spend their time: median depth per class, slit band, start/end types (figure local); `…_lost_ended/` = 'lost' counted as flown off | `summary.md` | 53 `--final-test` |
 | `test/` | **one-time test:** Level 3 per clip and variant (T1 = 2123, T3 = 2125, V1 side by side), `freeze/freeze_manifest.json`, `test_access.log` (FREEZE / RUN / ACCESS lines) | `summary.md` | 36g, 36k |
 | `slides/` | every slide visual (local PNGs, design system) | | 36b, 36j, 36k, 39, 40, 50, 52, 53 |
 | `archive/` | dropped or superseded, kept for lineage (see below) | | |

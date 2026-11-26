@@ -28,5 +28,5 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 | Thu 26.11. | numbers into the slides from [results/README.md](results/README.md); blind re-click V1b (human reference for the 0.72) | fill the number ledger in [presentation_brief.md](presentation/presentation_brief.md) and the [qa_prep.md](presentation/qa_prep.md) answers with the test numbers; check every slide number against its source; score V1b |
 | Fri 27.11. | buffer | buffer ("where on the board" done 26.11., decision 102; 2125 demo clip done, decision 99) |
 | Sat 28.–Mon 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request |
-| after the rehearsals | PR `phase4/tracking` → `main` | git commands |
+| after the rehearsals | PR `phase5/results` → `main` (`phase4/tracking` merged as #5) | git commands |
 | Tue 01.12. | presentation | |
