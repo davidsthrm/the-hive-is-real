@@ -12,6 +12,13 @@ Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_s
                                             <name>_cut.png (transparent outside the hexagon). The demo clip:
                                             --tracks data/tracks/rec2125_seq000-020/<P1> --stays <frozen 2125 tag> --tau 12
                                             --start 140 --end 160 ... --final-test
+      ... --counter                         also <name>_counter.mp4: a 1000 x 1200 px paper card (5 x 6 cm on the slide),
+                                            same frames and fps as the clip, so both play in sync in PowerPoint:
+                                            'passiert' (sage) = stays with start and end seen, shorter than tau and longer
+                                            than --min-stay-s (0.25, frozen), counted on the first frame without the bee;
+                                            'verweilt' (violet) = stays that reach tau, counted on the frame the bee turns
+                                            violet ('≥' stays by their lower bound); a censored stay that ends before tau is
+                                            neither. Since the clip start; 'Aufenthalte', not bees (an ID switch splits a bee)
 Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), <tracks>/<stays csv> (scripts/33_stays.py), the detection
         cache the tracking names (masks), data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
 Output: reports/share/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all][_full].mp4, H.264
@@ -78,10 +85,17 @@ ap.add_argument("--fill", type=float, default=0.0, help="opacity of a mask fill 
                 "default; ~0.35 makes sage vs. violet readable on dark bees)")
 ap.add_argument("--shape", choices=["mask", "box"], default="mask", help="draw the mask outline (default: what the detector "
                 "outputs and what 'on the board' is measured on) or the mask's bounding box")
+ap.add_argument("--counter", action="store_true", help="also write <name>_counter.mp4: a 1000 x 1200 px card (5 x 6 cm on "
+                "the slide) with 'passiert' / 'verweilt' stays since the clip start; same frames and fps as the clip, so the "
+                "two play in sync")
+ap.add_argument("--min-stay-s", type=float, default=0.25, help="--counter: shortest stay counted as 'passiert' in s (default "
+                "0.25 = the frozen rule, decision 88; shorter pieces are detector flicker)")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the one-time test)")
 a = ap.parse_args()
 if a.full and a.hex:
     sys.exit("Stopped: --full and --hex exclude each other")
+if a.counter and a.still:
+    sys.exit("Stopped: --counter writes a video; leave out --still")
 
 rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
 T = a.tracks if a.tracks.is_absolute() else ROOT / a.tracks
@@ -113,11 +127,21 @@ from pycocotools import mask as M  # noqa: E402
 
 # stays -> which detection is drawn at which frame
 stays, done_ends = [], []
+TAU_F = int(np.floor(a.tau * fps))             # a stay is lingering from frame s + TAU_F on: (g - s + 1) / fps > tau
+passed_at, lingered_at = [], []                # --counter: frame from which each stay is counted
 with open(stays_path, newline="") as fh:
     for r in csv.DictReader(fh):
         s_, e_ = int(r["start_frame"]), int(r["end_frame"])
         if s_ < f1 and r["start_censored"] == "0" and r["end_censored"] == "0":   # counter: completed stays from frame 0
             done_ends.append((e_, (e_ - s_ + 1) / fps > a.tau))
+        # 'verweilt': reaches tau (the frame the bee turns violet), '≥' stays by their lower bound, either end censored
+        if e_ >= s_ + TAU_F and f0 <= s_ + TAU_F < f1:
+            lingered_at.append(s_ + TAU_F)
+        # 'passiert': start and end both seen, never reached tau, longer than the flicker rule; counted on the first
+        # frame without the bee. A censored stay that ends before tau is neither (its true length is unknown)
+        elif (r["start_censored"] == "0" and r["end_censored"] == "0" and e_ < s_ + TAU_F
+              and (e_ - s_ + 1) / fps > a.min_stay_s and f0 <= e_ < f1 - 1):
+            passed_at.append(e_ + 1)
         if e_ < f0 or s_ >= f1:
             continue
         pth = [tuple(int(v) for v in w.split(":")) for w in r.get("path", "").split(";") if w]
@@ -209,6 +233,36 @@ def draw_labels(img, items, outline=True):
     return np.ascontiguousarray(np.asarray(pim)[:, :, ::-1])
 
 
+CARD_W, CARD_H = 1000, 1200                    # --counter card: 5 x 6 cm on the slide
+_cards = {}
+
+
+def counter_card(n_pass, n_ling):
+    """Paper card: 'passiert' (sage) and 'verweilt' (violet), each with its count right-aligned, and a small note."""
+    key = (n_pass, n_ling)
+    if key in _cards:
+        return _cards[key]
+    pim = Image.new("RGB", (CARD_W, CARD_H), style.rgb(style.PAPER)); dr = ImageDraw.Draw(pim)
+    if FONT_FILE is None:
+        sys.exit("Stopped: --counter needs IBM Plex Sans (see docs/reference/setup.md)")
+    f = lambda px, w=600: ImageFont.truetype(str(style.font_path(w)), px)
+    pad = 80
+    for k, (word, n, col) in enumerate((("passiert", n_pass, style.PASS), ("verweilt", n_ling, style.LINGER))):
+        base = 400 + k * 440                       # shared baseline of word and number
+        dr.text((pad, base), word, font=f(120), fill=style.rgb(col), anchor="ls")
+        room = CARD_W - 2 * pad - f(120).getlength(word) - 24          # 3+ digits: the number shrinks, never overlaps
+        size = 300
+        while f(size).getlength(str(n)) > room and size > 120:
+            size -= 10
+        dr.text((CARD_W - pad, base), str(n), font=f(size), fill=style.rgb(col), anchor="rs")
+    dr.line([(pad, 1010), (CARD_W - pad, 1010)], fill=style.rgb(style.RULE), width=3)
+    dr.text((pad, 1100), f"Aufenthalte seit Clipstart, τ = {a.tau:g} s".replace(".", ","), font=f(46, 400),
+            fill=style.rgb(style.INK_2), anchor="ls")
+    card = np.ascontiguousarray(np.asarray(pim)[:, :, ::-1])
+    _cards[key] = card
+    return card
+
+
 OUT.parent.mkdir(parents=True, exist_ok=True)
 BAR = 0 if a.no_bar else 30
 W, H = int(cw * a.scale) // 2 * 2, int((ch + BAR) * a.scale) // 2 * 2       # even sizes for H.264
@@ -231,6 +285,12 @@ if not a.still and not vw.isOpened():
     vw = cv2.VideoWriter(str(OUT), cv2.VideoWriter_fourcc(*codec), fps, (W, H))
 if not a.still and not vw.isOpened():
     sys.exit(f"Stopped: no video writer could be opened for {rel(OUT)}")
+OUT_C = OUT.with_name(OUT.stem + "_counter.mp4")
+cw_ = cv2.VideoWriter(str(OUT_C), cv2.VideoWriter_fourcc(*codec), fps, (CARD_W, CARD_H)) if a.counter else None
+if a.counter and not cw_.isOpened():
+    sys.exit(f"Stopped: no video writer could be opened for {rel(OUT_C)}")
+passed_at.sort(); lingered_at.sort()
+n_written = 0
 for i, s in enumerate(seqs):
     lo, hi = max(f0 - i * SEQ_FRAMES, 0), min(f1 - i * SEQ_FRAMES, SEQ_FRAMES)
     if lo >= hi:
@@ -291,6 +351,13 @@ for i, s in enumerate(seqs):
         else:
             out = img
         vw.write(cv2.resize(out, (W, H)) if out.shape[:2] != (H, W) else out)           # only rounding to even sizes
+        if cw_:                                                # one card per clip frame: the two videos stay in sync
+            cw_.write(counter_card(bisect.bisect_right(passed_at, g), bisect.bisect_right(lingered_at, g)))
+        n_written += 1
     cap.release()
 vw.release()
-print(f"Wrote {rel(OUT)} ({f1 - f0} frames, {len(stays)} stays in range, codec {codec})")
+print(f"Wrote {rel(OUT)} ({n_written} frames, {len(stays)} stays in range, codec {codec})")
+if cw_:
+    cw_.release()
+    print(f"Wrote {rel(OUT_C)} ({n_written} frames, {fps:g} fps; at the end: passiert {len(passed_at)}, "
+          f"verweilt {len(lingered_at)})")

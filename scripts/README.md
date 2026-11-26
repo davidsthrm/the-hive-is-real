@@ -12,7 +12,7 @@ Numbered by phase (0x setup, 1x data, 2x labels + detector, 3x tracking + test, 
 | τ | `40_survival.py` | Kaplan–Meier, two-process fit, τ; `--final-test`: frozen τ on whole recordings |
 | share | `50_share.py` | share of lingering arrivals per 5-min window |
 | test | `36g_final_test.py` | freeze + the one-time test (ran 25.11.; refuses a second run) |
-| demo | `51_render_v2.py` | the video with each bee's dwell time, passing vs. lingering colours; `--hex` = crop for the slide-2 demo hexagon (`--fill`, `--shape mask|box`) |
+| demo | `51_render_v2.py` | the video with each bee's dwell time, passing vs. lingering colours; `--hex` = crop for the slide-2 demo hexagon (`--fill`, `--shape mask|box`); `--counter` = a second, frame-synced video: card 'passiert / verweilt' (stays since clip start) |
 
 Shared code: `src/tuersteher/` (`scoring.py`, `tracking.py`, `survival.py`, `testgate.py`, `style.py`, …). `_bootstrap.py` makes it importable.
 
