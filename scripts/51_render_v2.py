@@ -6,6 +6,12 @@ Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_s
       ... --start 25 --still --scale 2      one frame as PNG (slide still; local only, git-ignored)
       ... --full --no-bar --scale 2         the whole 9:16 frame (1080 x 1920 -> 2160 x 3840): fills the slide panel
                                             exactly and stays sharp when the clip is enlarged on the slide
+      ... --hex 760 --no-bar --labels all --fill 0.35 --scale 2 --label-px 15
+                                            the slide-2 demo hexagon (decision 99): box 2 : sqrt 3 (flat top, points
+                                            left/right), 760 source px wide around the board; --still also writes
+                                            <name>_cut.png (transparent outside the hexagon). The demo clip:
+                                            --tracks data/tracks/rec2125_seq000-020/<P1> --stays <frozen 2125 tag> --tau 12
+                                            --start 140 --end 160 ... --final-test
 Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), <tracks>/<stays csv> (scripts/33_stays.py), the detection
         cache the tracking names (masks), data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
 Output: reports/phase6/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all][_full].mp4, H.264
@@ -63,8 +69,19 @@ ap.add_argument("--full", action="store_true", help="the whole 9:16 frame instea
 ap.add_argument("--no-bar", action="store_true", help="leave out the top bar (the slide says tau and the counts)")
 ap.add_argument("--label-px", type=float, default=16, help="dwell-time label height in px at scale 1 (default 16; with --full "
                 "the panel shows 1080 px on 10.7 cm, so use ~24 when the clip is not enlarged on the slide)")
+ap.add_argument("--hex", type=int, metavar="WIDTH", help="cut to the slide-2 demo hexagon's box (regular, flat top, points "
+                "left/right; width : height = 2 : sqrt 3) that is WIDTH source px wide (1080 = whole board width, smaller = "
+                "zoomed in); centred on --hex-at. PowerPoint's hexagon clips the corners, so the board stays in the middle")
+ap.add_argument("--hex-at", type=float, nargs=2, metavar=("X", "Y"), help="centre of the --hex box in source px "
+                "(default: middle of the board, the ROI's bounding box)")
+ap.add_argument("--fill", type=float, default=0.0, help="opacity of a mask fill in the stay colour (0 = outline only, "
+                "default; ~0.35 makes sage vs. violet readable on dark bees)")
+ap.add_argument("--shape", choices=["mask", "box"], default="mask", help="draw the mask outline (default: what the detector "
+                "outputs and what 'on the board' is measured on) or the mask's bounding box")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the one-time test)")
 a = ap.parse_args()
+if a.full and a.hex:
+    sys.exit("Stopped: --full and --hex exclude each other")
 
 rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
 T = a.tracks if a.tracks.is_absolute() else ROOT / a.tracks
@@ -86,7 +103,9 @@ stays_path = T / a.stays
 tag = stays_path.stem.replace("stays__", "")
 OUT = ROOT / "reports/phase6/render" / (f"{meta['span']}__{T.name}__{tag}__tau{a.tau:g}_{a.start:g}-{f1 / fps:.0f}s"
                                         + (f"_s{a.scale:g}" if a.scale != 1 else "") + ("_all" if a.labels == "all" else "")
-                                        + ("_full" if a.full else "")
+                                        + ("_full" if a.full else "") + (f"_hex{a.hex}" if a.hex else "")
+                                        + (f"_at{a.hex_at[0]:g}x{a.hex_at[1]:g}" if a.hex and a.hex_at else "")
+                                        + ("_box" if a.shape == "box" else "") + (f"_fill{a.fill:g}" if a.fill else "")
                                         + (".png" if a.still else ".mp4"))
 
 import cv2  # noqa: E402
@@ -137,8 +156,18 @@ if n_frames_st and n_missing / n_frames_st > 0.15:          # flicker gaps (<= 0
 y0, y1 = STRIP[rec]
 _cap = cv2.VideoCapture(str(ROOT / f"data/raw/videos/rec{rec}_seq{seqs[0]:03d}.mp4"))
 FH = int(_cap.get(cv2.CAP_PROP_FRAME_HEIGHT)); _cap.release()                  # 1920 for the 9:16 clips
-oy = y0 if a.full else 0                       # masks and tracks are in strip coordinates; --full draws them at y0 + y
-roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.int32) - [0, y0 - oy]
+# source window in full-frame px: the board strip (default), the whole frame (--full) or the hexagon's box (--hex)
+roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.int32)
+if a.hex:
+    if not 100 <= a.hex <= 1080:
+        sys.exit("Stopped: --hex WIDTH must be 100-1080 source px")
+    cw, ch = a.hex, int(round(a.hex * 3 ** 0.5 / 2))
+    hx, hy = a.hex_at if a.hex_at else ((roi[:, 0].min() + roi[:, 0].max()) / 2, (roi[:, 1].min() + roi[:, 1].max()) / 2)
+    cx0, cy0 = int(round(min(max(hx - cw / 2, 0), 1080 - cw))), int(round(min(max(hy - ch / 2, 0), FH - ch)))
+else:
+    cx0, cy0, cw, ch = (0, 0, 1080, FH) if a.full else (0, y0, 1080, y1 - y0)
+ox, oy = -cx0, y0 - cy0                        # masks are in strip coordinates: output = (x + ox, y + oy) * scale
+roi = roi - [cx0, cy0]
 det_dir = ROOT / meta["detections"]
 
 
@@ -182,13 +211,15 @@ def draw_labels(img, items, outline=True):
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 BAR = 0 if a.no_bar else 30
-W, H = int(1080 * a.scale) // 2 * 2, int(((FH if a.full else y1 - y0) + BAR) * a.scale) // 2 * 2   # even sizes for H.264
+W, H = int(cw * a.scale) // 2 * 2, int((ch + BAR) * a.scale) // 2 * 2       # even sizes for H.264
 codec = "png" if a.still else "avc1"
 
 
 class StillWriter:                                     # --still: the one frame as PNG, same drawing code
     def write(self, img):
         cv2.imwrite(str(OUT), img)
+        if a.hex:                                      # + the same frame cut to the hexagon, transparent outside
+            cv2.imwrite(str(OUT.with_name(OUT.stem + "_cut.png")), style.hex_crop(img, None, flat=True))
 
     def release(self):
         pass
@@ -216,11 +247,11 @@ for i, s in enumerate(seqs):
         ok, frame = cap.read()
         if not ok:
             sys.exit(f"Stopped: could not decode frame {k} of seq {s}")
-        img = frame.copy() if a.full else frame[y0:y1].copy()
-        if Z != 1:
+        img = frame[cy0:cy0 + ch, cx0:cx0 + cw].copy()
+        if img.shape[:2] != (H - int(round(BAR * Z)), W):
             img = cv2.resize(img, (W, H - int(round(BAR * Z))), interpolation=cv2.INTER_CUBIC)
         dashed(img, roi.astype(float) * Z, PAPER)
-        texts = []
+        texts, marks = [], []
         g = i * SEQ_FRAMES + k
         n_on, n_ling = 0, 0
         for st, det, cx, cy in by_frame.get(g, []):
@@ -230,10 +261,22 @@ for i, s in enumerate(seqs):
             col = LINGER if ling else PASS
             m = M.decode({"size": [y1 - y0, 1080], "counts": cache[k][det][9]})
             cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            cs = [np.round((c_.astype(np.float32) + [0, oy] + 0.5) * Z - 0.5).astype(np.int32) for c_ in cs]
-            cv2.drawContours(img, cs, -1, col, lw(2) if ling else lw(1), cv2.LINE_AA)
+            cs = [np.round((c_.astype(np.float32) + [ox, oy] + 0.5) * Z - 0.5).astype(np.int32) for c_ in cs]
+            if cs:
+                marks.append((cs, col, lw(2) if ling else lw(1)))
             if ling or a.labels == "all":
-                texts.append((("≥" if st["sc"] else "") + f"{dwell:.0f} s", (int((cx + 6) * Z), int((cy - y0 + oy - 6) * Z)), col, a.label_px))
+                texts.append((("≥" if st["sc"] else "") + f"{dwell:.0f} s", (int((cx + ox + 6) * Z), int((cy - y0 + oy - 6) * Z)), col, a.label_px))
+        if a.fill and marks:                                   # translucent fill first, outlines on top
+            layer = img.copy()
+            for cs, col, _ in marks:
+                cv2.drawContours(layer, cs, -1, col, -1, cv2.LINE_AA)
+            img = cv2.addWeighted(layer, a.fill, img, 1 - a.fill, 0)
+        for cs, col, t in marks:
+            if a.shape == "box":
+                bx, by, bw, bh = cv2.boundingRect(np.vstack(cs))
+                cv2.rectangle(img, (bx, by), (bx + bw - 1, by + bh - 1), col, t, cv2.LINE_AA)
+            else:
+                cv2.drawContours(img, cs, -1, col, t, cv2.LINE_AA)
         img = draw_labels(img, texts)
         done = done_ends[:bisect.bisect_left(done_ends, (g, False))]          # completed before this frame
         if BAR:
