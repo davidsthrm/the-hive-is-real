@@ -59,6 +59,8 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 | τ, where passing turns into lingering (two-process fit, censored) | **12.0 s** [10.1, 14.2] | `reports/survival/…/summary.json`, [survival.md](../method/survival.md) |
 | share of lingering arrivals, non-test 2123 (P1 run over whole recordings) | **0.42** [0.40, 0.45] | decision 89 |
 
+| where lingering time lies on the board (median depth, 0 = slit edge, 1 = front edge; decision 102) | **0.49** [0.48, 0.49] (2123, n 4,924), **0.34** [0.34, 0.35] (2125, n 655) | `reports/share/board_paths_final/summary.md` |
+
 **Why τ from data:** the threshold is fitted where the short "passing" and the long "lingering" stay populations cross, instead of being set by hand (regression + threshold, S.74–75).
 
 ## 5. Human reference (Results / Discussion)

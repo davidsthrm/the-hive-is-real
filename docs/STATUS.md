@@ -12,7 +12,7 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 | 3 | labels (92 frames, 5,851 bees) + detector v1 `y26s_l12_n40_s0` | ✅ 16.11. | [models.md](method/models.md), `reports/detector/` |
 | 4 | tracking (P1 = ByteTrack + tight stitching), stay ground truth, freeze, one-time test | ✅ 25.11. | [tracking.md](method/tracking.md), [test_results.md](results/test_results.md), `reports/tracking/`, `reports/test/` |
 | 5 | survival analysis, τ = 12 s | ✅ 23.11., applied to whole recordings 25.11. | [survival.md](method/survival.md), `reports/survival/` |
-| 6 | share per 5-min window, renderer v2; demo clip for the slide-2 hexagon (2125, 140–160 s, decision 99) | ✅ 25./26.11. | `reports/share/`, clip `reports/share/render/demo_hex_2125.mp4` + synced counter card `demo_hex_2125_counter.mp4` (first frame: verweilt 15 = bees already violet; end of clip: passiert 11, verweilt 35; local) |
+| 6 | share per 5-min window, renderer v2; demo clip for the slide-2 hexagon (2125, 140–160 s, decision 99) | ✅ 25./26.11. | `reports/share/`, clip `reports/share/render/demo_hex_2125.mp4` + synced counter card `demo_hex_2125_counter.mp4` (first frame: verweilt 15 = bees already violet; end of clip: passiert 11, verweilt 35; local); **where on the board** (decision 102): lingering time median depth 0.49 (2123) / 0.34 (2125), `reports/share/board_paths_final/`, slide visual `reports/slides/board_paths.png` |
 | 7–9 | discussion, slides, Q&A, rehearsal | 🔄 | [presentation/](presentation/presentation_brief.md), `design/` |
 
 ## Headline results (details and sources: [results/README.md](results/README.md))
@@ -26,7 +26,7 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 | when | David | Claude |
 |---|---|---|
 | Thu 26.11. | numbers into the slides from [results/README.md](results/README.md); blind re-click V1b (human reference for the 0.72) | fill the number ledger in [presentation_brief.md](presentation/presentation_brief.md) and the [qa_prep.md](presentation/qa_prep.md) answers with the test numbers; check every slide number against its source; score V1b |
-| Fri 27.11. | buffer | optional: "where on the board do bees stay?" ([open-questions.md](open-questions.md)), a 2125 renderer clip |
+| Fri 27.11. | buffer | buffer ("where on the board" done 26.11., decision 102; 2125 demo clip done, decision 99) |
 | Sat 28.–Mon 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request |
 | after the rehearsals | PR `phase4/tracking` → `main` | git commands |
 | Tue 01.12. | presentation | |

@@ -11,6 +11,7 @@ Numbered by phase (0x setup, 1x data, 2x labels + detector, 3x tracking + test, 
 | score | `22_eval_masks.py` (frames, Level 1), `36_eval_stays.py` (stays, Level 3) | against the hand labels / hand clicks, with bootstrap intervals |
 | τ | `40_survival.py` | Kaplan–Meier, two-process fit, τ; `--final-test`: frozen τ on whole recordings |
 | share | `50_share.py` | share of lingering arrivals per 5-min window |
+| board | `53_board_paths.py` | where on the board stays spend their time: dwell-weighted paths of passing vs. lingering stays, median depth, map of all detections (`--final-test`) |
 | test | `36g_final_test.py` | freeze + the one-time test (ran 25.11.; refuses a second run) |
 | demo | `51_render_v2.py` | the video with each bee's dwell time, passing vs. lingering colours; `--hex` = crop for the slide-2 demo hexagon (`--fill`, `--shape mask|box`); `--counter` = a second, frame-synced video: card 'passiert / verweilt' (stays since clip start) |
 
@@ -26,6 +27,6 @@ Shared code: `src/tuersteher/` (`scoring.py`, `tracking.py`, `survival.py`, `tes
 | 3 tracking – tried and dropped | `36b_tracker_grid` (first grid) · `36c_tracker_search` (search that found P1) · `36e_bee_identity` · `36f_link_model` · `36h_link_questions` (active-learning app) — outputs in `reports/archive/tracking/` or `reports/tracking/search_V1/` |
 | 3 detector side track | `35_compare_detectors` · `37_sam` · `38_external_data` · `39_detector_story` (speed + selection path) |
 | 4 survival (Phase 5) | `40_survival` |
-| 5 share + demo (Phase 6) | `50_share` · `51_render_v2` · `52_slide_collage` (intro slide) |
+| 5 share + demo (Phase 6) | `50_share` · `51_render_v2` · `52_slide_collage` (intro slide) · `53_board_paths` |
 
 Kaggle GPU training runs from `notebooks/` (`train_yolo26seg.ipynb` = detector v1).
