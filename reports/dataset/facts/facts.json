@@ -1,0 +1,320 @@
+{
+ "date": "2026-11-26T17:08:49",
+ "script": "scripts/54_project_facts.py",
+ "operating_conf": 0.5592458844184875,
+ "every_nth_frame": 30,
+ "bee_length_px": {
+  "2123": 40.0,
+  "2125": 60.0
+ },
+ "recordings": {
+  "2123": {
+   "minutes": 37.54,
+   "sampled_frames": 4500,
+   "bees_on_board_median": 89.0,
+   "bees_on_board_p10": 79.0,
+   "bees_on_board_p90": 97.0,
+   "bees_on_board_max": 111,
+   "mask_area_median_px": 651.5,
+   "bee_length_from_area_ratio_vs_2123": null,
+   "roi_area_px": 203931.0,
+   "board_coverage_median": 0.2806022625299734,
+   "board_coverage_p90": 0.3046819757663131,
+   "share_of_bees_in_crowd_rule_median": 0.7628865979381443,
+   "nearest_neighbour_median_bee_lengths": 0.682541207547209,
+   "by_light": {
+    "even": {
+     "sampled_frames": 2400,
+     "bees_on_board_median": 91.0,
+     "board_coverage_median": 0.2849738391907067,
+     "crowd_share_median": 0.776595744680851
+    },
+    "no labelled frame": {
+     "sampled_frames": 1140,
+     "bees_on_board_median": 89.0,
+     "board_coverage_median": 0.28069788310752164,
+     "crowd_share_median": 0.7708333333333334
+    },
+    "sunny": {
+     "sampled_frames": 960,
+     "bees_on_board_median": 84.0,
+     "board_coverage_median": 0.2692283174210885,
+     "crowd_share_median": 0.7108433734939759
+    }
+   },
+   "traffic": {
+    "stays_file": "data/tracks/rec2123_seq015-089/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv",
+    "predicted_stays_per_min": 714.5,
+    "arrivals_gt_0.25s_per_min": 171.4,
+    "into_hive_per_min (end_type entered_hive)": 193.2,
+    "out_of_hive_per_min (start_type from_hive)": 125.4,
+    "start_types": {
+     "from_crowd": 17112,
+     "from_hive": 4706,
+     "appeared": 3914,
+     "image_border": 550,
+     "entered_board": 469,
+     "clip_start": 72
+    },
+    "end_types_of_arrivals": {
+     "entered_hive": 2767,
+     "into_crowd": 2420,
+     "lost": 944,
+     "left_board": 176,
+     "image_border": 107,
+     "clip_end": 21
+    },
+    "arrivals_end_censored_share": 0.543,
+    "note": "predicted, fragment-inflated (broken tracks start new stays): a relative measure, not a bee count",
+    "mean_bees_on_board": 88.3
+   }
+  },
+  "2125": {
+   "minutes": 10.34,
+   "sampled_frames": 1240,
+   "bees_on_board_median": 37.0,
+   "bees_on_board_p10": 30.0,
+   "bees_on_board_p90": 46.0,
+   "bees_on_board_max": 58,
+   "mask_area_median_px": 1510.25,
+   "bee_length_from_area_ratio_vs_2123": 1.522534744798102,
+   "roi_area_px": 338266.5,
+   "board_coverage_median": 0.1581770586209394,
+   "board_coverage_p90": 0.19355981156868923,
+   "share_of_bees_in_crowd_rule_median": 0.5357345433919456,
+   "nearest_neighbour_median_bee_lengths": 0.7570316968935694,
+   "traffic": {
+    "stays_file": "data/tracks/rec2125_seq000-020/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv",
+    "predicted_stays_per_min": 436.5,
+    "arrivals_gt_0.25s_per_min": 89.0,
+    "into_hive_per_min (end_type entered_hive)": 46.7,
+    "out_of_hive_per_min (start_type from_hive)": 27.4,
+    "start_types": {
+     "from_crowd": 2692,
+     "appeared": 1012,
+     "image_border": 447,
+     "from_hive": 283,
+     "entered_board": 79
+    },
+    "end_types_of_arrivals": {
+     "into_crowd": 415,
+     "lost": 234,
+     "entered_hive": 181,
+     "image_border": 60,
+     "left_board": 25,
+     "clip_end": 5
+    },
+    "arrivals_end_censored_share": 0.776,
+    "note": "predicted, fragment-inflated (broken tracks start new stays): a relative measure, not a bee count",
+    "mean_bees_on_board": 37.7
+   }
+  }
+ },
+ "labels": {
+  "frames": 92,
+  "bees": 5851,
+  "crowd_regions": 408,
+  "flying_flagged": 32,
+  "unsure_flagged": 55,
+  "by_role": {
+   "test": {
+    "frames": 40,
+    "bees": 1945,
+    "bees_per_frame_median": 48.5,
+    "crowd_regions": 155
+   },
+   "train": {
+    "frames": 40,
+    "bees": 3154,
+    "bees_per_frame_median": 80.5,
+    "crowd_regions": 182
+   },
+   "val": {
+    "frames": 12,
+    "bees": 752,
+    "bees_per_frame_median": 62.5,
+    "crowd_regions": 71
+   }
+  },
+  "by_rec": {
+   "2123": {
+    "frames": 72,
+    "bees": 5243,
+    "bees_per_frame_median": 73.0,
+    "crowd_regions_per_frame_mean": 5.0
+   },
+   "2125": {
+    "frames": 20,
+    "bees": 608,
+    "bees_per_frame_median": 30.0,
+    "crowd_regions_per_frame_mean": 2.4
+   }
+  },
+  "by_round": {
+   "1": {
+    "frames": 62,
+    "bees": 3382
+   },
+   "2": {
+    "frames": 30,
+    "bees": 2469
+   }
+  }
+ },
+ "level1_crowding": {
+  "test 2123": {
+   "frames": 20,
+   "f1_median": 0.969,
+   "f1_min": 0.918,
+   "spearman_bees_vs_f1": [
+    0.12,
+    0.605
+   ],
+   "spearman_crowd_area_vs_f1": [
+    0.32,
+    0.163
+   ]
+  },
+  "test 2125": {
+   "frames": 20,
+   "f1_median": 0.94,
+   "f1_min": 0.848,
+   "spearman_bees_vs_f1": [
+    0.05,
+    0.835
+   ],
+   "spearman_crowd_area_vs_f1": [
+    0.08,
+    0.752
+   ]
+  },
+  "val 2123": {
+   "frames": 12,
+   "f1_median": 0.962,
+   "f1_min": 0.878,
+   "spearman_bees_vs_f1": [
+    -0.09,
+    0.795
+   ],
+   "spearman_crowd_area_vs_f1": [
+    0.42,
+    0.181
+   ]
+  },
+  "2123 val+test pooled": {
+   "frames": 32,
+   "spearman_bees_vs_f1": [
+    0.08,
+    0.686
+   ],
+   "f1_median_below_median_bees": 0.964,
+   "f1_median_above_median_bees": 0.969,
+   "median_bees": 64.5
+  }
+ },
+ "level3_crowding": {
+  "V1": {
+   "bees_on_board_median": 87.5,
+   "board_coverage_median": 0.288,
+   "crowd_share_median": 0.749,
+   "gt_stays": 167,
+   "gt_stays_per_min": 334.0,
+   "gt_start_censored_share": 0.67,
+   "mostly_tracked": 0.437,
+   "lingering_F1": 0.72,
+   "share_error": -0.056,
+   "share_true": 0.629,
+   "start_abs_err_median_s": 0.92,
+   "end_abs_err_median_s": 0.8
+  },
+  "T1": {
+   "bees_on_board_median": 95.0,
+   "board_coverage_median": 0.295,
+   "crowd_share_median": 0.786,
+   "gt_stays": 288,
+   "gt_stays_per_min": 288.0,
+   "gt_start_censored_share": 0.7,
+   "mostly_tracked": 0.295,
+   "lingering_F1": 0.581,
+   "share_error": -0.235,
+   "share_true": 0.698,
+   "start_abs_err_median_s": 1.5,
+   "end_abs_err_median_s": 1.29
+  },
+  "T3": {
+   "bees_on_board_median": 43.0,
+   "board_coverage_median": 0.186,
+   "crowd_share_median": 0.585,
+   "gt_stays": 159,
+   "gt_stays_per_min": 159.0,
+   "gt_start_censored_share": 0.62,
+   "mostly_tracked": 0.365,
+   "lingering_F1": 0.649,
+   "share_error": 0.137,
+   "share_true": 0.471,
+   "start_abs_err_median_s": 0.42,
+   "end_abs_err_median_s": 0.52
+  }
+ },
+ "stay_ground_truth": {
+  "per_clip": {
+   "TR01": {
+    "bees_done": 87,
+    "bee_minutes": 12.4,
+    "waypoints": 4409,
+    "clicking_minutes": 21.8,
+    "clip_seconds": 10.0
+   },
+   "TR02": {
+    "bees_done": 76,
+    "bee_minutes": 10.7,
+    "waypoints": 3802,
+    "clicking_minutes": 17.5,
+    "clip_seconds": 10.0
+   },
+   "TR03": {
+    "bees_done": 92,
+    "bee_minutes": 13.0,
+    "waypoints": 4630,
+    "clicking_minutes": 23.9,
+    "clip_seconds": 10.0
+   },
+   "V1": {
+    "bees_done": 170,
+    "bee_minutes": 74.0,
+    "waypoints": 26159,
+    "clicking_minutes": 151.0,
+    "clip_seconds": 90.1
+   },
+   "T1": {
+    "bees_done": 289,
+    "bee_minutes": 99.5,
+    "waypoints": 35725,
+    "clicking_minutes": 208.3,
+    "clip_seconds": 60.1
+   },
+   "T3": {
+    "bees_done": 159,
+    "bee_minutes": 43.6,
+    "waypoints": 15755,
+    "clicking_minutes": 103.6,
+    "clip_seconds": 60.1
+   }
+  },
+  "total": {
+   "bees_done": 873,
+   "bee_minutes": 253.2,
+   "clicking_minutes": 526.1,
+   "waypoints": 90480
+  },
+  "note": "active clicking time from the clicker's meta (sessions active_s); V1b excluded (running)"
+ },
+ "split_leak": {
+  "labelled_frames": 32,
+  "on_board_stays": 2903,
+  "started_in_other_split": 103,
+  "started_in_buffer": 316,
+  "share_other_split": 0.0355,
+  "note": "predicted stays are fragmented (too short), so this is a lower bound of bees seen in two splits"
+ }
+}

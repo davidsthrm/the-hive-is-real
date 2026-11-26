@@ -8,6 +8,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `dataset/exploration/` | board crops, policy examples, sample clips (local images) | `crops_index.csv` | 10, 12 |
 | `dataset/split/` | crowding per frame and the frozen frame list of split v1 | `frames_v1.csv` | 13–15 |
 | `dataset/roi/` | landing-board border proposals (final ROI: `config/roi.json`) | `roi_candidates.json` | 11 |
+| `dataset/facts/` | descriptive facts after the test: 2123 vs. 2125 (density, traffic, bee size), crowding vs. accuracy, hand-label effort, split leak | `facts.md` | 54 `--final-test` |
 | `dataset/labels/` | label version v1.2, conversion reports, label checks, pre-labelling round 2 | `labels_v1.2.md` | 16, 20, 21, 24, 26, 27 |
 | `detector/<model>/eval/` | Level-1 scores per model (AP50, F1, board count, 95 % intervals); `yolo26/eval/learning_curve/y26s_l12_n40_s0_val.json` = detector v1 on val; `*/eval/final_test/` = the one-time test | `yolo26/eval/learning_curve/` | 22, 23 |
 | `detector/runs.csv` | every training run (config, split, seed, metrics) | | 22 `--log` |
@@ -16,6 +17,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `detector/sam_box_to_mask/` | can SAM turn boxes into masks? (side test) | `box_to_mask_sam3_val.md` | 37 |
 | `tracking/final_race/` | **the tracker decision:** every candidate vs. P1, paired (P1 wins, decision 93) | `summary.md` | 36i |
 | `tracking/search_V1/` | how P1 was found: tracker tables, the ladder, the race of cuts | `trackers.csv`, `ladder/` | 36c |
+| `tracking/naive_baseline/` | Level-3 baseline on V1 (val): ByteTrack defaults, no stitching, no crowd rule; track end = stay end vs. censored | `V1__naive_bytetrack_default_ended.json` | 33, 36 |
 | `tracking/diagnosis/` | why bees get lost (hidden under other bees) | `diagnosis.md` | 36d |
 | `tracking/journey.json` | every tracking attempt in order (input of the journey visual) | | by hand, 36j |
 | `tracking/render_v1/` | debug renderer videos (local) | | 34 |

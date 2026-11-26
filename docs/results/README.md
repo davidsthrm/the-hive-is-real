@@ -53,6 +53,16 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 | CoTracker3 as motion model | 0.70 | −0.022 [−0.102, −0.005] | −0.16 |
 | own centroid tracker + stitching | 0.59 | −0.131 [−0.197, −0.054] | −0.35 |
 
+### 3.3 Baselines for the share (26.11., after the test; descriptive, nothing changed)
+| on the clips' hand truth | V1 (val) | T1 (2123) | T3 (2125) | source |
+|---|---|---|---|---|
+| **naive tracker**: ByteTrack defaults, no stitching, no crowd rule, track end = stay end | share 0.07 vs. true 0.63: **−0.56** [−0.70, −0.40]; F1 0.73; mostly tracked 0.34; 1,005 stays | not run (not frozen; David decides) | not run | `reports/tracking/naive_baseline/` |
+| naive tracker, lost = censored | **+0.02** [−0.14, +0.18] | – | – | same |
+| **constant guess 0.50** (no video) | −0.13 | −0.20 | +0.03 (mean abs. 0.12) | computed from the true shares |
+| **P1** | −0.06 | −0.24 | +0.14 (mean abs. 0.14) | [test_results.md](test_results.md) |
+
+**Reading:** censoring, not tracking, makes the share right (−0.56 → +0.02 on V1); stitching makes stays whole (mostly tracked 0.34 → 0.44, 1,005 → 372 stays) but leaves the per-stay F1 unchanged on V1. On the level of the share over a 60-s clip, P1 is **not demonstrably better than a constant guess** on three judgment-chosen clips; the pipeline adds what a constant cannot: a per-stay verdict well above chance, dwell distributions and windows over time. Discussion point, not a slide claim of success.
+
 ## 4. From stays to the answer: τ and the share (Method / Results)
 | number | value | source |
 |---|---|---|

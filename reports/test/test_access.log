@@ -42,3 +42,5 @@ ACCESS	2026-11-26T16:37:47	53_board_paths.py	board positions of stays, whole 212
 ACCESS	2026-11-26T16:38:26	53_board_paths.py	board positions of stays, whole 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-26T16:45:22	53_board_paths.py	board positions of stays, whole 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-26T16:45:43	53_board_paths.py	board positions of stays, whole 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-26T17:08:36	54_project_facts.py	descriptive facts: recordings, crowding vs accuracy, label effort, split leak	manifest 7dac480c90d61f9e
+ACCESS	2026-11-26T17:08:49	54_project_facts.py	descriptive facts: recordings, crowding vs accuracy, label effort, split leak	manifest 7dac480c90d61f9e

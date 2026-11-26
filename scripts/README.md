@@ -27,6 +27,6 @@ Shared code: `src/tuersteher/` (`scoring.py`, `tracking.py`, `survival.py`, `tes
 | 3 tracking – tried and dropped | `36b_tracker_grid` (first grid) · `36c_tracker_search` (search that found P1) · `36e_bee_identity` · `36f_link_model` · `36h_link_questions` (active-learning app) — outputs in `reports/archive/tracking/` or `reports/tracking/search_V1/` |
 | 3 detector side track | `35_compare_detectors` · `37_sam` · `38_external_data` · `39_detector_story` (speed + selection path) |
 | 4 survival (Phase 5) | `40_survival` |
-| 5 share + demo (Phase 6) | `50_share` · `51_render_v2` · `52_slide_collage` (intro slide) · `53_board_paths` |
+| 5 share + demo (Phase 6) | `50_share` · `51_render_v2` · `52_slide_collage` (intro slide) · `53_board_paths` · `54_project_facts` (descriptive facts for the Q&A: 2123 vs. 2125, crowding vs. accuracy, hand-label effort, split leak; `--final-test`) |
 
 Kaggle GPU training runs from `notebooks/` (`train_yolo26seg.ipynb` = detector v1).

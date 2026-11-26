@@ -1,0 +1,44 @@
+# Lernsuite „Die Türsteher“ – Wegweiser (Stand 26.11.2026)
+
+Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`).
+
+## Die Dateien
+| Datei | Was drin ist | Wann lesen |
+|---|---|---|
+| [01_geschichte.md](01_geschichte.md) | **Die ganze Geschichte im Detail**, Schritt für Schritt von der Frage bis zum Testergebnis: was wir gemacht haben, warum, wie es funktioniert, was herauskam, auf welche Folie es gehört | zuerst, einmal ganz |
+| [02_methoden.md](02_methoden.md) | Wie jede Methode und Architektur funktioniert (CNN, YOLO26-seg, Masken, SAM, Kalman, ungarische Methode, ByteTrack, CoTracker3, Stitching, Triplet-Netz, logistische Regression, Active Learning, Kaplan–Meier, Zwei-Prozess-Modell, Bootstrap), mit Skizzen | danach, Kapitel für Kapitel |
+| [03_metriken.md](03_metriken.md) | Jede Metrik, wie sie berechnet wird, was sie bedeutet, wie gut unsere Werte sind; Ground Truth für Detektor und Tracker; Split und Testprotokoll | vor der Q&A unbedingt |
+| [04_versuche.md](04_versuche.md) | Alles, was wir probiert haben, warum, was es brachte, was wir daraus lernen | zum Erzählen der „Reise“ |
+| [05_literatur.md](05_literatur.md) | Literaturkarte: was wir übernommen haben, was uns inspiriert hat, welche Alternativen es gibt, ähnliche Probleme in anderen Bereichen | für Intro und „welche Paper?“ |
+| [06_fragen.md](06_fragen.md) | **Alle deine 38 Fragen**, je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
+| [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | Rückmeldung zu den drei Folien (Screenshots vom 26.11.), was du noch ändern solltest, was am Projekt sich jetzt noch lohnt | heute/morgen, bevor du die Folien fertig machst |
+| [08_selbsttest.md](08_selbsttest.md) | Karteikarten zum Abfragen (Antworten zum Aufklappen) | 28.–30.11., jeden Tag einmal |
+
+Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, Instanzen, Boxen/Masken, naive Baseline, Tracker, Trauben, Testerwartung, Klicks, Masken-Einheitlichkeit, 2125, 5-min-Fenster, Brett-Orte): [../presentation/qa_prep.md](../presentation/qa_prep.md). Die Lernsuite verweist darauf, statt sie zu kopieren.
+
+## Lernplan bis zur Präsentation
+| Tag | Was | Ziel |
+|---|---|---|
+| Do 26.11. | 01 ganz lesen; 07 lesen und die Folienpunkte entscheiden | die Geschichte in eigenen Worten erzählen können |
+| Fr 27.11. | 02 und 03 | jede Methode in zwei Sätzen erklären, jede Zahl einordnen |
+| Sa 28.11. | 04, 05; erste Generalprobe (15 min, Stoppuhr) | die „Reise“ ohne Folie erzählen |
+| So 29.11. | 06 laut durchsprechen; 08 einmal | jede Frage in ≤ 30 s beantworten |
+| Mo 30.11. | 08 nur die Karten, die noch wackeln; zweite Generalprobe | ruhig |
+
+## Die Geschichte in zehn Sätzen (auswendig können)
+1. **Frage:** Wie lange bleibt eine Honigbiene auf dem Flugbrett, und welcher Anteil der ankommenden Bienen verweilt, statt nur durchzulaufen? Wir messen *wie lange*, nie *was* sie tun.
+2. **Warum:** Das Flugbrett ist das Fenster ins Volk, ohne den Stock zu öffnen; wer bleibt, hat einen Grund (Wachen, Fächeln, Abwehr). Bisher werden Ein- und Ausflüge gezählt, nicht Aufenthaltsdauern gemessen.
+3. **Daten:** zwei Aufnahmen von Prof. Schutera (2123: 37,5 min, 2125: 10,3 min), 59,94 Bilder pro Sekunde; 2125 ist ein ungesehener Aufbau und nur Test.
+4. **Finden:** YOLO26s-seg, auf 40 von Hand gelabelten Bildern feinjustiert, findet Bienen fast so gut wie ein zweiter Durchgang von mir selbst (F1 0,962 vs. 0,968) und überträgt auf 2125 (AP50 0,983 → 0,974); die Baseline ohne Lernen fällt von 0,69 auf 0,30.
+5. **Verfolgen:** ByteTrack plus enges Stitching (P1): 44 % der Bienen werden über ihren ganzen Aufenthalt verfolgt. Grenze sind Bienen, die unter anderen verschwinden: 87 % der Identitätsverluste folgen auf eine Verdeckung.
+6. **Wahrheit:** 873 Bienen von Hand verfolgt (253 Bienen-Minuten, rund 9 h Klicken), ohne jede Modellhilfe, damit die Bewertung unabhängig bleibt.
+7. **Trennen:** Kaplan–Meier mit Zensierung („mindestens so lang“) und ein Zwei-Prozess-Modell liefern τ = 12 s [10, 14]: kürzer = passiert, länger = verweilt.
+8. **Ergebnis:** In 2123 verweilen 43 % [41, 45] der 6.512 Ankünfte, in jedem 5-min-Fenster 37–49 %, ohne klaren Verlauf.
+9. **Wie gut:** Pro Aufenthalt stimmt das Urteil „verweilt“ in rund 6 von 10 Fällen (F1 0,58–0,72, Zufall ~0,25); der Anteil lag auf einem 60-s-Testclip 24 Punkte zu tief (2123) bzw. 14 zu hoch (2125).
+10. **Was bleibt:** Verdeckte Bienen sind die Grenze; nächster Schritt sind Bienen in Trauben einzeln zu labeln. 2125 ist nur ein neuer Aufbau, und dass der Anteil etwas über das Volk sagt, ist unser Vorschlag, nicht belegt.
+
+## Vier Dinge, die du in der Q&A nie sagen solltest
+- „Das Modell ist robust / generalisiert.“ → Ein ungesehener Aufbau, nicht mehr (Entscheidung 28).
+- „In 2125 verweilen mehr Bienen.“ → 80 % der Ankünfte sind dort zensiert; der Unterschied ist kein Befund über Bienen ([qa_prep §11](../presentation/qa_prep.md)).
+- „Die Bienen wachen / fächeln dort.“ → Wir messen Orte und Zeiten, kein Verhalten (Entscheidung 4).
+- „Der Anteil ist genau.“ → Auf einem 60-s-Clip lag er bis zu ein Viertel daneben, und auf drei Clips war ein konstantes Raten von 50 % im Mittel nicht schlechter ([06_fragen.md, Frage 30](06_fragen.md#30)).

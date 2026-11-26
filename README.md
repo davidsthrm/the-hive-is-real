@@ -14,7 +14,7 @@ How long does a honeybee stay on the landing board of its hive? Most bees just p
 Licence CC-BY-NC-4.0, gated: no frames, labels or model weights are stored in this repository.
 
 ## Status (26.11.2026)
-- **Done:** pipeline frozen and tested once (25.11., decision 98). Presentation 01.12.2026 (DHBW, Prof. Schutera); slides and rehearsal left. Current state: [docs/STATUS.md](docs/STATUS.md).
+- **Done:** pipeline frozen and tested once (25.11., decision 98). Presentation 01.12.2026 (DHBW, Prof. Schutera); slides and rehearsal left. Current state: [docs/STATUS.md](docs/STATUS.md); German study guide for the talk and Q&A: [docs/lernsuite/](docs/lernsuite/README.md).
 - **Finding bees:** detector v1 (YOLO26s-seg, 40 hand-labelled train frames) reaches mask AP50 0.983 on the 2123 test frames and 0.974 on the unseen recording 2125 (gap +0.009, interval −0.006 to +0.023); the non-learning baseline falls from 0.687 to 0.303. On val it is close to human agreement (F1 0.962 vs. 0.968 on 2 blindly re-labelled frames).
 - **Following bees:** the product pipeline P1 (ByteTrack + tight stitching) follows 44 % of the hand-clicked val bees through at least 80 % of their stay; the limit is bees hidden under other bees. Fifteen tracking attempts, CoTracker3, a learned link model and a learned bee identity did not beat it.
 - **Passing vs. lingering:** stay durations split into two processes (passing, mean 3.2 s; lingering, mean ~100 s); the threshold between them is **τ = 12 s** (95 % interval 10.1–14.2). The verdict "lingering" per stay reaches F1 0.72 on val, 0.58 and 0.65 on the two test clips.
