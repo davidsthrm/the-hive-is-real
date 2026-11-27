@@ -1,4 +1,4 @@
-# Lernsuite „Die Türsteher“ – Wegweiser (Stand 26.11.2026)
+# Lernsuite „Die Türsteher“ – Wegweiser (Stand 27.11.2026)
 
 Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`).
 
@@ -14,8 +14,8 @@ Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wis
 | [03_metriken.md](03_metriken.md) | Jede Metrik, wie sie berechnet wird, was sie bedeutet, wie gut unsere Werte sind; Ground Truth für Detektor und Tracker; Split und Testprotokoll | vor der Q&A unbedingt |
 | [04_versuche.md](04_versuche.md) | Alles, was wir probiert haben, warum, was es brachte, was wir daraus lernen | zum Erzählen der „Reise“ |
 | [05_literatur.md](05_literatur.md) | Literaturkarte: was wir übernommen haben, was uns inspiriert hat, welche Alternativen es gibt, ähnliche Probleme in anderen Bereichen | für Intro und „welche Paper?“ |
-| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen** plus **22 kritische Rückfragen** (43–64: Test nach dem Test, Überanpassung an V1, Zirkularität von τ, eigener Beitrag, ein Annotator, Dauerbetrieb, …), je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
-| [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | Rückmeldung zu den drei Folien (Screenshots vom 26.11.), was du noch ändern solltest, was am Projekt sich jetzt noch lohnt | heute/morgen, bevor du die Folien fertig machst |
+| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen** plus **22 kritische Rückfragen** und **20 neue vom 27.11.** (65–84: V1b, Trauben-Labels, wofür es funktioniert, Wege, Lucas–Kanade / Observable MT, warum ML, warum kein Klassifikator, S.60, Lizenz, Ungleichgewicht, Bildauswahl, Responsible ML, Seeds, Ursache des Testfehlers, Dauergenauigkeit, zwei Baselines, Werkzeuge, Design, eine Woche mehr, HOTA) (43–64: Test nach dem Test, Überanpassung an V1, Zirkularität von τ, eigener Beitrag, ein Annotator, Dauerbetrieb, …), je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
+| [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | **Teil 1 Vortrag:** die Geschichte von der Themenwahl bis zum Anteil (jeder Schritt mit Warum), Zeitplan für 15 min, Sprechtext in Stichpunkten pro Station, Schluss („dreimal Herr der Ringe“), Sätze für schwierige Momente. **Teil 2 Folien:** Folien-Stand (Screenshots 27.11.), was sich noch lohnt (Station-7-Grafik, Mensch-vs.-Modell unter Kaplan–Meier), V1b und wie es auf die Folie kommt, die Trauben-Labels begründen, wofür das Produkt funktioniert, Wege auf dem Brett, ob das Projekt fertig ist, was wir besser gemacht hätten, nächste Schritte | vor dem Fertigmachen der Folien |
 | [08_selbsttest.md](08_selbsttest.md) | Karteikarten zum Abfragen (Antworten zum Aufklappen) | 28.–30.11., jeden Tag einmal |
 
 Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, Instanzen, Boxen/Masken, naive Baseline, Tracker, Trauben, Testerwartung, Klicks, Masken-Einheitlichkeit, 2125, 5-min-Fenster, Brett-Orte): [../presentation/qa_prep.md](../presentation/qa_prep.md). Die Lernsuite verweist darauf, statt sie zu kopieren.
@@ -24,8 +24,8 @@ Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, I
 | Tag | Was | Ziel |
 |---|---|---|
 | Do 26.11. | 01 ganz lesen; 07 lesen und die Folienpunkte entscheiden | die Geschichte in eigenen Worten erzählen können |
-| Fr 27.11. | 02 und 03 | jede Methode in zwei Sätzen erklären, jede Zahl einordnen |
-| Sa 28.11. | 04, 05; erste Generalprobe (15 min, Stoppuhr) | die „Reise“ ohne Folie erzählen |
+| Fr 27.11. | 02 und 03; **07 Teil 1 einmal laut** | jede Methode in zwei Sätzen erklären, jede Zahl einordnen |
+| Sa 28.11. | 04, 05; erste Generalprobe mit [07 Teil 1](07_folien_und_verbesserungen.md) (15 min, Stoppuhr) | die „Reise“ ohne Folie erzählen |
 | So 29.11. | 06 laut durchsprechen; 08 einmal | jede Frage in ≤ 30 s beantworten |
 | Mo 30.11. | 08 nur die Karten, die noch wackeln; zweite Generalprobe | ruhig |
 
@@ -38,7 +38,7 @@ Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, I
 6. **Wahrheit:** 873 Bienen von Hand verfolgt (253 Bienen-Minuten, rund 9 h Klicken), ohne jede Modellhilfe, damit die Bewertung unabhängig bleibt.
 7. **Trennen:** Kaplan–Meier mit Zensierung („mindestens so lang“) und ein Zwei-Prozess-Modell liefern τ = 12 s [10, 14]: kürzer = passiert, länger = verweilt.
 8. **Ergebnis:** In 2123 verweilen 43 % [41, 45] der 6.512 Ankünfte, in jedem 5-min-Fenster 37–49 %, ohne klaren Verlauf.
-9. **Wie gut:** Pro Aufenthalt stimmt das Urteil „verweilt“ in rund 6 von 10 Fällen (F1 0,58–0,72, Zufall ~0,25); der Anteil lag auf einem 60-s-Testclip 24 Punkte zu tief (2123) bzw. 14 zu hoch (2125).
+9. **Wie gut:** Pro Aufenthalt stimmt das Urteil „verweilt“ in rund 6 von 10 Fällen (F1 0,58–0,72; wer jede Biene „verweilt“ nennt, käme auf 0,38–0,45); der Anteil lag auf einem 60-s-Testclip 24 Punkte zu tief (2123) bzw. 14 zu hoch (2125).
 10. **Was bleibt:** Verdeckte Bienen sind die Grenze; nächster Schritt sind Bienen in Trauben einzeln zu labeln. 2125 ist nur ein neuer Aufbau, und dass der Anteil etwas über das Volk sagt, ist unser Vorschlag, nicht belegt.
 
 ## Vier Dinge, die du in der Q&A nie sagen solltest

@@ -8,6 +8,8 @@ Input:  reports/detector/yolo26/eval/final_test/y26s_l12_n40_s0_test.json, repor
 Output: reports/slides/test_level1.png   slide style: AP50 per subgroup, detector vs. baseline (body size)
         reports/slides/test_share.png    slide style: share of lingering arrivals, hand-clicked vs. predicted,
                                                  and lingering F1, per clip (body size)
+        reports/slides/station7_test.png slide style: station 7 of slide 3 as one graphic: F1 with chance mark and the
+                                          share as an arrow hand-clicked -> measured per clip (val, test 2123, test 2125)
         reports/test/test_overview.png    report style (English): Level 1 AP50 + F1, Level 3 share error per
                                                  variant, F1 and mostly tracked per clip
         (numbers only, no dataset pixels; PNGs under reports/ are git-ignored)
@@ -164,3 +166,39 @@ ax.set_title("Level 3: lingering F1 (dot, 95 %)\nand mostly tracked (square), pr
 ax.set_xlabel("score")
 fig.subplots_adjust(left=0.10, right=0.98, top=0.78, bottom=0.14)
 save(fig, TEST / "test_overview.png", transparent=False)
+
+# ---------------------------------------------------------------- slide (3): station 7 as one graphic (slide 3, story side)
+# per clip: lingering F1 with the F1 of the trivial guess "every bee lingers" (2p / (1 + p), p = prevalence; the
+# prevalence itself is the chance level of AP, not of F1), and the share as an arrow from the hand-clicked value (hollow, ink) to the
+# measured value (violet), labelled with the error in points; one row per clip, val first. Body width, 7.2 cm high.
+style.use("slide")
+fig, (axf, axs) = plt.subplots(1, 2, figsize=style.cm(style.BODY_CM[0], 8.0), sharey=True,
+                               gridspec_kw=dict(width_ratios=[1, 1.3], wspace=0.28))
+rows = [("V1", "Val 2123"), ("T1", "Test 2123"), ("T3", "Test 2125 neu")]
+n = len(rows)
+style.comma(axf)
+for r, (clip, lab) in enumerate(rows):
+    y = n - 1 - r
+    d = L3[f"{clip}__primary"]; ci_ = d["ci95"]
+    style.ci(axf, y, d["F1"], *ci_["F1"], color="green")
+    f1_all = 2 * d["prevalence"] / (1 + d["prevalence"])     # F1 of "every bee lingers" (recall 1, precision = prevalence)
+    axf.plot([f1_all] * 2, [y - 0.28, y + 0.28], color=C["muted"], lw=style.pt("stroke-hair") * 2)
+    axf.text(ci_["F1"][1] + 0.05, y, style.de(d["F1"], 2), ha="left", va="center", color=C["green"], fontweight=600)
+    t, p = d["km_known_true"], d["km_known_pred"]
+    axs.annotate("", xy=(p, y), xytext=(t, y), arrowprops=dict(arrowstyle="-|>", color=C["violet"], lw=2.5,
+                                                               shrinkA=9, shrinkB=7, mutation_scale=16))
+    axs.plot([t], [y], "o", ms=13, mfc=C["paper"], mec=C["ink"], mew=2.5, zorder=4)
+    axs.plot([p], [y], "o", ms=13, color=C["violet"], zorder=4)
+    axs.text(1.03, y, f"{(p - t) * 100:+.0f}".replace("-", "−"), ha="left", va="center", color=C["ink"], fontweight=600,
+             transform=axs.get_yaxis_transform())
+    axf.text(-0.05, y, f"{lab} ({d['n_gt']})", ha="right", va="center", color=C["ink"], transform=axf.get_yaxis_transform())
+axf.set_xlim(0, 1.2); axs.set_xlim(0.35, 0.8)
+axf.set_xticks([0, 0.5, 1]); axs.set_xticks([0.4, 0.6, 0.8], ["40 %", "60 %", "80 %"])
+for ax in (axf, axs):
+    ax.set_ylim(-0.6, n - 0.4); ax.set_yticks([]); ax.grid(axis="y", visible=False); ax.spines["left"].set_visible(False)
+axf.set_title("F1 verweilen", color=C["green"], fontweight=600, loc="left")
+axs.set_title("Anteil verweilt", color=C["violet"], fontweight=600, loc="left")
+fig.subplots_adjust(left=0.29, right=0.92, top=0.86, bottom=0.36)
+fig.text(0.01, 0.015, "Strich = alles als verweilt raten; Pfeil: von Hand (hohl) zu gemessen (voll),\nZahl = Fehler in Prozentpunkten; n = Aufenthalte von Hand",
+         color=C["ink-2"], ha="left", va="bottom")
+save(fig, a.out / "station7_test.png", transparent=True)

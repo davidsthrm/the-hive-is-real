@@ -2,7 +2,7 @@
 
 How we measure whether Die Türsteher works. There are three levels, because a benchmark scores a model, not a system (lecture S.44). The core of the project is Level 3: the lingering share the beekeeper sees. Every number is a distribution with a bootstrap CI and its n (S.40–42); subgroups 2123 sunny / 2123 even / 2125 (S.255). Binding rules: [AGENTS.md](../../AGENTS.md) "Evaluation protocol", [lecture_rules.md](../reference/lecture_rules.md).
 
-**Status 26.11.2026:** Levels 1 and 3 are done, including the one-time test (25.11., decision 98). The numbers are in [results/README.md](../results/README.md) and [test_results.md](../results/test_results.md); this page says how they were measured. Still open is only the **human reference for stays (V1b)**. Its scoring was rewritten on 26.11. because the old plan could not work (§ Human reference, decision 103). Nothing here changes a frozen setting or a test number.
+**Status 26.11.2026:** Levels 1 and 3 are done, including the one-time test (25.11., decision 98). The numbers are in [results/README.md](../results/README.md) and [test_results.md](../results/test_results.md); this page says how they were measured. The **human reference for stays (V1b)** was scored on 27.11. (decision 111; `reports/tracking/human_ceiling/`). Its scoring had been rewritten on 26.11. because the old plan could not work (§ Human reference, decision 103). Nothing here changes a frozen setting or a test number.
 
 ## 0. Terms used below: how they work and why (24.11.)
 Each with a **Sprechsatz** (German, for the Q&A). Detector terms (IoU, AP50, AP50:95, F1): [models.md §0.1](models.md). Survival terms (Kaplan–Meier, censoring, τ, cluster bootstrap): [survival.md](survival.md).
@@ -104,7 +104,7 @@ The P1 file is the one scored in the final race (`reports/tracking/final_race/P1
 5. val clip V1 ✅
 6. test clips T1, T3 ✅
 7. freeze and the one-time test ✅ (25.11., decision 98)
-8. blind second pass V1b (10 s), then the scorer change for the type table and the two runs above: open
+8. blind second pass V1b (10 s) and the two runs above ✅ (27.11., decision 111); the type table is built outside the frozen scorer by `scripts/36o_human_reference.py`
 
 ## Slides (S.16)
 | Slide | Numbers |

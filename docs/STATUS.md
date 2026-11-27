@@ -1,4 +1,4 @@
-# STATUS – as of 26.11.2026
+# STATUS – as of 27.11.2026
 
 Where the project stands and what is left, nothing else. Numbers with intervals and explanations: [results/README.md](results/README.md). Why things were decided: [decisions.md](decisions.md). Open: [open-questions.md](open-questions.md). Day logs, reviews and fixes up to 25.11.: [archive/STATUS_log_2026-11-23_to_25.md](archive/STATUS_log_2026-11-23_to_25.md), [archive/STATUS_log_2026-11-16_to_22.md](archive/STATUS_log_2026-11-16_to_22.md).
 
@@ -20,6 +20,7 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 - **Following bees:** 44 % of the hand-clicked val bees are followed through ≥ 80 % of their stay (goal was 75 %); the limit is bees hidden under other bees. Nothing beat P1 in the final race (decision 93).
 - **τ = 12 s** [10.1, 14.2] from the two-process fit on the non-test 2123 video.
 - **Lingering verdict per stay (F1):** 0.72 val, 0.58 test 2123, 0.65 test 2125.
+- **Human reference (V1b, decision 111):** on the same 10 s, human vs. human mostly tracked 0.86, verdict F1 (> 5 s) 0.95; P1 vs. human 0.52 / 0.75. Rarely hidden bees: P1 0.72 (human 0.95); often hidden: 0.26 (human 0.65). Failure modes on V1: ID switch 27 % of bee-frames, 87 % of identity losses follow an occlusion ([tracking_failures.md](results/tracking_failures.md)).
 - **Share of lingering arrivals:** whole 2123 0.43 [0.41, 0.45] (0.37–0.49 per 5-min window, no trend); whole 2125 0.72 [0.65, 0.78], but 80 % of its arrivals end censored (0.47 if lost means left). On a 60-s test clip the share was off by −0.24 (2123) and +0.14 (2125), so window shares carry that error on top of their interval.
 
 **26.11.:** German study guide for the talk and the Q&A in [lernsuite/](lernsuite/README.md) (story, methods, metrics, attempts, literature, 42 answers, slide feedback, flash cards); as a click-through app in the design system: `docs/lernsuite/app/index.html` (`scripts/06_lernsuite_app.py`). **27.11.:** extended so nothing is only in the English docs: 20 deep-dive expandables (formulas, losses, architectures, paper details), section E on the ten post-test literature methods, 38 paper fact sheets, 22 critical follow-up questions (43–64), and an app appendix with all 142 Markdown files of the repo (foldable sections, full-text search, suite links open the document). New descriptive numbers (nothing in the frozen pipeline changed): naive Level-3 baseline on V1 (share −0.56 with track end = stay end, +0.02 censored; `reports/tracking/naive_baseline/`), constant-guess comparison ([results/README.md §3.3](results/README.md)), 2123 vs. 2125, crowding vs. accuracy, hand-label effort (873 bees, 253 bee-minutes, ~8.8 h) and split leak (`scripts/54_project_facts.py`, `reports/dataset/facts/facts.md`).
@@ -28,11 +29,13 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 
 **27.11., night 2 (decisions 108–110):** deep literature search (five threads, report `docs/research/deep_research/reports/`) and ten more settings from five methods (anTraX, BiVOSIA, identity-checked hidden-bee links, a count-only queueing estimator, Peterson bounds): **none beats P1**; P1 and every reported number stay. Peterson band for the share added (2123: 0.16–0.97 around 0.42).
 
+**27.11. (decision 111):** V1b scored (`36o_human_reference.py`, type table outside the frozen scorer); movement paths from hand clicks, descriptive (`56_movement_paths.py`); slide visuals `station7_test.png` (F1 with the trivial-guess mark, share as arrows hand → measured) and `human_vs_model.png` (under the Kaplan–Meier panel); F1 chance mark corrected (2p/(1+p), not the prevalence); study guide: talk in bullet points with the story (07 part 1), 84 Q&A answers, audit findings resolved.
+
 ## What is left
 | when | David | Claude |
 |---|---|---|
-| Thu 26.11. | numbers into the slides from [results/README.md](results/README.md); blind re-click V1b (human reference on V1 0–10 s at τ′ 5 s, not for the 0.72: decision 103) | fill the number ledger in [presentation_brief.md](presentation/presentation_brief.md) and the [qa_prep.md](presentation/qa_prep.md) answers with the test numbers; check every slide number against its source; once V1b is done: scorer change for the type table, then score V1b and P1 on V1 0–10 s ([evaluation_plan.md](method/evaluation_plan.md) § Human reference) |
-| Fri 27.11. | buffer | buffer ("where on the board" done 26.11., decision 102; 2125 demo clip done, decision 99) |
+| Fri 27.11. | slides: station-7 graphic and `human_vs_model.png` under Kaplan–Meier, F1 mark „alle verweilen“ ([lernsuite 07, Folien B](lernsuite/07_folien_und_verbesserungen.md)) | done: V1b, failure modes, paths, study guide |
+| Sun 29.11. | renderer demo (morning, not critical) | on request |
 | Sat 28.–Mon 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request |
 | after the rehearsals | PR `phase5/results` → `main` (`phase4/tracking` merged as #5) | git commands |
 | Tue 01.12. | presentation | |

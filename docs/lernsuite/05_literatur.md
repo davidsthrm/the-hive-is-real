@@ -211,7 +211,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>van der Laan & McKeague (1998); Goetghebeur & Ryan (1995); Reisser et al. (2020) (aus der Recherche, nicht umgesetzt)</summary>
 
-**van der Laan & McKeague / Goetghebeur & Ryan:** Wenn der *Typ* eines Endes unsicher ist (bei uns: „ins Loch“ oder „verloren“?), ist der naive Schätzer inkonsistent; man gewichtet jedes unsichere Ende mit der Wahrscheinlichkeit, dass es ein echtes Ende ist. **Reisser et al. (Einzelmolekül-Verweilzeiten):** Bleichen des Farbstoffs ist von echtem Ablösen nicht zu unterscheiden und multipliziert die wahre Überlebenskurve – trennbar, indem man eine Bedingung variiert, die nur die Verlustrate ändert. Für Bienen wäre das die Dichte. Und: 80 % der *Ereignisse*, aber nur 6 % der gebundenen *Moleküle* gehörten zur schnellen Klasse – dasselbe wie bei uns „42 % der Ankünfte, aber ~96 % der Bienen-Sekunden“.
+**van der Laan & McKeague / Goetghebeur & Ryan:** Wenn der *Typ* eines Endes unsicher ist (bei uns: „ins Loch“ oder „verloren“? – genau die Schlitz-Asymmetrie aus [Frage 78](06_fragen.md#78)), ist der naive Schätzer inkonsistent; man gewichtet jedes unsichere Ende mit der Wahrscheinlichkeit, dass es ein echtes Ende ist. **Reisser et al. (Einzelmolekül-Verweilzeiten):** Bleichen des Farbstoffs ist von echtem Ablösen nicht zu unterscheiden und multipliziert die wahre Überlebenskurve – trennbar, indem man eine Bedingung variiert, die nur die Verlustrate ändert. Für Bienen wäre das die Dichte. Und: 80 % der *Ereignisse*, aber nur 6 % der gebundenen *Moleküle* gehörten zur schnellen Klasse – dasselbe wie bei uns „42 % der Ankünfte, aber ~96 % der Bienen-Sekunden“.
 
 </details>
 
