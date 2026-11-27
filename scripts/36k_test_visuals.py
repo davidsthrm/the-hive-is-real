@@ -170,9 +170,10 @@ save(fig, TEST / "test_overview.png", transparent=False)
 # ---------------------------------------------------------------- slide (3): station 7 as one graphic (slide 3, story side)
 # per clip: lingering F1 with the F1 of the trivial guess "every bee lingers" (2p / (1 + p), p = prevalence; the
 # prevalence itself is the chance level of AP, not of F1), and the share as an arrow from the hand-clicked value (hollow, ink) to the
-# measured value (violet), labelled with the error in points; one row per clip, val first. Body width, 7.2 cm high.
+# measured value (violet), labelled with the error in points; one row per clip, val first. Sized for the station-7 slot
+# of slide 3 (19.9 x 4.4 cm); the legend sits in the slide's caption line, not in the image.
 style.use("slide")
-fig, (axf, axs) = plt.subplots(1, 2, figsize=style.cm(style.BODY_CM[0], 8.0), sharey=True,
+fig, (axf, axs) = plt.subplots(1, 2, figsize=style.cm(style.BODY_CM[0], 4.4), sharey=True,
                                gridspec_kw=dict(width_ratios=[1, 1.3], wspace=0.28))
 rows = [("V1", "Val 2123"), ("T1", "Test 2123"), ("T3", "Test 2125 neu")]
 n = len(rows)
@@ -195,10 +196,10 @@ for r, (clip, lab) in enumerate(rows):
 axf.set_xlim(0, 1.2); axs.set_xlim(0.35, 0.8)
 axf.set_xticks([0, 0.5, 1]); axs.set_xticks([0.4, 0.6, 0.8], ["40 %", "60 %", "80 %"])
 for ax in (axf, axs):
-    ax.set_ylim(-0.6, n - 0.4); ax.set_yticks([]); ax.grid(axis="y", visible=False); ax.spines["left"].set_visible(False)
-axf.set_title("F1 verweilen", color=C["green"], fontweight=600, loc="left")
-axs.set_title("Anteil verweilt", color=C["violet"], fontweight=600, loc="left")
-fig.subplots_adjust(left=0.29, right=0.92, top=0.86, bottom=0.36)
-fig.text(0.01, 0.015, "Strich = alles als verweilt raten; Pfeil: von Hand (hohl) zu gemessen (voll),\nZahl = Fehler in Prozentpunkten; n = Aufenthalte von Hand",
-         color=C["ink-2"], ha="left", va="bottom")
+    ax.set_ylim(-0.5, n - 0.5); ax.set_yticks([]); ax.grid(axis="y", visible=False); ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="x", pad=2)
+axf.set_title("F1 verweilen", color=C["green"], fontweight=600, loc="left", fontsize=16, pad=4)
+axs.set_title("Anteil verweilt", color=C["violet"], fontweight=600, loc="left", fontsize=16, pad=4)
+fig.subplots_adjust(left=0.29, right=0.92, top=0.84, bottom=0.17)
+# legend for the slide caption: "Strich: alle verweilen raten; Pfeil: von Hand → gemessen; Zahl: Fehler in Punkten"
 save(fig, a.out / "station7_test.png", transparent=True)

@@ -137,7 +137,7 @@ def occlusion(G):
     out = []
     for i, g in enumerate(G):
         n = tot = 0
-        for f in range(g["s"], g["e"] + 1, 3):
+        for f in range(g["s"], g["e"] + 1):           # every frame, as 36l
             act = [k for k, h in enumerate(G) if h["s"] <= f <= h["e"]]
             P = np.array([pos(G[k]["path"], f) for k in act]); me = act.index(i)
             own = False
@@ -255,7 +255,7 @@ if a.visuals:
     style.use("slide")
     R = res["0-10 s"]["comps"]
     lab_de = {"rarely hidden (< 5 %)": "selten", "sometimes (5-25 %)": "manchmal", "often (>= 25 %)": "oft"}
-    W, H = style.PANEL_CM[0], 8.4
+    W, H = style.PANEL_CM[0], 7.6
     fig, ax = plt.subplots(figsize=style.cm(W, H))
     style.comma(ax)
     keys = [g for g, _, _ in GROUPS]
@@ -279,8 +279,7 @@ if a.visuals:
                               mfc=style.C[col] if filled else style.C["paper"], transform=fig.transFigure))
         fig.text(x0 + 0.06, 0.97, txt, color=style.C[col], fontweight=600 if filled else 400, ha="left", va="top")
     ax.set_xlabel("ganz verfolgt (≥ 80 %) →")
-    fig.subplots_adjust(left=0.27, right=0.80, top=0.86, bottom=0.30)
-    fig.text(0.03, 0.01, "Val 2123, gleiche 10 s", color=style.C["ink-2"], ha="left", va="bottom")
+    fig.subplots_adjust(left=0.27, right=0.80, top=0.84, bottom=0.20)
     p_ = ROOT / "reports/slides/human_vs_model.png"
     fig.savefig(p_, transparent=True); plt.close(fig)
     print("visual:", p_.relative_to(ROOT))

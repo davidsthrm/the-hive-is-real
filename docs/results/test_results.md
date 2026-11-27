@@ -69,7 +69,7 @@ Source: `reports/test/summary.md` and `reports/test/<clip>__<variant>.json` (`sc
 1. **Finding bees transfers:** detector AP50 0.98 on 2123 and 0.97 on 2125 (gap +0.009 [−0.006, +0.023]); the non-learning baseline drops from 0.69 to 0.30. Learning pays off most where the setup changes (S.29–30).
 2. **The lingering verdict per bee is right in about 6 of 10 cases** on test (F1 0.58 on 2123, 0.65 on 2125, chance about 0.25), lower than on val (0.72): V1 was the clip every tracking choice was tuned on.
 3. **The share is the weak link:** −0.24 on the 2123 test clip, +0.14 on the 2125 clip; a single clip is not enough to tell the sign of the bias. Per-window shares of whole recordings (§4) therefore carry an estimator error of the order of ±0.25 on top of their sampling interval; trends within a recording are more robust than levels (the same pipeline errs in the same way within one setup — an assumption, not tested).
-4. **Whole recordings (§4):** 2123 0.43 [0.41, 0.45] of 6,512 arrivals lingered (37.5 min, 0.37–0.49 per 5-min window, no trend); 2125 0.72 [0.65, 0.78] of 837 (10.3 min), but 80 % of the 2125 arrivals end censored, so that share depends on the censoring assumption (lost = ended: 0.47). The two recordings are not compared as bee behaviour.
+4. **Whole recordings (§4):** 2123 0.43 [0.41, 0.45] of 6,512 arrivals lingered (37.5 min, 0.37–0.49 per 5-min window, no trend); 2125 0.72 [0.65, 0.78] of 837 (10.3 min), but 81 % of the 2125 arrivals end censored, so that share depends on the censoring assumption (lost = ended: 0.47). The two recordings are not compared as bee behaviour.
 5. Limits: one 60-s test clip per recording; cluster-bootstrap intervals over stays are optimistic; one unseen setup.
 
 ## 4. Whole recordings: share per 5-min window and per recording (steps 7–8, 25.11.2026)
@@ -82,7 +82,7 @@ Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test bloc
 | 2125 | 10.3 | 4,309 | 837 (161) | 156 | **0.72** [0.65, 0.78] | 0.68 [0.62, 0.75] | 0.47 [0.43, 0.52] | 44.3 [28.0, 44.3] | 21.3 [19.5, 22.8] | T3 +0.14 [−0.09, +0.37] |
 
 - 2123 whole (0.43) agrees with the non-test part used for τ (0.42 [0.40, 0.45], 5,511 arrivals): the test blocks add nothing unusual.
-- **2125 rests on censoring:** 80 % of its arrivals end censored (into a crowd 47 %, lost 27 %, image border 6 %; 2123: 54 %), only 161 of 837 have an observed end. Kaplan–Meier carries those bees along with the ones still at risk, so the share depends on the censoring assumption much more than in 2123: 0.72 with lost = censored, 0.47 with lost = ended (only `lost` switched; crowd ends stay censored). The 2125 median (44.3 s) sits on a step of few events, so its interval touches the estimate.
+- **2125 rests on censoring:** 81 % of its arrivals end censored (into a crowd 47 %, lost 27 %, image border 6 %; 2123: 54 %), only 161 of 837 have an observed end. Kaplan–Meier carries those bees along with the ones still at risk, so the share depends on the censoring assumption much more than in 2123: 0.72 with lost = censored, 0.47 with lost = ended (only `lost` switched; crowd ends stay censored). The 2125 median (44.3 s) sits on a step of few events, so its interval touches the estimate.
 - **The gap 2123 vs. 2125 (0.43 vs. 0.72) is not a finding about the bees.** The two recordings differ in setup, crowding and tracking quality as well, and the measured clip errors have opposite signs (2123 −0.24, 2125 +0.14). One unseen setup only.
 
 ### 4.2 Per 5-min window (recording clock; a stay belongs to the window it starts in)

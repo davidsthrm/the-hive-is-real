@@ -10,7 +10,8 @@ Input:  stays of the P1 pipeline (scripts/32_track.py + scripts/33_stays.py --be
         printed if missing); data/raw/metadata.csv (start time of every sequence in its recording)
 Output: reports/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
         (numbers only; the PNG is drawn from them, no dataset pixels); --visuals (slide style, src/tuersteher/style.py):
-        reports/slides/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm)
+        reports/slides/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm),
+        km_panel_top[_final].png (the same, 10.72 x 10 cm, for a second chart underneath)
 
 What is computed (docs/research/research_lingering.md section 4 rule 8 = D6, decisions 15, 48, 83):
 - Windows of 5 min on the recording clock (start_time_s from the dataset metadata, windows [0, 300), [300, 600), ...);
@@ -315,33 +316,37 @@ if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transp
     print("visual:", rel(VIS / f"share_windows{sfx}.png"))
 
     # 2. the results panel of slide 3: Kaplan-Meier step curve per recording (arrivals > t0, lost = censored),
-    #    censored stays as short vertical ticks (style.km), tau as the one strong line (style.tau); panel size 10.72 x 19.05 cm
-    fig = plt.figure(figsize=st_.figsize(st_.PANEL_CM))
-    W_, H_ = st_.PANEL_CM
-    ax = fig.add_axes([2.6 / W_, 2.6 / H_, (W_ - 2.6 - 1.0) / W_, (H_ - 2.6 - 3.4) / H_])
-    st_.comma(ax)
-    tmax, styles, ends = 75, {0: ("ink", "-"), 1: ("ink-2", (0, (6, 3)))}, []
-    for c, rec in enumerate(recs):
-        sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
-        t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
-        K = sv.km(t, ~ec)
-        u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]])
-        if t.max() > u[-1]:                                       # the curve stays flat until the last (censored) stay
-            u = np.append(u, t.max()); S = np.append(S, S[-1])
-        u = np.minimum(u, tmax); keep = np.r_[True, np.diff(u) > 0] | (u < tmax)
-        col, ls = styles[c % 2]
-        cens = np.unique(np.round(t[ec & (t <= tmax)]))            # ticks merged to 1-s positions (they overlap anyway)
-        st_.km(ax, u[keep], S[keep], col, censor_t=cens, ls=ls)
-        ends.append((S[keep][-1], rec, col, len(t)))
-    for k, (_, rec, col, n_) in enumerate(ends):                       # key in the empty upper right: line sample + n
-        y_ = 0.90 - 0.08 * k
-        ax.plot([tmax * 0.30, tmax * 0.40], [y_, y_], color=st_.C[col], ls=styles[k % 2][1], lw=st_.pt("stroke-hair") * 1.5)
-        ax.text(tmax * 0.43, y_, f"{rec}, n = {n_}", color=st_.C[col], ha="left", va="center", fontweight=600)
-    st_.tau(ax, a.tau, label=tau_txt)
-    ax.text(a.tau / 2, 0.03, "passiert", color=st_.GREEN, ha="center", fontweight=600)
-    ax.text(a.tau + (tmax - a.tau) / 2, 0.03, "verweilt", color=st_.LINGER, ha="center", fontweight=600)
-    ax.set_xlim(0, tmax); ax.set_ylim(0, 1)
-    ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
-    ax.yaxis.set_major_formatter(pct_fmt)
-    fig.savefig(VIS / f"km_panel{sfx}.png", transparent=True); plt.close(fig)
-    print("visual:", rel(VIS / f"km_panel{sfx}.png"))
+    #    censored stays as short vertical ticks (style.km), tau as the one strong line (style.tau). Two sizes: the whole
+    #    panel (10.72 x 19.05 cm, km_panel) and its top part (10.72 x 10 cm, km_panel_top) for a second chart underneath.
+    #    Key under the x axis: line colour, n and censored share per recording (lost or into a crowd before the end).
+    for tag, (W_, H_), (mb, mt) in (("", st_.PANEL_CM, (4.0, 3.4)), ("_top", (st_.PANEL_CM[0], 10.0), (3.5, 0.9))):
+        fig = plt.figure(figsize=st_.figsize((W_, H_)))
+        ax = fig.add_axes([2.6 / W_, mb / H_, (W_ - 2.6 - 1.0) / W_, (H_ - mb - mt) / H_])
+        st_.comma(ax)
+        tmax, styles, ends = 75, {0: ("ink", "-"), 1: ("green", "-")}, []   # solid lines, told apart by colour (David 27.11.)
+        for c, rec in enumerate(recs):
+            sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
+            t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
+            K = sv.km(t, ~ec)
+            u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]])
+            if t.max() > u[-1]:                                   # the curve stays flat until the last (censored) stay
+                u = np.append(u, t.max()); S = np.append(S, S[-1])
+            u = np.minimum(u, tmax); keep = np.r_[True, np.diff(u) > 0] | (u < tmax)
+            col, ls = styles[c % 2]
+            cens = np.unique(np.round(t[ec & (t <= tmax)]))        # ticks merged to 1-s positions (they overlap anyway)
+            st_.km(ax, u[keep], S[keep], col, censor_t=cens, ls=ls)
+            ends.append((S[keep][-1], rec, col, len(t), ec.mean()))
+        from matplotlib.lines import Line2D                       # key under the x axis: no label can touch a curve
+        for k, (_, rec, col, n_, cz) in enumerate(ends):
+            yk = (mb - 2.05 - 0.75 * k) / H_
+            fig.add_artist(Line2D([0.6 / W_, 1.5 / W_], [yk, yk], color=st_.C[col], lw=st_.pt("stroke-hair") * 2.5))
+            fig.text(1.7 / W_, yk, f"{rec}: n = {n_:,}".replace(",", ".") + f", {cz * 100:.0f} % zensiert", color=st_.C[col],
+                     ha="left", va="center", fontweight=600)
+        st_.tau(ax, a.tau, label=tau_txt)
+        ax.text(a.tau / 2, 0.03, "passiert", color=st_.GREEN, ha="center", va="bottom", rotation=90, fontweight=600)  # fits left of tau
+        ax.text(a.tau + (tmax - a.tau) / 2, 0.03, "verweilt", color=st_.LINGER, ha="center", fontweight=600)
+        ax.set_xlim(0, tmax); ax.set_ylim(0, 1)
+        ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
+        ax.yaxis.set_major_formatter(pct_fmt)
+        fig.savefig(VIS / f"km_panel{tag}{sfx}.png", transparent=True); plt.close(fig)
+        print("visual:", rel(VIS / f"km_panel{tag}{sfx}.png"))

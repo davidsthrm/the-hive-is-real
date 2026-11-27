@@ -43,6 +43,6 @@ Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, I
 
 ## Vier Dinge, die du in der Q&A nie sagen solltest
 - „Das Modell ist robust / generalisiert.“ → Ein ungesehener Aufbau, nicht mehr (Entscheidung 28).
-- „In 2125 verweilen mehr Bienen.“ → 80 % der Ankünfte sind dort zensiert; der Unterschied ist kein Befund über Bienen ([qa_prep §11](../presentation/qa_prep.md)).
+- „In 2125 verweilen mehr Bienen.“ → 81 % der Ankünfte sind dort zensiert; der Unterschied ist kein Befund über Bienen ([qa_prep §11](../presentation/qa_prep.md)).
 - „Die Bienen wachen / fächeln dort.“ → Wir messen Orte und Zeiten, kein Verhalten (Entscheidung 4).
 - „Der Anteil ist genau.“ → Auf einem 60-s-Clip lag er bis zu ein Viertel daneben, und auf drei Clips war ein konstantes Raten von 50 % im Mittel nicht schlechter ([06_fragen.md, Frage 30](06_fragen.md#30)).
