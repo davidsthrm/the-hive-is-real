@@ -18,6 +18,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `tracking/final_race/` | **the tracker decision:** every candidate vs. P1, paired (P1 wins, decision 93) | `summary.md` | 36i |
 | `tracking/search_V1/` | how P1 was found: tracker tables, the ladder, the race of cuts | `trackers.csv`, `ladder/` | 36c |
 | `tracking/naive_baseline/` | Level-3 baseline on V1 (val): ByteTrack defaults, no stitching, no crowd rule; track end = stay end vs. censored | `V1__naive_bytetrack_default_ended.json` | 33, 36 |
+| `tracking/attempts_v2/` | after the test, on V1 + TR01–TR03: contact cuts, identity-aware relinking, appearance in the association, slit end rules (decisions 103–107); none beats P1 | `summary.md` | 36n, 36m |
 | `tracking/diagnosis/` | why bees get lost (hidden under other bees) | `diagnosis.md` | 36d |
 | `tracking/journey.json` | every tracking attempt in order (input of the journey visual) | | by hand, 36j |
 | `tracking/render_v1/` | debug renderer videos (local) | | 34 |
@@ -27,6 +28,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `share/…__tau12/` | share of lingering arrivals per 5-min window, non-test 2123 | `summary.md` | 50 |
 | `share/…__tau12_final/` | the same on the whole recordings 2123 + 2125 (**final**) | `summary.md` | 50 `--final-test` |
 | `share/render/` | renderer v2 demo clip and still (local) | | 51 |
+| `share/counts_estimator/` | share without tracking from the count autocorrelation (not adopted) and Peterson bounds of the tracked share (decisions 108–110) | `summary.md` | 55 |
 | `share/board_paths_final/` | where on the board stays spend their time: median depth per class, slit band, start/end types (figure local); `…_lost_ended/` = 'lost' counted as flown off | `summary.md` | 53 `--final-test` |
 | `test/` | **one-time test:** Level 3 per clip and variant (T1 = 2123, T3 = 2125, V1 side by side), `freeze/freeze_manifest.json`, `test_access.log` (FREEZE / RUN / ACCESS lines) | `summary.md` | 36g, 36k |
 | `slides/` | every slide visual (local PNGs, design system) | | 36b, 36j, 36k, 39, 40, 50, 52, 53 |

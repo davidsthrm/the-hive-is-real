@@ -63,6 +63,12 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 
 **Reading:** censoring, not tracking, makes the share right (−0.56 → +0.02 on V1); stitching makes stays whole (mostly tracked 0.34 → 0.44, 1,005 → 372 stays) but leaves the per-stay F1 unchanged on V1. On the level of the share over a 60-s clip, P1 is **not demonstrably better than a constant guess** on three judgment-chosen clips; the pipeline adds what a constant cannot: a per-stay verdict well above chance, dwell distributions and windows over time. Discussion point, not a slide claim of success.
 
+### 3.4 After the test: literature remedies for identity loss, tried on val/train (26.11., decisions 103–107)
+Rule fixed before each result; no new clicks, so no fresh test (decision 106). 32 settings, none beats P1: contact cuts + global linking (A1, tie), identity-aware linking over 2–3 s (A2, worse), appearance in the frame-to-frame assignment (A3, tie or worse although same-bee vs. neighbour AUC 0.98), slit end rules (A4/A5, share 0.89–0.97 vs true 0.63). Table: `reports/tracking/attempts_v2/summary.md`. **Reading:** the measured limits are a hidden bee having no detection, and the start/end typing at the slit, to which the share is far more sensitive (0.33–0.97 on the same tracks) than to tracking.
+
+### 3.5 Round 2 after a deep literature search (27.11., decisions 108–110)
+Five methods from primary sources ([research report](../research/deep_research/reports/Lost%20bee%20tracks%20under%20occlusion.md)), rules fixed beforehand, val/train only: unambiguous hidden-bee linking (anTraX) ties exactly (only 16 unambiguous 1-in/1-out cases in 33 s of V1), hidden-bee links with identity check and forward/backward disagreement censoring are worse on F1, and the tracking-free share from the count autocorrelation fails its hand check (S(12) 0.09). **Peterson bounds** for the reported share: non-test 2123 0.42 inside a band of 0.16–0.97 if every uncertain end were the opposite; V1 0.58, band 0.28–0.99 around the true 0.63 (`reports/share/counts_estimator/summary.md`).
+
 ## 4. From stays to the answer: τ and the share (Method / Results)
 | number | value | source |
 |---|---|---|
@@ -75,7 +81,7 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 
 ## 5. Human reference (Results / Discussion)
 - Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/detector/human_ceiling/`).
-- Stays: **V1b** (blind re-click of V1 0–10 s), David 26.11. evening: how often two passes of the same person agree on lingering; puts the 0.72 into context (annotator variability, S.218).
+- Stays: **V1b** (blind re-click of V1 0–10 s), being clicked. A 10-s window cannot show a stay longer than τ = 12 s, so V1b **cannot** be put next to the 0.72. It is scored on the same 10 s as P1, at τ′ = 5 s, plus start/end type agreement (decision 103, [evaluation_plan.md](../method/evaluation_plan.md) § Human reference). One person on two days = self-consistency, a lower bound of annotator variability (S.218).
 
 ## 6. One-time test (run 25.11.2026, decision 98)
 T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generalisation = the gap between 2123 and 2125, one unseen setup only. Every number with interval, n and source: **[test_results.md](test_results.md)**.

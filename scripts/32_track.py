@@ -12,6 +12,8 @@ Input:  data/detections/<detector>/rec<REC>_seq<IDX>.jsonl.gz from scripts/31_de
         or `centroid` (own tracker, src/tuersteher/tracking.py: mask centroids matched by distance, two-stage, no boxes)
         or `cotracker` (src/tuersteher/cotrack.py: CoTracker3 point tracking predicts each bee's motion, chunks of 16
         frames; reads the raw video as well; weights data/archive/models/cotracker3/scaled_offline.pth)
+        or `reid` (src/tuersteher/reidtrack.py, decision 104 attempt A3: BoT-SORT association with per-detection vectors
+        from scripts/36m_det_embeddings.py; appearance can veto a match, `--set mode=gate|add|off gate=0.5 w=0.5`)
         config/roi.json (ROI v1: on board = mask centroid inside the polygon, policy rule 2)
 Output: data/tracks/<clip or rec_seqs>/<detector>__<tracker>[__<tag>]/tracks.csv.gz   one row per track and frame:
           frame (clip frame, 0 = first frame of the first sequence), seq, seq_frame, track_id, det (index into that
@@ -100,6 +102,9 @@ if a.tracker == "cotracker":
     tpath = ROOT / "src/tuersteher/cotrack.py"
     if a.reverse:
         sys.exit("Stopped: --reverse is not supported with --tracker cotracker")
+elif a.tracker == "reid":
+    from tuersteher import reidtrack as RT  # noqa: E402
+    tpath = ROOT / "src/tuersteher/reidtrack.py"
 elif a.tracker == "centroid":
     from tuersteher.tracking import DEFAULTS, CentroidTracker  # noqa: E402
     tpath = ROOT / "src/tuersteher/tracking.py"
@@ -110,7 +115,8 @@ elif not tpath.is_absolute():
     tpath = ROOT / tpath
 if not tpath.exists():
     sys.exit(f"Stopped: tracker config {tpath} not found")
-cfg = dict(DEFAULTS) if a.tracker == "centroid" else dict(COT_DEFAULTS) if a.tracker == "cotracker" else yaml.safe_load(tpath.read_text())
+cfg = dict(DEFAULTS) if a.tracker == "centroid" else dict(COT_DEFAULTS) if a.tracker == "cotracker" else \
+    dict(RT.DEFAULTS) if a.tracker == "reid" else yaml.safe_load(tpath.read_text())
 cfg["track_buffer"] = int(round(a.buffer_s * FPS))
 if "gmc_method" in cfg:
     cfg["gmc_method"] = "none"
@@ -121,11 +127,11 @@ for kv in a.set:
     cfg[k] = yaml.safe_load(v)
 if cfg.get("with_reid"):
     sys.exit("Stopped: ReID needs image features; the cache holds boxes only")
-if cfg["tracker_type"] not in ("centroid", "cotracker") and cfg["tracker_type"] not in TRACKER_MAP:
+if cfg["tracker_type"] not in ("centroid", "cotracker", "reid") and cfg["tracker_type"] not in TRACKER_MAP:
     sys.exit(f"Stopped: tracker_type {cfg['tracker_type']} unknown; known: {sorted(TRACKER_MAP)}")
 
 det_name = a.dets.name
-name = f"{det_name}__{a.tracker if a.tracker in ('centroid', 'cotracker') else tpath.stem}_b{a.buffer_s:g}s" + ("_rev" if a.reverse else "") + (f"__{a.tag}" if a.tag else "")
+name = f"{det_name}__{a.tracker if a.tracker in ('centroid', 'cotracker', 'reid') else tpath.stem}_b{a.buffer_s:g}s" + ("_rev" if a.reverse else "") + (f"__{a.tag}" if a.tag else "")
 OUT = (a.out_root if a.out_root else ROOT / "data/tracks") / span / name
 if OUT.exists():
     sys.exit(f"Stopped: {rel(OUT)} exists and is never overwritten; use --tag for a new run")
@@ -155,6 +161,9 @@ if cot:
         if not ok:
             sys.exit(f"Stopped: video rec{rec}_seq{s:03d} ends before frame {g % SEQ_FRAMES}")
         return cv2.cvtColor(im[STRIP[rec][0]:STRIP[rec][1]], cv2.COLOR_BGR2RGB)
+elif cfg["tracker_type"] == "reid":
+    tracker = RT.make(cfg)
+    emb_cache = RT.EmbeddingCache(ROOT, cfg["embeddings"], rec, seqs, SEQ_FRAMES)
 else:
     tracker = CentroidTracker(cfg) if own else TRACKER_MAP[cfg["tracker_type"]](args=IterableSimpleNamespace(**cfg))
 rows, n_frames, n_dets, recent = [], 0, 0, {}
@@ -202,7 +211,10 @@ for step, (g, dets) in enumerate(stream):
             add_row(g_of[st], tid, k, xx, yy)
         continue
     data = np.array([x[:6] for x in dets], np.float32).reshape(-1, 6)
-    out = tracker.update(Boxes(data, (1920, 1080)))
+    if cfg["tracker_type"] == "reid":
+        out = tracker.update(Boxes(data, (1920, 1080)), None, emb_cache.frame(g, len(dets)))
+    else:
+        out = tracker.update(Boxes(data, (1920, 1080)))
     for t in out:
         add_row(g, int(t[4]), int(t[-1]))
 if cot:

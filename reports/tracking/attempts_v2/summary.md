@@ -1,0 +1,44 @@
+# Test v2, development on V1 (val) and TR01-TR03 (train) – decisions 103/104
+
+Rule fixed before any result: paired dF1 interval above 0, headline share error not worse, train-window mostly tracked not lower. V1 0-33 s and the first 15 s of each TR sequence for every candidate; tau 12 s, stays > 0.25 s, click lag 15; 3-s block bootstrap, 2000 draws.
+
+| candidate | group | F1 | ΔF1 [paired 95 %] | share err | Δ|share err| [paired 95 %] | MT V1 | MT TR (n) | verdict |
+|---|---|---|---|---|---|---|---|---|
+| P1 (ByteTrack + tight stitching) | ref | 0.720 | – | -0.056 | – | 0.437 | 0.620 (255) | reference |
+| hidden under neighbour, 4 s, only unambiguous 1-in/1-out (anTraX) | B | 0.720 | +0.000 [+0.000, +0.000] | -0.046 | -0.009 [-0.037, +0.013] | 0.437 | 0.624 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| cut at contacts < 10 px, identity w = 1 | A1 | 0.717 | -0.003 [-0.029, +0.020] | -0.053 | -0.002 [-0.026, +0.018] | 0.431 | 0.616 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 10 px, identity w = 3 | A1 | 0.716 | -0.004 [-0.033, +0.011] | -0.037 | -0.019 [-0.070, +0.033] | 0.431 | 0.612 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 14 px, identity w = 3 | A1 | 0.716 | -0.004 [-0.029, +0.011] | -0.047 | -0.008 [-0.093, +0.022] | 0.437 | 0.608 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 10 px and emergences, identity w = 1 | A1 | 0.713 | -0.007 [-0.043, +0.021] | -0.053 | -0.003 [-0.027, +0.017] | 0.431 | 0.608 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 10 px and emergences, identity w = 3 | A1 | 0.712 | -0.008 [-0.051, +0.022] | -0.036 | -0.020 [-0.070, +0.033] | 0.431 | 0.608 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| hidden under neighbour, 2 s, only unambiguous 1-in/1-out (anTraX) | B | 0.708 | -0.012 [-0.032, +0.000] | -0.041 | -0.014 [-0.056, +0.033] | 0.425 | 0.620 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| cut at contacts < 14 px and emergences, identity w = 3 | A1 | 0.705 | -0.015 [-0.040, +0.006] | -0.048 | -0.007 [-0.103, +0.028] | 0.437 | 0.604 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance penalty w = 0.5 | A3 | 0.704 | -0.016 [-0.069, +0.082] | -0.049 | -0.006 [-0.107, +0.095] | 0.467 | 0.588 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 14 px, identity w = 1 | A1 | 0.701 | -0.019 [-0.031, +0.010] | -0.068 | +0.012 [-0.052, +0.030] | 0.425 | 0.612 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 14 px and emergences, identity w = 1 | A1 | 0.693 | -0.027 [-0.041, -0.015] | -0.074 | +0.018 [-0.053, +0.036] | 0.425 | 0.604 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 20 px, identity w = 1 | A1 | 0.686 | -0.034 [-0.075, +0.076] | -0.262 | +0.206 [-0.239, +0.276] | 0.425 | 0.620 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| cut at contacts < 20 px, identity w = 3 | A1 | 0.686 | -0.034 [-0.086, +0.084] | -0.249 | +0.193 [-0.231, +0.265] | 0.437 | 0.624 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| cut at contacts < 20 px and emergences, identity w = 1 | A1 | 0.686 | -0.034 [-0.067, +0.034] | -0.259 | +0.203 [-0.244, +0.284] | 0.425 | 0.616 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance veto, cosine distance > 0.4 | A3 | 0.678 | -0.042 [-0.056, -0.005] | +0.009 | -0.046 [-0.196, +0.113] | 0.443 | 0.620 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| appearance veto, cosine distance > 0.7 | A3 | 0.678 | -0.042 [-0.093, -0.024] | +0.024 | -0.032 [-0.202, +0.139] | 0.473 | 0.600 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| cut at contacts < 20 px and emergences, identity w = 3 | A1 | 0.674 | -0.046 [-0.091, +0.066] | -0.244 | +0.189 [-0.234, +0.274] | 0.431 | 0.627 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| appearance veto, cosine distance > 0.3 | A3 | 0.674 | -0.046 [-0.073, +0.007] | -0.002 | -0.054 [-0.176, +0.114] | 0.449 | 0.596 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance veto > 0.3, fast-moving average (0.5) | A3 | 0.674 | -0.046 [-0.062, -0.011] | +0.008 | -0.048 [-0.180, +0.115] | 0.449 | 0.600 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| forward/backward disagreement censored (BiVOSIA) | B | 0.671 | -0.049 [-0.103, -0.010] | -0.009 | -0.047 [-0.165, +0.094] | 0.401 | 0.569 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| BoT-SORT core, no appearance (control) | A3 | 0.671 | -0.049 [-0.093, -0.027] | +0.024 | -0.032 [-0.202, +0.139] | 0.473 | 0.600 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance penalty w = 1 | A3 | 0.671 | -0.049 [-0.126, -0.018] | -0.215 | +0.159 [-0.170, +0.215] | 0.413 | 0.584 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance veto > 0.5, fast-moving average (0.5) | A3 | 0.670 | -0.050 [-0.064, -0.031] | +0.026 | -0.030 [-0.209, +0.144] | 0.461 | 0.612 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance veto, cosine distance > 0.5 | A3 | 0.663 | -0.057 [-0.093, -0.038] | +0.025 | -0.031 [-0.214, +0.140] | 0.461 | 0.604 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| appearance veto, cosine distance > 0.2 | A3 | 0.629 | -0.091 [-0.184, +0.061] | -0.113 | +0.057 [-0.144, +0.123] | 0.413 | 0.596 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| hidden under neighbour, 2 s, identity distance <= 0.3 | B | 0.596 | -0.124 [-0.185, -0.014] | -0.119 | +0.064 [-0.134, +0.173] | 0.425 | 0.608 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| hidden under neighbour, 2 s, identity distance <= 0.5 | B | 0.578 | -0.142 [-0.203, -0.027] | -0.119 | +0.063 [-0.139, +0.172] | 0.407 | 0.604 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| relink up to 2 s, +10 px/s, identity w = 1 | A2 | 0.570 | -0.150 [-0.176, -0.144] | -0.059 | +0.003 [-0.177, +0.089] | 0.365 | 0.616 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| hidden under neighbour, 4 s, identity distance <= 0.3 | B | 0.568 | -0.152 [-0.203, -0.050] | -0.122 | +0.066 [-0.136, +0.135] | 0.401 | 0.616 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| relink up to 2 s, +10 px/s, identity w = 3 | A2 | 0.567 | -0.153 [-0.217, -0.106] | -0.065 | +0.009 [-0.156, +0.121] | 0.371 | 0.631 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| hidden under neighbour, 4 s, identity distance <= 0.5 | B | 0.565 | -0.155 [-0.210, -0.028] | -0.114 | +0.058 [-0.134, +0.100] | 0.371 | 0.620 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| relink up to 3 s, +10 px/s, identity w = 1 | A2 | 0.531 | -0.189 [-0.291, +0.015] | -0.050 | -0.006 [-0.210, +0.109] | 0.329 | 0.600 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| relink up to 3 s, +10 px/s, identity w = 3 | A2 | 0.521 | -0.199 [-0.295, -0.011] | -0.030 | -0.026 [-0.217, +0.115] | 0.341 | 0.608 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| relink up to 2 s, +20 px/s, identity w = 1 | A2 | 0.505 | -0.215 [-0.294, -0.071] | -0.041 | -0.015 [-0.220, +0.042] | 0.329 | 0.612 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |
+| relink up to 2 s, +20 px/s, identity w = 3 | A2 | 0.503 | -0.217 [-0.286, -0.081] | -0.076 | +0.020 [-0.251, +0.080] | 0.341 | 0.627 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| relink up to 3 s, +20 px/s, identity w = 1 | A2 | 0.442 | -0.278 [-0.384, -0.128] | -0.102 | +0.046 [-0.213, +0.152] | 0.293 | 0.627 (255) | not adopted: F1 not above P1 beyond the paired interval |
+| relink up to 3 s, +20 px/s, identity w = 3 | A2 | 0.429 | -0.291 [-0.396, -0.079] | -0.125 | +0.070 [-0.245, +0.196] | 0.281 | 0.612 (255) | not adopted: F1 not above P1 beyond the paired interval, train-window MT below P1 |

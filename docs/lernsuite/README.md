@@ -12,7 +12,7 @@ Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wis
 | [03_metriken.md](03_metriken.md) | Jede Metrik, wie sie berechnet wird, was sie bedeutet, wie gut unsere Werte sind; Ground Truth für Detektor und Tracker; Split und Testprotokoll | vor der Q&A unbedingt |
 | [04_versuche.md](04_versuche.md) | Alles, was wir probiert haben, warum, was es brachte, was wir daraus lernen | zum Erzählen der „Reise“ |
 | [05_literatur.md](05_literatur.md) | Literaturkarte: was wir übernommen haben, was uns inspiriert hat, welche Alternativen es gibt, ähnliche Probleme in anderen Bereichen | für Intro und „welche Paper?“ |
-| [06_fragen.md](06_fragen.md) | **Alle deine 38 Fragen**, je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
+| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen**, je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
 | [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | Rückmeldung zu den drei Folien (Screenshots vom 26.11.), was du noch ändern solltest, was am Projekt sich jetzt noch lohnt | heute/morgen, bevor du die Folien fertig machst |
 | [08_selbsttest.md](08_selbsttest.md) | Karteikarten zum Abfragen (Antworten zum Aufklappen) | 28.–30.11., jeden Tag einmal |
 
