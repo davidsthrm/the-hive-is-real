@@ -4,15 +4,17 @@ Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wis
 
 **Als klickbare Oberfläche im Design „Die Türsteher“:** `docs/lernsuite/app/index.html` im Browser öffnen (neun Stationen, Geschichte Schritt für Schritt, Fragen mit Suche und „sitzt“-Markierung, Karteikarten). Gebaut aus diesen Markdown-Dateien mit `scripts/06_lernsuite_app.py`; nach jeder Änderung hier neu bauen.
 
+**Nichts fehlt (Stand 27.11.):** Die Stationen erklären auf Deutsch; **Vertiefungen** zum Aufklappen (Station 3 und 4) geben Formeln, Architekturdetails und was im Paper steht; **Station 6, Teil 6** hat Steckbriefe zu 38 Papern. Der **Anhang „Nachschlagen“** der App enthält jede Markdown-Datei des Repos im englischen Original (142 Dokumente: Methode, Ergebnisse, Forschung mit allen Recherche-Notizen, Entscheidungen, Berichte, Archiv), mit aufklappbaren Abschnitten und einer Volltextsuche über alles; Links aus der Lernsuite auf ein Repo-Dokument öffnen es dort.
+
 ## Die Dateien
 | Datei | Was drin ist | Wann lesen |
 |---|---|---|
 | [01_geschichte.md](01_geschichte.md) | **Die ganze Geschichte im Detail**, Schritt für Schritt von der Frage bis zum Testergebnis: was wir gemacht haben, warum, wie es funktioniert, was herauskam, auf welche Folie es gehört | zuerst, einmal ganz |
-| [02_methoden.md](02_methoden.md) | Wie jede Methode und Architektur funktioniert (CNN, YOLO26-seg, Masken, SAM, Kalman, ungarische Methode, ByteTrack, CoTracker3, Stitching, Triplet-Netz, logistische Regression, Active Learning, Kaplan–Meier, Zwei-Prozess-Modell, Bootstrap), mit Skizzen | danach, Kapitel für Kapitel |
+| [02_methoden.md](02_methoden.md) | Wie jede Methode und Architektur funktioniert (CNN, YOLO26-seg, Masken, SAM, Kalman, ungarische Methode, ByteTrack, CoTracker3, Stitching, Triplet-Netz, logistische Regression, Active Learning, Kaplan–Meier, Zwei-Prozess-Modell, Bootstrap), mit Skizzen; 17 Vertiefungen (Formeln, Verluste, Paper-Details); Teil E: die zehn Literaturverfahren nach dem Test | danach, Kapitel für Kapitel |
 | [03_metriken.md](03_metriken.md) | Jede Metrik, wie sie berechnet wird, was sie bedeutet, wie gut unsere Werte sind; Ground Truth für Detektor und Tracker; Split und Testprotokoll | vor der Q&A unbedingt |
 | [04_versuche.md](04_versuche.md) | Alles, was wir probiert haben, warum, was es brachte, was wir daraus lernen | zum Erzählen der „Reise“ |
 | [05_literatur.md](05_literatur.md) | Literaturkarte: was wir übernommen haben, was uns inspiriert hat, welche Alternativen es gibt, ähnliche Probleme in anderen Bereichen | für Intro und „welche Paper?“ |
-| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen**, je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
+| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen** plus **22 kritische Rückfragen** (43–64: Test nach dem Test, Überanpassung an V1, Zirkularität von τ, eigener Beitrag, ein Annotator, Dauerbetrieb, …), je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
 | [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | Rückmeldung zu den drei Folien (Screenshots vom 26.11.), was du noch ändern solltest, was am Projekt sich jetzt noch lohnt | heute/morgen, bevor du die Folien fertig machst |
 | [08_selbsttest.md](08_selbsttest.md) | Karteikarten zum Abfragen (Antworten zum Aufklappen) | 28.–30.11., jeden Tag einmal |
 
