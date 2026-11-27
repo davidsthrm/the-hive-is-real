@@ -19,7 +19,11 @@ Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_s
                                             'verweilt' (violet) = stays that reach tau, counted on the frame the bee turns
                                             violet ('≥' stays by their lower bound; already violet at the clip start =
                                             counted from the first frame); a censored stay that ends before tau is
-                                            neither. Since the clip start; 'Aufenthalte', not bees (an ID switch splits a bee)
+                                            neither. Since the clip start; 'Aufenthalte', not bees (an ID switch splits a bee).
+                                            'erkannt' (ink) = the detector's bees in this frame: detections at the operating
+                                            confidence (--det-conf, default from the freeze manifest) whose centroid is on
+                                            the board (ROI) and inside the visible picture (the hexagon with --hex), so it
+                                            matches what the clip shows; no tracking involved
 Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), <tracks>/<stays csv> (scripts/33_stays.py), the detection
         cache the tracking names (masks), data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
 Output: reports/share/render/<span>__<tracks name>__<stays tag>__tau<tau>_<start>-<end>s[_s<scale>][_all][_full].mp4, H.264
@@ -87,8 +91,10 @@ ap.add_argument("--fill", type=float, default=0.0, help="opacity of a mask fill 
 ap.add_argument("--shape", choices=["mask", "box"], default="mask", help="draw the mask outline (default: what the detector "
                 "outputs and what 'on the board' is measured on) or the mask's bounding box")
 ap.add_argument("--counter", action="store_true", help="also write <name>_counter.mp4: a 1000 x 1200 px card (5 x 6 cm on "
-                "the slide) with 'passiert' / 'verweilt' stays since the clip start; same frames and fps as the clip, so the "
+                "the slide) with 'erkannt' (detector, this frame) and 'passiert' / 'verweilt' stays since the clip start; same frames and fps as the clip, so the "
                 "two play in sync")
+ap.add_argument("--det-conf", type=float, help="--counter: detector confidence for 'erkannt' (default: the frozen operating "
+                "confidence of detector v1, reports/test/freeze/freeze_manifest.json)")
 ap.add_argument("--min-stay-s", type=float, default=0.25, help="--counter: shortest stay counted as 'passiert' in s (default "
                 "0.25 = the frozen rule, decision 88; shorter pieces are detector flicker)")
 ap.add_argument("--final-test", action="store_true", help="allow test sequences (only after the one-time test)")
@@ -193,8 +199,28 @@ if a.hex:
 else:
     cx0, cy0, cw, ch = (0, 0, 1080, FH) if a.full else (0, y0, 1080, y1 - y0)
 ox, oy = -cx0, y0 - cy0                        # masks are in strip coordinates: output = (x + ox, y + oy) * scale
+roi_full = roi.astype(float)
 roi = roi - [cx0, cy0]
 det_dir = ROOT / meta["detections"]
+if a.counter:                                  # 'erkannt': visible part of the board, in full-frame px
+    from matplotlib.path import Path as MPath
+    if a.hex:                                  # flat-top hexagon inside its box (what PowerPoint's hexagon shows)
+        vis = [(cx0 + cw / 4, cy0), (cx0 + 3 * cw / 4, cy0), (cx0 + cw, cy0 + ch / 2), (cx0 + 3 * cw / 4, cy0 + ch),
+               (cx0 + cw / 4, cy0 + ch), (cx0, cy0 + ch / 2)]
+    else:
+        vis = [(cx0, cy0), (cx0 + cw, cy0), (cx0 + cw, cy0 + ch), (cx0, cy0 + ch)]
+    ON_BOARD, VISIBLE = MPath(roi_full), MPath(np.array(vis))
+    if a.det_conf is None:
+        man_p = ROOT / "reports/test/freeze/freeze_manifest.json"
+        if not man_p.exists():
+            sys.exit("Stopped: no freeze manifest; give --det-conf (the detector's operating confidence from val)")
+        a.det_conf = json.loads(man_p.read_text())["detector"]["operating_conf"]
+
+
+def n_detected(dets):
+    """Detector count: confidence >= --det-conf, mask centroid on the board and in the visible picture."""
+    xy = np.array([(q[6], q[7]) for q in dets if q[4] >= a.det_conf], float).reshape(-1, 2)
+    return int((ON_BOARD.contains_points(xy) & VISIBLE.contains_points(xy)).sum()) if len(xy) else 0
 
 
 Z = a.scale                                    # everything is drawn at output resolution (sharp lines and text)
@@ -239,9 +265,10 @@ CARD_W, CARD_H = 1000, 1200                    # --counter card: 5 x 6 cm on the
 _cards = {}
 
 
-def counter_card(n_pass, n_ling):
-    """Paper card: 'passiert' (sage) and 'verweilt' (violet), each with its count right-aligned, and a small note."""
-    key = (n_pass, n_ling)
+def counter_card(n_det, n_pass, n_ling):
+    """Paper card: 'erkannt' (ink, bees the detector sees now), then 'passiert' (sage) and 'verweilt' (violet) stays
+    since the clip start, each with its count right-aligned, and a small note."""
+    key = (n_det, n_pass, n_ling)
     if key in _cards:
         return _cards[key]
     pim = Image.new("RGB", (CARD_W, CARD_H), style.rgb(style.PAPER)); dr = ImageDraw.Draw(pim)
@@ -249,17 +276,23 @@ def counter_card(n_pass, n_ling):
         sys.exit("Stopped: --counter needs IBM Plex Sans (see docs/reference/setup.md)")
     f = lambda px, w=600: ImageFont.truetype(str(style.font_path(w)), px)
     pad = 80
-    for k, (word, n, col) in enumerate((("passiert", n_pass, style.PASS), ("verweilt", n_ling, style.LINGER))):
-        base = 400 + k * 440                       # shared baseline of word and number
-        dr.text((pad, base), word, font=f(120), fill=style.rgb(col), anchor="ls")
-        room = CARD_W - 2 * pad - f(120).getlength(word) - 24          # 3+ digits: the number shrinks, never overlaps
-        size = 300
-        while f(size).getlength(str(n)) > room and size > 120:
+    rows = (("erkannt", n_det, style.INK, 270), ("passiert", n_pass, style.PASS, 600), ("verweilt", n_ling, style.LINGER, 880))
+    for word, n, col, base in rows:                # base = shared baseline of word and number
+        dr.text((pad, base), word, font=f(110), fill=style.rgb(col), anchor="ls")
+        room = CARD_W - 2 * pad - f(110).getlength(word) - 24          # 3+ digits: the number shrinks, never overlaps
+        size = 250
+        while f(size).getlength(str(n)) > room and size > 110:
             size -= 10
         dr.text((CARD_W - pad, base), str(n), font=f(size), fill=style.rgb(col), anchor="rs")
-    dr.line([(pad, 1010), (CARD_W - pad, 1010)], fill=style.rgb(style.RULE), width=3)
-    dr.text((pad, 1100), f"Aufenthalte seit Clipstart, τ = {a.tau:g} s".replace(".", ","), font=f(46, 400),
-            fill=style.rgb(style.INK_2), anchor="ls")
+    for y_ in (370, 975):                          # hairlines: 'now' above, 'since the clip start' below
+        dr.line([(pad, y_), (CARD_W - pad, y_)], fill=style.rgb(style.RULE), width=3)
+    notes = ("erkannt: Bienen jetzt im Bild (Detektor)",
+             f"passiert, verweilt: Aufenthalte seit Clipstart, τ = {a.tau:g} s".replace(".", ","))
+    nsize = 42                                     # one size for both lines, as large as the card width allows
+    while max(f(nsize, 400).getlength(t) for t in notes) > CARD_W - 2 * pad and nsize > 24:
+        nsize -= 1
+    for t, y_ in zip(notes, (1050, 1050 + int(nsize * 1.5))):
+        dr.text((pad, y_), t, font=f(nsize, 400), fill=style.rgb(style.INK_2), anchor="ls")
     card = np.ascontiguousarray(np.asarray(pim)[:, :, ::-1])
     _cards[key] = card
     return card
@@ -354,7 +387,7 @@ for i, s in enumerate(seqs):
             out = img
         vw.write(cv2.resize(out, (W, H)) if out.shape[:2] != (H, W) else out)           # only rounding to even sizes
         if cw_:                                                # one card per clip frame: the two videos stay in sync
-            cw_.write(counter_card(bisect.bisect_right(passed_at, g), bisect.bisect_right(lingered_at, g)))
+            cw_.write(counter_card(n_detected(cache[k]), bisect.bisect_right(passed_at, g), bisect.bisect_right(lingered_at, g)))
         n_written += 1
     cap.release()
 vw.release()
