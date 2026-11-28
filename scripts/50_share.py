@@ -323,7 +323,7 @@ if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transp
         fig = plt.figure(figsize=st_.figsize((W_, H_)))
         ax = fig.add_axes([2.6 / W_, mb / H_, (W_ - 2.6 - 1.0) / W_, (H_ - mb - mt) / H_])
         st_.comma(ax)
-        tmax, styles, ends = 75, {0: ("ink", "-"), 1: ("green", "-")}, []   # solid lines, told apart by colour (David 27.11.)
+        tmax, styles, ends = 80, {0: ("ink", "-"), 1: ("green", "-")}, []   # solid lines, told apart by colour (David 27.11.)
         for c, rec in enumerate(recs):
             sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
             t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
@@ -345,7 +345,7 @@ if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transp
         st_.tau(ax, a.tau, label=tau_txt)
         ax.text(a.tau / 2, 0.03, "passiert", color=st_.GREEN, ha="center", va="bottom", rotation=90, fontweight=600)  # fits left of tau
         ax.text(a.tau + (tmax - a.tau) / 2, 0.03, "verweilt", color=st_.LINGER, ha="center", fontweight=600)
-        ax.set_xlim(0, tmax); ax.set_ylim(0, 1)
+        ax.set_xlim(0, tmax); ax.set_ylim(0, 1); ax.set_xticks(range(0, tmax + 1, 20))   # 80 closes the axis (David 28.11.)
         ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
         ax.yaxis.set_major_formatter(pct_fmt)
         fig.savefig(VIS / f"km_panel{tag}{sfx}.png", transparent=True); plt.close(fig)
