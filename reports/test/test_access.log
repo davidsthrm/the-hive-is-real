@@ -45,3 +45,8 @@ ACCESS	2026-11-26T16:45:43	53_board_paths.py	board positions of stays, whole 212
 ACCESS	2026-11-26T17:08:36	54_project_facts.py	descriptive facts: recordings, crowding vs accuracy, label effort, split leak	manifest 7dac480c90d61f9e
 ACCESS	2026-11-26T17:08:49	54_project_facts.py	descriptive facts: recordings, crowding vs accuracy, label effort, split leak	manifest 7dac480c90d61f9e
 ACCESS	2026-11-27T12:20:41	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifest 7dac480c90d61f9e
+ACCESS	2026-11-27T14:19:14	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-27T14:24:33	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-27T14:25:12	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-27T14:26:19	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-27T14:26:57	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e

@@ -29,12 +29,12 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 
 **27.11., night 2 (decisions 108–110):** deep literature search (five threads, report `docs/research/deep_research/reports/`) and ten more settings from five methods (anTraX, BiVOSIA, identity-checked hidden-bee links, a count-only queueing estimator, Peterson bounds): **none beats P1**; P1 and every reported number stay. Peterson band for the share added (2123: 0.16–0.97 around 0.42).
 
-**27.11. (decision 111):** V1b scored (`36o_human_reference.py`, type table outside the frozen scorer); movement paths from hand clicks, descriptive (`56_movement_paths.py`); slide visuals `station7_test.png` (F1 with the trivial-guess mark, share as arrows hand → measured) and `human_vs_model.png` (under the Kaplan–Meier panel); F1 chance mark corrected (2p/(1+p), not the prevalence); study guide: talk in bullet points with the story (07 part 1), 84 Q&A answers, audit findings resolved.
+**27.11. (decision 111):** V1b scored (`36o_human_reference.py`, type table outside the frozen scorer); movement paths from hand clicks, descriptive (`56_movement_paths.py`); slide visuals `station7_test.png` (F1 with the trivial-guess mark, share as arrows hand → measured) and `human_vs_model.png` (under the Kaplan–Meier panel); F1 chance mark corrected (2p/(1+p), not the prevalence); study guide: talk in bullet points with the story (07 part 1), 84 Q&A answers, audit findings resolved. **28.11.:** speaker text (07 §3–6) matched to the final slide screenshots; 11 answers on slide elements (85–95, with a table slide element → question); remaining slide suggestions in 07 §9.1.
 
 ## What is left
 | when | David | Claude |
 |---|---|---|
-| Fri 27.11. | slides: station-7 graphic and `human_vs_model.png` under Kaplan–Meier, F1 mark „alle verweilen“ ([lernsuite 07, Folien B](lernsuite/07_folien_und_verbesserungen.md)) | done: V1b, failure modes, paths, study guide |
+| Fri 27.11. | slides: station-7 graphic and `human_vs_model.png` under Kaplan–Meier, F1 mark „alle verweilen“ ([lernsuite 07 §9](lernsuite/07_folien_und_verbesserungen.md)) | done: V1b, failure modes, paths, study guide |
 | Sun 29.11. | renderer demo (morning, not critical) | on request |
 | Sat 28.–Mon 30.11. | rehearsal (15 min), Q&A drill | Q&A drill on request |
 | after the rehearsals | PR `phase5/results` → `main` (`phase4/tracking` merged as #5) | git commands |
