@@ -1,0 +1,302 @@
+{
+ "recordings": {
+  "2123": {
+   "stays_file": "data/tracks/rec2123_seq015-089/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv",
+   "arrivals": 6512,
+   "observed_ends": 2985,
+   "censored_share": 0.5416154791154791,
+   "end_types": {
+    "entered_hive": [
+     2807,
+     0.43105036855036855
+    ],
+    "into_crowd": [
+     2435,
+     0.37392506142506143
+    ],
+    "lost": [
+     963,
+     0.14788083538083538
+    ],
+    "left_board": [
+     178,
+     0.027334152334152335
+    ],
+    "image_border": [
+     108,
+     0.016584766584766583
+    ],
+    "clip_end": [
+     21,
+     0.0032248157248157246
+    ]
+   },
+   "open_ends": 6205,
+   "open_below_edge_median_bee_lengths": 0.6574999999999989,
+   "open_in_hive_band_share": 0.4523771152296535,
+   "open_with_2_neighbours_share": 0.8228847703464948
+  },
+  "2125": {
+   "stays_file": "data/tracks/rec2125_seq000-020/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h37.5_b22.5_G_o0_v0_hv0_bs.csv",
+   "arrivals": 837,
+   "observed_ends": 161,
+   "censored_share": 0.8076463560334528,
+   "end_types": {
+    "into_crowd": [
+     393,
+     0.46953405017921146
+    ],
+    "lost": [
+     224,
+     0.26762246117084826
+    ],
+    "entered_hive": [
+     153,
+     0.1827956989247312
+    ],
+    "image_border": [
+     54,
+     0.06451612903225806
+    ],
+    "left_board": [
+     8,
+     0.009557945041816009
+    ],
+    "clip_end": [
+     5,
+     0.005973715651135006
+    ]
+   },
+   "open_ends": 770,
+   "open_below_edge_median_bee_lengths": 0.9229742045103487,
+   "open_in_hive_band_share": 0.1987012987012987,
+   "open_with_2_neighbours_share": 0.6194805194805195
+  }
+ },
+ "clips": {
+  "V1": {
+   "window_s": 30,
+   "rec": 2123,
+   "pipeline": {
+    "stays": 372,
+    "end_types": {
+     "into_crowd": [
+      238,
+      0.6397849462365591
+     ],
+     "entered_hive": [
+      88,
+      0.23655913978494625
+     ],
+     "lost": [
+      37,
+      0.09946236559139784
+     ],
+     "left_board": [
+      4,
+      0.010752688172043012
+     ],
+     "image_border": [
+      4,
+      0.010752688172043012
+     ],
+     "clip_end": [
+      1,
+      0.002688172043010753
+     ]
+    },
+    "entered_hive": 88,
+    "entered_hive_share_of_stays": 0.23655913978494625,
+    "observed_ends": 92,
+    "entered_hive_share_of_observed_ends": 0.9565217391304348
+   },
+   "hand": {
+    "stays": 167,
+    "end_types": {
+     "into_crowd": [
+      60,
+      0.3592814371257485
+     ],
+     "entered_hive": [
+      56,
+      0.33532934131736525
+     ],
+     "clip_end": [
+      22,
+      0.1317365269461078
+     ],
+     "walked_off_front": [
+      15,
+      0.08982035928143713
+     ],
+     "flew_off": [
+      8,
+      0.04790419161676647
+     ],
+     "lost": [
+      4,
+      0.023952095808383235
+     ],
+     "image_border": [
+      2,
+      0.011976047904191617
+     ]
+    },
+    "entered_hive": 56,
+    "entered_hive_share_of_stays": 0.33532934131736525,
+    "observed_ends": 79,
+    "entered_hive_share_of_observed_ends": 0.7088607594936709
+   },
+   "hand_hive_ends_below_edge_median_bee_lengths": 1.075,
+   "hand_hive_ends_in_hive_band_share": 0.07142857142857142
+  },
+  "T1": {
+   "window_s": 60,
+   "rec": 2123,
+   "pipeline": {
+    "stays": 685,
+    "end_types": {
+     "into_crowd": [
+      342,
+      0.4992700729927007
+     ],
+     "entered_hive": [
+      163,
+      0.23795620437956205
+     ],
+     "clip_end": [
+      98,
+      0.14306569343065692
+     ],
+     "lost": [
+      53,
+      0.07737226277372262
+     ],
+     "image_border": [
+      23,
+      0.033576642335766425
+     ],
+     "left_board": [
+      6,
+      0.008759124087591242
+     ]
+    },
+    "entered_hive": 163,
+    "entered_hive_share_of_stays": 0.23795620437956205,
+    "observed_ends": 169,
+    "entered_hive_share_of_observed_ends": 0.9644970414201184
+   },
+   "hand": {
+    "stays": 288,
+    "end_types": {
+     "clip_end": [
+      96,
+      0.3333333333333333
+     ],
+     "into_crowd": [
+      82,
+      0.2847222222222222
+     ],
+     "entered_hive": [
+      74,
+      0.2569444444444444
+     ],
+     "flew_off": [
+      17,
+      0.059027777777777776
+     ],
+     "image_border": [
+      13,
+      0.04513888888888889
+     ],
+     "walked_off_front": [
+      3,
+      0.010416666666666666
+     ],
+     "lost": [
+      3,
+      0.010416666666666666
+     ]
+    },
+    "entered_hive": 74,
+    "entered_hive_share_of_stays": 0.2569444444444444,
+    "observed_ends": 94,
+    "entered_hive_share_of_observed_ends": 0.7872340425531915
+   },
+   "hand_hive_ends_below_edge_median_bee_lengths": 0.9125000000000001,
+   "hand_hive_ends_in_hive_band_share": 0.20270270270270271
+  },
+  "T3": {
+   "window_s": 60,
+   "rec": 2125,
+   "pipeline": {
+    "stays": 377,
+    "end_types": {
+     "into_crowd": [
+      205,
+      0.5437665782493368
+     ],
+     "lost": [
+      46,
+      0.1220159151193634
+     ],
+     "image_border": [
+      43,
+      0.11405835543766578
+     ],
+     "entered_hive": [
+      41,
+      0.10875331564986737
+     ],
+     "clip_end": [
+      40,
+      0.10610079575596817
+     ],
+     "left_board": [
+      2,
+      0.005305039787798408
+     ]
+    },
+    "entered_hive": 41,
+    "entered_hive_share_of_stays": 0.10875331564986737,
+    "observed_ends": 43,
+    "entered_hive_share_of_observed_ends": 0.9534883720930233
+   },
+   "hand": {
+    "stays": 159,
+    "end_types": {
+     "entered_hive": [
+      70,
+      0.44025157232704404
+     ],
+     "clip_end": [
+      36,
+      0.22641509433962265
+     ],
+     "image_border": [
+      22,
+      0.13836477987421383
+     ],
+     "into_crowd": [
+      17,
+      0.1069182389937107
+     ],
+     "flew_off": [
+      12,
+      0.07547169811320754
+     ],
+     "lost": [
+      2,
+      0.012578616352201259
+     ]
+    },
+    "entered_hive": 70,
+    "entered_hive_share_of_stays": 0.44025157232704404,
+    "observed_ends": 82,
+    "entered_hive_share_of_observed_ends": 0.8536585365853658
+   },
+   "hand_hive_ends_below_edge_median_bee_lengths": 0.8121485943775099,
+   "hand_hive_ends_in_hive_band_share": 0.2714285714285714
+  }
+ }
+}

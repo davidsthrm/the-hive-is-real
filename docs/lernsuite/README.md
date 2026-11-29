@@ -1,6 +1,6 @@
-# Lernsuite „Die Türsteher“ – Wegweiser (Stand 27.11.2026)
+# Lernsuite „Die Türsteher“ – Wegweiser (Stand 29.11.2026)
 
-Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`).
+Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`) sowie mit **„neu 29.11.“** zum Ende der Aufenthalte (`scripts/57_end_types.py`).
 
 **Als klickbare Oberfläche im Design „Die Türsteher“:** `docs/lernsuite/app/index.html` im Browser öffnen (neun Stationen, Geschichte Schritt für Schritt, Fragen mit Suche und „sitzt“-Markierung, Karteikarten). Gebaut aus diesen Markdown-Dateien mit `scripts/06_lernsuite_app.py`; nach jeder Änderung hier neu bauen.
 
@@ -14,7 +14,7 @@ Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wis
 | [03_metriken.md](03_metriken.md) | Jede Metrik, wie sie berechnet wird, was sie bedeutet, wie gut unsere Werte sind; Ground Truth für Detektor und Tracker; Split und Testprotokoll | vor der Q&A unbedingt |
 | [04_versuche.md](04_versuche.md) | Alles, was wir probiert haben, warum, was es brachte, was wir daraus lernen | zum Erzählen der „Reise“ |
 | [05_literatur.md](05_literatur.md) | Literaturkarte: was wir übernommen haben, was uns inspiriert hat, welche Alternativen es gibt, ähnliche Probleme in anderen Bereichen | für Intro und „welche Paper?“ |
-| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen** plus **22 kritische Rückfragen**, **20 neue vom 27.11.** und **11 zu den Folien vom 28.11.** (85–95, mit einer Tabelle: jedes Folienelement → Frage) (65–84: V1b, Trauben-Labels, wofür es funktioniert, Wege, Lucas–Kanade / Observable MT, warum ML, warum kein Klassifikator, S.60, Lizenz, Ungleichgewicht, Bildauswahl, Responsible ML, Seeds, Ursache des Testfehlers, Dauergenauigkeit, zwei Baselines, Werkzeuge, Design, eine Woche mehr, HOTA) (43–64: Test nach dem Test, Überanpassung an V1, Zirkularität von τ, eigener Beitrag, ein Annotator, Dauerbetrieb, …), je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
+| [06_fragen.md](06_fragen.md) | **Alle deine 42 Fragen** plus **22 kritische Rückfragen**, **20 neue vom 27.11.**, **11 zu den Folien vom 28.11.** (85–95, mit einer Tabelle: jedes Folienelement → Frage) und **3 zum Ende der Aufenthalte vom 29.11.** (96–98: Regeln, Zensierung in 2125, Flugloch) (65–84: V1b, Trauben-Labels, wofür es funktioniert, Wege, Lucas–Kanade / Observable MT, warum ML, warum kein Klassifikator, S.60, Lizenz, Ungleichgewicht, Bildauswahl, Responsible ML, Seeds, Ursache des Testfehlers, Dauergenauigkeit, zwei Baselines, Werkzeuge, Design, eine Woche mehr, HOTA) (43–64: Test nach dem Test, Überanpassung an V1, Zirkularität von τ, eigener Beitrag, ein Annotator, Dauerbetrieb, …), je mit Sprechantwort, Hintergrund, Zahl und Quelle | Q&A-Drill |
 | [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | **Vortrag und Folien:** je Folie ein Abschnitt (§3 Folie 1, §4 Folie 2, §5 Folie 3, §6 Schluss) mit Stichpunkten für die PowerPoint-Notizen, ausführlicher Sprechfassung und dem Warum zu jeder Station; dazu Übungsplan (§1), Zeitplan (§2), Sätze, wenn es hakt (§7), die Geschichte von der Themenwahl bis zum Anteil (§8), was an den Folien noch fehlt und der Auftrag an die Gestaltung (§9), Hintergrund für Rückfragen: V1b, Trauben-Labels, wofür es funktioniert, Wege (§10), fertig? / nächste Schritte (§11) | ab jetzt täglich, laut |
 | [08_selbsttest.md](08_selbsttest.md) | Karteikarten zum Abfragen (Antworten zum Aufklappen) | 28.–30.11., jeden Tag einmal |
 
@@ -41,8 +41,9 @@ Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, I
 9. **Wie gut:** Pro Aufenthalt stimmt das Urteil „verweilt“ in rund 6 von 10 Fällen (F1 0,58–0,72; wer jede Biene „verweilt“ nennt, käme auf 0,38–0,45); der Anteil lag auf einem 60-s-Testclip 24 Punkte zu tief (2123) bzw. 14 zu hoch (2125).
 10. **Was bleibt:** Verdeckte Bienen sind die Grenze; nächster Schritt sind Bienen in Trauben einzeln zu labeln. 2125 ist nur ein neuer Aufbau, und dass der Anteil etwas über das Volk sagt, ist unser Vorschlag, nicht belegt.
 
-## Vier Dinge, die du in der Q&A nie sagen solltest
+## Fünf Dinge, die du in der Q&A nie sagen solltest
 - „Das Modell ist robust / generalisiert.“ → Ein ungesehener Aufbau, nicht mehr (Entscheidung 28).
-- „In 2125 verweilen mehr Bienen.“ → 81 % der Ankünfte sind dort zensiert; der Unterschied ist kein Befund über Bienen ([qa_prep §11](../presentation/qa_prep.md)).
+- „In 2125 verweilen mehr Bienen.“ → 81 % der Ankünfte sind dort zensiert, vor allem weil die Flugloch-Regel seltener greift ([Frage 97](06_fragen.md#97)); der Unterschied ist kein Befund über Bienen ([qa_prep §11](../presentation/qa_prep.md)).
+- „Das Modell erkennt, ob eine Biene in den Stock geht.“ → Nein, das ist eine feste Positionsregel ([Frage 96](06_fragen.md#96)).
 - „Die Bienen wachen / fächeln dort.“ → Wir messen Orte und Zeiten, kein Verhalten (Entscheidung 4).
 - „Der Anteil ist genau.“ → Auf einem 60-s-Clip lag er bis zu ein Viertel daneben, und auf drei Clips war ein konstantes Raten von 50 % im Mittel nicht schlechter ([06_fragen.md, Frage 30](06_fragen.md#30)).

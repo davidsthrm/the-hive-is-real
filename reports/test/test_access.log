@@ -51,3 +51,4 @@ ACCESS	2026-11-27T14:25:12	50_share.py	share per window, 2123 + 2125	manifest 7d
 ACCESS	2026-11-27T14:26:19	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-27T14:26:57	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-28T12:07:09	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-29T11:47:27	57_end_types.py	descriptive: end types per recording and pipeline vs. hand on V1, T1, T3	manifest 7dac480c90d61f9e

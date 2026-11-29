@@ -1,4 +1,4 @@
-# STATUS – as of 27.11.2026
+# STATUS – as of 29.11.2026
 
 Where the project stands and what is left, nothing else. Numbers with intervals and explanations: [results/README.md](results/README.md). Why things were decided: [decisions.md](decisions.md). Open: [open-questions.md](open-questions.md). Day logs, reviews and fixes up to 25.11.: [archive/STATUS_log_2026-11-23_to_25.md](archive/STATUS_log_2026-11-23_to_25.md), [archive/STATUS_log_2026-11-16_to_22.md](archive/STATUS_log_2026-11-16_to_22.md).
 
@@ -30,6 +30,8 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 **27.11., night 2 (decisions 108–110):** deep literature search (five threads, report `docs/research/deep_research/reports/`) and ten more settings from five methods (anTraX, BiVOSIA, identity-checked hidden-bee links, a count-only queueing estimator, Peterson bounds): **none beats P1**; P1 and every reported number stay. Peterson band for the share added (2123: 0.16–0.97 around 0.42).
 
 **27.11. (decision 111):** V1b scored (`36o_human_reference.py`, type table outside the frozen scorer); movement paths from hand clicks, descriptive (`56_movement_paths.py`); slide visuals `station7_test.png` (F1 with the trivial-guess mark, share as arrows hand → measured) and `human_vs_model.png` (under the Kaplan–Meier panel); F1 chance mark corrected (2p/(1+p), not the prevalence); study guide: talk in bullet points with the story (07 part 1), 84 Q&A answers, audit findings resolved. **28.11.:** speaker text (07 §3–6) matched to the final slide screenshots; 11 answers on slide elements (85–95, with a table slide element → question); slides final (decision 112; visible vs. said-only table in 07 §9.1).
+
+**29.11.:** how a stay ends is now explained everywhere in the study guide (all typing rules, why 2125 is censored far more: the slit rule fires on 18 % of arrivals vs. 43 % in 2123), three new answers (96–98), slide notes and speech for stations 5, 6 and 8 updated (roughly 30 s more spoken text, estimated), the unequal "295 vs. 56" corrected in the guide; new descriptive script `scripts/57_end_types.py` → `reports/tracking/end_types/` (after the test, nothing changed in the pipeline).
 
 ## What is left
 | when | David | Claude |
