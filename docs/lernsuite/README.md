@@ -26,8 +26,8 @@ Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, I
 | Do 26.11. | 01 ganz lesen; 07 lesen und die Folienpunkte entscheiden | die Geschichte in eigenen Worten erzählen können |
 | Fr 27.11. | 02 und 03; **07 Teil 1 einmal laut** | jede Methode in zwei Sätzen erklären, jede Zahl einordnen |
 | Sa 28.11. | 04, 05; erste Generalprobe mit [07 Teil 1](07_folien_und_verbesserungen.md) (15 min, Stoppuhr) | die „Reise“ ohne Folie erzählen |
-| So 29.11. | 06 laut durchsprechen; 08 einmal | jede Frage in ≤ 30 s beantworten |
-| Mo 30.11. | 08 nur die Karten, die noch wackeln; zweite Generalprobe | ruhig |
+| So 29.11. | abends 1,5 h nach dem Plan in [07 §1](07_folien_und_verbesserungen.md): Fließtext einmal vorlesen, mit Stichpunkten üben, Fragen 85–98 zu den Folien, Gerüst | Ablauf sitzt, Folienfragen in ≤ 30 s |
+| Mo 30.11. | zweimal frei, nur mit Folien ([07 §1](07_folien_und_verbesserungen.md)); dazwischen 5 min Abgleich mit dem Gerüst; danach die Karten in 08, die noch wackeln | unter 14 min, ruhig |
 
 ## Die Geschichte in zehn Sätzen (auswendig können)
 1. **Frage:** Wie lange bleibt eine Honigbiene auf dem Flugbrett, und welcher Anteil der ankommenden Bienen verweilt, statt nur durchzulaufen? Wir messen *wie lange*, nie *was* sie tun.
