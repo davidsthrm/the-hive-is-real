@@ -247,7 +247,19 @@
      ]
     }
    }
-  }
+  },
+  "by_answer": {
+   "D": 125,
+   "U": 78,
+   "S": 52,
+   "F": 45
+  },
+  "by_mode": {
+   "uncertain": 228,
+   "random": 72
+  },
+  "seconds_between_answers_median": 7.0,
+  "minutes_answering": 41.15
  },
  "strip_vs_roi": {
   "2123": {

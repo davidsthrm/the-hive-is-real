@@ -35,6 +35,8 @@ Round 1 accepts IoU × confidence ≥ 0.3, so the IoU needed is: conf 0.9 → 0.
 | linked by P1 | 25 / 45 = 56 % [41–69] | 5 / 8 = 62 % [31–86] | 20 / 37 = 54 % [38–69] |
 | not linked by P1 | 27 / 132 = 20 % [14–28] | 5 / 35 = 14 % [6–29] | 22 / 97 = 23 % [15–32] |
 
+All answers: D 125, U 78, S 52, F 45 (S same, D different, H into the hive, F flying, U unclear); asked uncertain 228, random 72. Median 7 s between two answers, about 41 min of answering (pauses of 60 s or more left out).
+
 P1-linked pairs: 7 answered 'flying' and 9 'unclear' besides the decidable ones. Read with care: mostly uncertainty-sampled (likely pessimistic), small n, train data, one annotator.
 
 ## 4. Detector input strip vs. landing board

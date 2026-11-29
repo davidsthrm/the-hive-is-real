@@ -27,6 +27,7 @@ import shutil
 import sys
 import tempfile
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 import _bootstrap  # noqa: F401
@@ -144,9 +145,10 @@ with tempfile.TemporaryDirectory() as tmp:
     # ---- 3. spot check of P1's links against the yes/no answers (train only)
     L = ROOT / "data/archive/identity/links"
     pool = {r["cand"]: r for r in csv.DictReader(open(L / "AL_pool.csv"))}
-    ans = {}
+    ans, when = {}, []
     for line in (L / "AL_answers.jsonl").read_text().splitlines():
         e = json.loads(line)
+        when.append(datetime.fromisoformat(e["utc"]))
         if e["answer"] == "Z":                                # undo
             ans.pop(e["cand"], None)
         else:
@@ -174,7 +176,12 @@ for mode in ("random", "uncertain", "all"):
         n = cnt["S"] + cnt["D"] + cnt["H"]
         table.setdefault(group, {})[mode] = dict(answers=dict(cnt), same=cnt["S"], decidable=n,
                                                   share_same=cnt["S"] / n if n else None, wilson95=wilson(cnt["S"], n))
-out["link_check_train"] = dict(answers=len(ans), sequences=seqs, p1_links_in_sequences=n_links, result=table)
+steps = [(y - x).total_seconds() for x, y in zip(when, when[1:])]
+steps = [s for s in steps if s < 60]                         # longer gaps are breaks
+out["link_check_train"] = dict(answers=len(ans), sequences=seqs, p1_links_in_sequences=n_links, result=table,
+                               by_answer=dict(Counter(e["answer"] for e in ans.values()).most_common()),
+                               by_mode=dict(Counter(e["mode"] for e in ans.values()).most_common()),
+                               seconds_between_answers_median=float(np.median(steps)), minutes_answering=sum(steps) / 60)
 
 # ---- 4. detector input strip vs. landing board
 roi = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
@@ -227,6 +234,12 @@ for group, v in table.items():
                       f"{100 * e['wilson95'][1]:.0f}]") if e["decidable"] else "–"
     M.append(f"| {group} | {cell(v['all'])} | {cell(v['random'])} | {cell(v['uncertain'])} |")
 c = table["linked by P1"]["all"]["answers"]
+lc = out["link_check_train"]
+M += ["", "All answers: " + ", ".join(f"{k} {v}" for k, v in lc["by_answer"].items()) +
+      " (S same, D different, H into the hive, F flying, U unclear); asked " +
+      ", ".join(f"{k} {v}" for k, v in lc["by_mode"].items()) +
+      f". Median {lc['seconds_between_answers_median']:.0f} s between two answers, about {lc['minutes_answering']:.0f} min "
+      "of answering (pauses of 60 s or more left out)."]
 M += ["", f"P1-linked pairs: {c.get('F', 0)} answered 'flying' and {c.get('U', 0)} 'unclear' besides the decidable ones. "
       "Read with care: mostly uncertainty-sampled (likely pessimistic), small n, train data, one annotator.", "",
       "## 4. Detector input strip vs. landing board", "",

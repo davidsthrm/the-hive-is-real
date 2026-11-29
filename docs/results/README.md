@@ -35,7 +35,7 @@ How long does each bee stay on the landing board, and which share of bees linger
 | tight stitching (P1) | tracks break when one bee covers another | join a piece that ends with one that starts close by | 0.37 → 0.44 |
 | diagnosis | why bees get lost | check detections, tracks, deaths | the detector sees the bee in 84 % of stays; the limit is bees hidden under bees |
 | click-lag correction | the hand trails a moving bee by ~0.25 s | shift playback clicks back 15 frames | ±0.01: our clicks are accurate enough |
-| ~300 yes/no answers (active learning) | following a bee takes minutes, a yes/no seconds | the app asks about the joins the model is least sure of | a link model, but no gain on V1 |
+| ~300 yes/no answers (active learning) | following all bees of a window was estimated at hours (measured later: ~20 min); a yes/no takes seconds (median 7 s) | the app asks about the joins the model is least sure of | a link model, but no gain on V1 |
 | 255 hand-followed train bees (TR01–TR03, 36 bee-minutes) | clean examples of "same bee" vs "neighbour" | train the link model and an identity network on them | identity network now tells a bee from its neighbour better than raw pixels (AUC 0.80–0.83 vs 0.74 after 0.5 s); lingering verdict unchanged |
 | CoTracker3 (two variants, 21 settings) | a state-of-the-art point tracker, a colleague's tip | carry a point per bee through the video | excellent motion (1.7 px after 16 frames) but no better verdict: bees don't move too fast, they hide |
 | flight filter | flying bees should not start a stay | speed rule; 0.25 s minimum stay | speed rule finds 0–1 of 3 landings; the minimum stay removes the flight fragments |
