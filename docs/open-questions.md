@@ -11,6 +11,8 @@ Only what is still open. Decided questions are in [decisions.md](decisions.md); 
 
 - **Test v2 (decisions 103–107): closed 26.11.**, no attempt passed; T4/T5 not clicked. Next step for the share, named in the Discussion: label slit entries and exits (only 22 "into the hive" ends in TR01–TR03, too few for a learned slit rule) and crowd instance labels for the detector. Open too: why tracks in 2125 break further below the ROI top edge than in 2123 (`reports/tracking/end_types/`, 29.11.; not checked). Decision 104's "295 vs. 56" compares the whole 90-s clip with the hand clicks of its first 30 s; like for like it is 88 vs. 56 (log left unchanged).
 
+- **How precise are P1's stitching links? (29.11.)** Read from the train yes/no answers: 25 of 45 decidable linked pairs the same bee (56 % [41, 69]; mostly asked because the link model was unsure, so likely pessimistic; `reports/tracking/pipeline_facts/`). A random sample of P1's links was never checked; name it in the Discussion / Q&A, no change to the frozen pipeline.
+
 ## Optional after the test (27.–30.11.)
 - **Phase 5 (built 23.11., `scripts/40_survival.py`):** mixture fit, one- vs. two-process test (rejected one process, p 0.005), τ sensitivity and restricted mean (L = 30 s) done on non-test 2123; 2125 dwell times and share measured 25.11. ([test_results.md](results/test_results.md) §4); open: how many stays are wasps (not measurable: the detector calls wasps bees).
 - **Renderer / slides:** renderer v2 built 23.11. (`scripts/51_render_v2.py`, H.264 via OpenCV `avc1`, no ffmpeg needed); open: demo clip choice (10–20 s of V1 or a train sequence before the test). (Which lingering behaviours occur in our clips: closed 25.11., decision 90.)

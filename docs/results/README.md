@@ -17,7 +17,7 @@ How long does each bee stay on the landing board, and which share of bees linger
 **Why:** every later step needs one mask per bee; the baseline shows what no learning gives (S.30). **What we won:** sitting bees and touching bees are found, which the baseline misses.
 
 ## 3. Following the bees: tracking (Method / Results / Discussion)
-**Product pipeline P1** = ByteTrack (start 0.7, follow down to 0.6, keep a lost bee 1 s) + tight stitching (join pieces ≤ 1 s and ≤ 20 px apart, never across the hive slit) + stay rules (on board = mask centre in the ROI; a bee lost in a crowd is censored, "stayed at least this long"; stays < 0.25 s dropped). Why ByteTrack: [tracking.md §1b](../method/tracking.md).
+**Product pipeline P1** = ByteTrack (start 0.7, follow down to 0.6, keep a lost bee 1 s) + tight stitching (join pieces ≤ 1 s and ≤ 20 px apart, never extending an end at the hive slit) + stay rules (on board = mask centre in the ROI; a bee lost in a crowd is censored, "stayed at least this long"; stays < 0.25 s dropped). Why ByteTrack: [tracking.md §1b](../method/tracking.md).
 
 | V1, τ 12 s, stays ≥ 0.25 s | P1 | source |
 |---|---|---|

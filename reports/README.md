@@ -21,6 +21,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `tracking/attempts_v2/` | after the test, on V1 + TR01–TR03: contact cuts, identity-aware relinking, appearance in the association, slit end rules (decisions 103–107); none beats P1 | `summary.md` | 36n, 36m |
 | `tracking/failure_modes/` | where P1 fails, per bee-frame (ID switch 27 %, occlusion 9 %), observable MT, identity loss after occlusion | `failure_modes.md` | 36l |
 | `tracking/human_ceiling/` | human vs. human (V1b vs. V1) and model vs. human on V1 0–10 s, by how hidden a bee is, start/end types (decision 103) | `human_reference.md` | 36, 36o |
+| `tracking/pipeline_facts/` | how P1 works on V1 (which detections enter which round, stitching links), a spot check of the links from the train yes/no answers, detector strip vs. board (descriptive, val + train) | `summary.md` | 58 |
 | `tracking/end_types/` | how stays end: end types per recording and pipeline vs. hand on V1, T1, T3, e.g. why 2125 is more censored (after the test, descriptive) | `summary.md` | 57 `--final-test` |
 | `tracking/diagnosis/` | why bees get lost (hidden under other bees) | `diagnosis.md` | 36d |
 | `tracking/journey.json` | every tracking attempt in order (input of the journey visual) | | by hand, 36j |

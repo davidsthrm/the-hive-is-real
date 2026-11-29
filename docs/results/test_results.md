@@ -100,7 +100,7 @@ Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test bloc
 | 2125 | 5–10 | 10–19 | 5.0 | 1,775 | 387 | 81 | 0.79 [0.69, 0.89] |
 | 2125 | 10–15 | 20 | 0.5 (partial) | 182 | 38 | 5 | 0.78 (one sequence: no interval) |
 
-- 2123: 0.37–0.49 per window over 40 min, no trend; the windows' intervals overlap. 2125: two full windows, 0.64 and 0.79.
+- 2123: 0.37–0.49 per window over 40 min, no trend; the windows' intervals mostly overlap (the one exception: the neighbouring windows 20–25 min, 0.49 [0.45, 0.53], and 25–30 min, 0.37 [0.32, 0.44]). 2125: two full windows, 0.64 and 0.79.
 - **What a window number can and cannot say:** its interval is sampling only; the estimator's error measured on a 60-s clip of the same recording (§2.1) is of the order of ±0.25 and was never measured on a 5-min window. Changes between windows of one recording are read as "no clear change", not as a trend.
 
 ### 4.3 Visuals (local PNG, drawn from the numbers above)
