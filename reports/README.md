@@ -16,7 +16,7 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `detector/speed/` | CPU time per frame (p50/p90/p99) | `speed.md` | 39 |
 | `detector/sam_box_to_mask/` | can SAM turn boxes into masks? (side test) | `box_to_mask_sam3_val.md` | 37 |
 | `tracking/final_race/` | **the tracker decision:** every candidate vs. P1, paired (P1 wins, decision 93) | `summary.md` | 36i |
-| `tracking/final_race_C3/` | the race rerun with the stay typing of decision 115, τ 4.5 s, headline share, plus four off-the-shelf trackers (30.11., val): P1 best on the share, CoTracker3-motion +0.035 F1 [+0.002, +0.069] | `summary.md` | 36i `--stay-args … --share-key km_known_diff --with-raw --out-name final_race_C3` |
+| `tracking/final_race_C3/` | the race rerun with the stay typing of decision 115, τ 4.5 s, headline share, plus four off-the-shelf trackers (30.11., val): P1 closest on the share (none better beyond the paired interval), CoTracker3-motion +0.035 F1 [+0.002, +0.069] | `summary.md` | 36i `--stay-args … --share-key km_known_diff --with-raw --out-name final_race_C3` |
 | `tracking/search_V1/` | how P1 was found: tracker tables, the ladder, the race of cuts | `trackers.csv`, `ladder/` | 36c |
 | `tracking/naive_baseline/` | Level-3 baseline on V1 (val): ByteTrack defaults, no stitching, no crowd rule; track end = stay end vs. censored | `V1__naive_bytetrack_default_ended.json` | 33, 36 |
 | `tracking/attempts_v2/` | after the test, on V1 + TR01–TR03: contact cuts, identity-aware relinking, appearance in the association, slit end rules (decisions 103–107); none beats P1 | `summary.md` | 36n, 36m |

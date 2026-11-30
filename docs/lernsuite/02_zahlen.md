@@ -9,15 +9,18 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 | gelabelte Bilder / Bienen | 92 / 5.851 (40 Training, 12 Val, 40 Test) | Labels v1.2 |
 | von Hand verfolgte Bienen | 873, rund 8,8 h Klicken, mit Masken ~30 h Labeln | facts.md |
 | Stitching | ≤ 1 s und ≤ 20 px, nie über das Flugloch | Tracking P1 |
+| Nummern in 30 s (Val, vor dem Stitching) | Standard-ByteTrack 1.435, eingestellt 714; von Hand 167 Bienen | Spurdateien V1 |
+| ganz verfolgt ohne / mit Stitching (Val) | 35 % → 40 % (553 → 470 Stücke); Anteil und F1 fast gleich | Nachrechnung 30.11. |
 | Abriss-Regel | anderes Stück startet/endet in ≤ 1 s und ≤ 1 Bienenlänge → zensiert | 00 §3 |
 | Flugloch-Band (rein/raus) | 1,5 Bienenlängen unter der Oberkante (60 px in 2123, 90 px in 2125) | 00 §3 |
 | Vorderkanten-Band (weg/gekommen) | 1 Bienenlänge vor der Vorderkante (40 px in 2123, 60 px in 2125) | 00 §3 |
 | gesehene Abgänge von Hand (Val) | 80: 57 in den Stock, 15 über die Vorderkante gelaufen, 8 abgeflogen | Handwahrheit V1 |
 | Handklicks „in den Stock“ | Median 1,07 Bienenlängen unter der Kante, 100 % innerhalb 1,5 (n = 79) | censoring_audit |
-| τ | **4,5 s** (Fit 4,37 [2,73–6,94]), 2123 ohne Test | survival |
+| τ | **4,5 s** (Fit 4,37 [2,73–6,94]), 2123 ohne Test; bei 4,4 s 50 : 50 Durchgänger/Verweilerin, je ~6 % falsch zugeordnet | survival |
 | τ-Empfindlichkeit | Mindestdauer 0 s: 0,9 s (Flackern als schneller Prozess; 1.336 Schnipsel ≤ 0,25 s, 324 nur ein Bild); 0,5 s: 6,8 s; drei Prozesse: 15 s (bzw. 5,4 s bei 0 s) | survival |
 | zwei Prozesse | kurz ~1,6 s (24 %), lang ~72 s (76 %); 1 vs. 2 Prozesse p = 0,005 | survival |
 | Baseline „Spurende = Ende“ (Val) | **18 % statt 92 %** verweilen | naive_baseline |
+| Trackerfinale neu (Val, 30.11.) | Anteilsfehler P1 −0,09, keiner besser (meist gleichauf, OC-SORT −0,22); F1 CoTracker3-Bewegung 0,72 vs. 0,69 | final_race_C3 |
 
 ## Folie 3 – Ergebnisse
 
@@ -48,7 +51,7 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 - Nach 30 s noch beobachtet: 6,0 % (217 von 3.591) bzw. 2,4 % (13 von 538). Längster Aufenthalt 288 s (2123).
 
 **Station 8, wie viele**
-- **2123: 77 % [75–79 %], n = 3.591.** Je 5 min: **74–83 %**, kein klarer Verlauf.
+- **2123: 77 % [75–79 %], n = 3.591.** Je 5 min: **74–83 %**, kein Trend über die Zeit; die zwei sonnigen Fenster liegen etwas höher (81 und 83 % gegen 74–78 %), Licht und Uhrzeit fallen zusammen (Frage 31).
 - 2125: 81 % [75–86 %], n = 538 (eine Aufnahme, ein anderer Aufbau).
 
 **Station 9, offen**
