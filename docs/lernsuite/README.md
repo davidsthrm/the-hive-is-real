@@ -1,10 +1,10 @@
-# Lernsuite „Die Türsteher“ – Wegweiser (Stand 29.11.2026)
+# Lernsuite „Die Türsteher“ – Wegweiser (Stand 30.11.2026)
 
-Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`) sowie mit **„neu 29.11.“** zum Ende der Aufenthalte (`scripts/57_end_types.py`) und zum Verfolgen (`scripts/58_tracker_facts.py`).
+Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wissen musst, in einer Reihenfolge, die du durcharbeiten kannst. Deutsch, weil du Deutsch sprichst. Jede Zahl nennt ihre Quelle im Repo; nichts hier ist neu erfunden, neu gemessen ist nur, was in [06_fragen.md](06_fragen.md) mit **„neu 26.11.“** markiert ist (deskriptiv, `scripts/54_project_facts.py`, und die naive Baseline auf V1, `reports/tracking/naive_baseline/`) sowie mit **„neu 29.11.“** zum Ende der Aufenthalte (`scripts/57_end_types.py`) und zum Verfolgen (`scripts/58_tracker_facts.py`); in [10_kreuzverhoer.md](10_kreuzverhoer.md) sind einige Vergleiche (30.11.) aus bereits berichteten Zahlen nachgerechnet.
 
-**Als klickbare Oberfläche im Design „Die Türsteher“:** `docs/lernsuite/app/index.html` im Browser öffnen (neun Stationen, Geschichte Schritt für Schritt, Fragen mit Suche und „sitzt“-Markierung, Karteikarten, dazu der Spickzettel „Zahlen“). Gebaut aus diesen Markdown-Dateien mit `scripts/06_lernsuite_app.py`; nach jeder Änderung hier neu bauen.
+**Als klickbare Oberfläche im Design „Die Türsteher“:** `docs/lernsuite/app/index.html` im Browser öffnen (neun Stationen, Geschichte Schritt für Schritt, Fragen mit Suche und „sitzt“-Markierung, Karteikarten, dazu der Spickzettel „Zahlen“ und der Übungsblock „Kreuzverhör“). Gebaut aus diesen Markdown-Dateien mit `scripts/06_lernsuite_app.py`; nach jeder Änderung hier neu bauen.
 
-**Nichts fehlt (Stand 27.11.):** Die Stationen erklären auf Deutsch; **Vertiefungen** zum Aufklappen (Station 3 und 4) geben Formeln, Architekturdetails und was im Paper steht; **Station 6, Teil 6** hat Steckbriefe zu 38 Papern. Der **Anhang „Nachschlagen“** der App enthält jede Markdown-Datei des Repos im englischen Original (142 Dokumente: Methode, Ergebnisse, Forschung mit allen Recherche-Notizen, Entscheidungen, Berichte, Archiv), mit aufklappbaren Abschnitten und einer Volltextsuche über alles; Links aus der Lernsuite auf ein Repo-Dokument öffnen es dort.
+**Nichts fehlt (Stand 30.11.):** Die Stationen erklären auf Deutsch; **Vertiefungen** zum Aufklappen (Station 3 und 4) geben Formeln, Architekturdetails und was im Paper steht; **Station 6, Teil 6** hat Steckbriefe zu 38 Papern. Der **Anhang „Nachschlagen“** der App enthält jede Markdown-Datei des Repos im englischen Original (147 Dokumente: Methode, Ergebnisse, Forschung mit allen Recherche-Notizen, Entscheidungen, Berichte, Archiv), mit aufklappbaren Abschnitten und einer Volltextsuche über alles; Links aus der Lernsuite auf ein Repo-Dokument öffnen es dort.
 
 ## Die Dateien
 | Datei | Was drin ist | Wann lesen |
@@ -18,6 +18,7 @@ Alles, was du für die Präsentation am 01.12.2026 und die offene Fragerunde wis
 | [07_folien_und_verbesserungen.md](07_folien_und_verbesserungen.md) | **Vortrag und Folien:** je Folie ein Abschnitt (§3 Folie 1, §4 Folie 2, §5 Folie 3, §6 Schluss) mit Stichpunkten für die PowerPoint-Notizen, ausführlicher Sprechfassung und dem Warum zu jeder Station; dazu Übungsplan (§1), Zeitplan (§2), Sätze, wenn es hakt (§7), die Geschichte von der Themenwahl bis zum Anteil (§8), was an den Folien noch fehlt und der Auftrag an die Gestaltung (§9), Hintergrund für Rückfragen: V1b, Trauben-Labels, wofür es funktioniert, Wege (§10), fertig? / nächste Schritte (§11) | ab jetzt täglich, laut |
 | [08_selbsttest.md](08_selbsttest.md) | Karteikarten zum Abfragen (Antworten zum Aufklappen) | 28.–30.11., jeden Tag einmal |
 | [09_zahlen.md](09_zahlen.md) | **Zahlen, die du kennen solltest:** die 15 wichtigsten, dann Daten, Detektor, welche Detektionen der Tracker nutzt, was die Schwellenwerte verändern, Stitching, wie Aufenthalte beginnen und enden, τ und Anteil, Ergebnisse, Fehler | die 15 am 30.11. auswendig; Rest zum Nachschlagen |
+| [10_kreuzverhoer.md](10_kreuzverhoer.md) | **Die zehn härtesten Fragen eines anspruchsvollen Prüfers**, je mit ausführlicher Antwort (etwa 1 Minute), Nachfragen, Belegen und „nicht sagen“; dazu drei Reservefragen (Verknüpfungen, geänderte Hauptzahl, Plateau der 2125-Kurve) | 30.11. laut; zuerst K1, K2, K3, K5, K6 |
 
 Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, Instanzen, Boxen/Masken, naive Baseline, Tracker, Trauben, Testerwartung, Klicks, Masken-Einheitlichkeit, 2125, 5-min-Fenster, Brett-Orte): [../presentation/qa_prep.md](../presentation/qa_prep.md). Die Lernsuite verweist darauf, statt sie zu kopieren.
 
@@ -28,7 +29,7 @@ Ausführlichere Antworten zu 13 Fragen, die schon früher kamen (Split-Puffer, I
 | Fr 27.11. | 02 und 03; **07 Teil 1 einmal laut** | jede Methode in zwei Sätzen erklären, jede Zahl einordnen |
 | Sa 28.11. | 04, 05; erste Generalprobe mit [07 Teil 1](07_folien_und_verbesserungen.md) (15 min, Stoppuhr) | die „Reise“ ohne Folie erzählen |
 | So 29.11. | abends 1 h nach [07 §1](07_folien_und_verbesserungen.md): Notizen in PowerPoint, ein grober Durchlauf (passt es in 15 min?), kürzen, Fragen 85–98, Gerüst | Zeit bekannt, Folienfragen in ≤ 30 s |
-| Mo 30.11. | zwei richtige Durchläufe ([07 §1](07_folien_und_verbesserungen.md)), dazwischen 5 min Abgleich mit dem Gerüst; danach die Karten in 08, die noch wackeln | bis 15 min, ruhig |
+| Mo 30.11. | zwei richtige Durchläufe ([07 §1](07_folien_und_verbesserungen.md)), dazwischen 5 min Abgleich mit dem Gerüst; danach [10](10_kreuzverhoer.md) (K1, K2, K3, K5, K6 laut), dann die Karten in 08, die noch wackeln | bis 15 min, ruhig |
 
 ## Die Geschichte in zehn Sätzen (auswendig können)
 1. **Frage:** Wie lange bleibt eine Honigbiene auf dem Flugbrett, und welcher Anteil der ankommenden Bienen verweilt, statt nur durchzulaufen? Wir messen *wie lange*, nie *was* sie tun.
