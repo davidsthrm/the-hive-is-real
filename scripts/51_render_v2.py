@@ -19,7 +19,8 @@ Run:  .venv/bin/python scripts/51_render_v2.py --tracks data/tracks/V1_rec2123_s
                                             'verweilt' (violet) = stays that reach tau, counted on the frame the bee turns
                                             violet ('≥' stays by their lower bound; already violet at the clip start =
                                             counted from the first frame); a censored stay that ends before tau is
-                                            neither. Since the clip start; 'Aufenthalte', not bees (an ID switch splits a bee).
+                                            neither; a piece that starts as a 'fragment' (continues a broken track,
+                                            decision 115) is drawn but not counted again, as it is no arrival. Since the clip start; 'Aufenthalte', not bees (an ID switch splits a bee).
                                             'erkannt' (ink) = the detector's bees in this frame: detections at the operating
                                             confidence (--det-conf, default from the freeze manifest) whose centroid is on
                                             the board (ROI) and inside the visible picture (the hexagon with --hex), so it
@@ -143,7 +144,12 @@ with open(stays_path, newline="") as fh:
             done_ends.append((e_, (e_ - s_ + 1) / fps > a.tau))
         # 'verweilt': reaches tau (the frame the bee turns violet), '≥' stays by their lower bound, either end censored;
         # a stay already past tau and still on the board at the clip start counts from the first frame
-        if e_ >= s_ + TAU_F and e_ >= f0 and s_ + TAU_F < f1:
+        # a piece whose start is a 'fragment' (33_stays.py --frag-gap-s: it continues a broken track of a bee that is
+        # still there) is no new stay, as in the share (no arrival): drawn, but never counted again
+        cont = r.get("start_type") == "fragment"
+        if cont:
+            pass
+        elif e_ >= s_ + TAU_F and e_ >= f0 and s_ + TAU_F < f1:
             lingered_at.append(max(s_ + TAU_F, f0))
         # 'passiert': start and end both seen, never reached tau, longer than the flicker rule; counted on the first
         # frame without the bee. A censored stay that ends before tau is neither (its true length is unknown)

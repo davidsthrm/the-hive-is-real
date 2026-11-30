@@ -1,8 +1,45 @@
-# One-time test – results sheet (25.11.2026)
+# Test – results sheet (25.11.2026; Level 3 rescored 30.11.2026)
 
 Every number of the one-time test with its 95 % interval, n and source file: the sheet the slides are filled from. The test ran once (`scripts/36g_final_test.py --run`, RUN START 20:49:30, RUN END 21:15:13 on 25.11.2026, `reports/test/test_access.log`), on the settings frozen at commit `2c62c3d` (`reports/test/freeze/freeze_manifest.json`, freeze commit `1c6d6a9`): detector v1 `y26s_l12_n40_s0`, tracker P1 (decision 93), τ = 12 s (decision 88), predicted stays > 0.25 s, T1 scored over 60 s, scorer gate 40 px, tIoU 0.1, click lag 15, bee scale, lost = censored (decision 83). Nothing was tuned after the freeze. Overview: [README.md](README.md) (results tracker); visuals: `scripts/36k_test_visuals.py`.
 
 How to read: value [95 % interval] (n). Positive class for precision/recall/F1 at Level 3 = **lingering** (stay longer than τ). T1 = 2123 seq 070–071 (test block, 60 s), T3 = 2125 seq 007–008 (unseen setup, 60 s), V1 = 2123 seq 063–065 (val, 30 s; scored side by side with the same frozen settings). Generalisation = the gap between 2123 and 2125: **one unseen setup only, never a claim of general robustness.**
+
+## 0. Current numbers (stay typing of decision 115, rescored 30.11.2026)
+
+**What happened.** The first test ran on 25.11. with the frozen pipeline (§1–§4 below are its record).
+
+On 30.11. an audit of the censoring found the cause of a bias (decision 114). The slit strip that typed an end as "entered the hive" was 0.63 bee lengths deep and was never calibrated. Hand-followed bees vanish at a median of 1.07 bee lengths, so the strip counted track breaks as entries.
+
+The stay typing was rebuilt from val and train hand clicks only (decision 115):
+- fragment rule: 1 s and 1 bee length
+- slit band: 1.5 bee lengths
+- front-edge band: 1 bee length
+
+τ was refitted on the non-test 2123 data. The test clips were then **scored again with the finished typing**. These numbers are therefore not a blind first test. Both runs are in `reports/test/test_access.log`.
+
+Detector and tracker are unchanged, so Level 1 (§1) stays as it is.
+
+Source: `reports/test/c3_after_test/<clip>__C3_tau4.5.json` (`scripts/50_share.py --final-test --variant C3 --tau 4.5`, through the test gate). τ = 4.5 s. Positive class = lingering. Intervals: bootstrap over stays (the share error: over 3-s blocks).
+
+| clip | lingering F1 [95 %] (P / R) | chance 2p/(1+p) | share hand → model | **share error** [95 %] | arrivals hand / model | mostly tracked |
+|---|---|---|---|---|---|---|
+| V1 val 2123 (167 stays) | **0.69** [0.62, 0.74] (0.63 / 0.76) | 0.48 | 0.92 → 0.83 | **−0.09** [−0.22, +0.04] | 55 / 64 | 0.40 |
+| T1 test 2123 (288) | **0.66** [0.62, 0.70] (0.58 / 0.78) | 0.45 | 0.92 → 0.78 | **−0.14** [−0.24, −0.03] | 86 / 119 | 0.33 |
+| T3 test 2125 (159) | **0.76** [0.71, 0.82] (0.68 / 0.87) | 0.40 | 0.75 → 0.78 | **+0.03** [−0.14, +0.18] | 60 / 53 | 0.37 |
+
+**Whole recordings** (`reports/share/…__tau4.5_final_C3/summary.md`):
+
+| recording | share of lingering arrivals [95 %] | arrivals > 0.25 s | censored | per 5-min window |
+|---|---|---|---|---|
+| 2123 | **0.77** [0.75, 0.79] | 3,591 | 73 % | 0.74–0.83, no trend |
+| 2125 | 0.81 [0.75, 0.86] | 538 | 83 % | 0.78, 0.82 |
+
+**Reading:**
+- The lingering verdict is well above chance on all three clips.
+- In 2123 the share is under-estimated: T1's interval excludes 0.
+- On 2125 the share is close to the hand value, but on one 60-s clip only.
+- The 2123-vs-2125 gap covers one unseen setup and cannot be separated from clip noise.
+- Carrying the val hand share (0.92) to the test clips would be off by 9 points on average, the system by 8. The system adds a verdict per bee, the dwell distribution and windows over time.
 
 ## 1. Level 1 – finding bees on the 40 test frames
 Labels v1.2 by hand; operating confidence from val (detector 0.559, baseline 0.179; [what that is](../method/models.md)); intervals: bootstrap over frames inside each light phase, 2,000 resamples; sequence resampling as a sensitivity. Source: `reports/detector/yolo26/eval/final_test/y26s_l12_n40_s0_test.{md,json}`, `reports/detector/baseline/eval/final_test/baseline_l12_test.{md,json}`.
@@ -22,7 +59,7 @@ Labels v1.2 by hand; operating confidence from val (detector 0.559, baseline 0.1
 - **Mask IoU of right detections**, median (p10): 2123 0.84 (0.73), 2125 0.83 (0.69).
 - Ignore regions (crowd, unsure): 533 detector and 343 baseline detections there count neither way.
 
-## 2. Level 3 – stays and the share of lingering bees on the hand-clicked clips
+## 2. Level 3 – first test, 25.11. (earlier slit strip, τ 12 s; superseded by §0)
 Source: `reports/test/summary.md` and `reports/test/<clip>__<variant>.json` (`scripts/36_eval_stays.py`). Intervals: cluster bootstrap over stays, 2,000 resamples, one clip each: **optimistic** (neighbouring bees share crowds; the block bootstrap of the race gave wider intervals on V1). n true / predicted = arrivals (stays with an observed start, > 0.25 s) that enter the share.
 
 ### 2.1 Headline: share of lingering arrivals (Kaplan–Meier S(τ), lost = censored; decision 89)
@@ -65,14 +102,14 @@ Source: `reports/test/summary.md` and `reports/test/<clip>__<variant>.json` (`sc
 - **Bee scale is essential in a new setup:** without converting the pixel settings by the bee length, T3 has 231 instead of 74 predicted arrivals and the share error grows to +0.46.
 - All-stays Kaplan–Meier (comparison only, biased upward): V1 +0.01, T1 −0.07 [−0.13, −0.02], T3 +0.14 [+0.05, +0.23].
 
-## 3. What the test says (for the Results and Discussion slides)
+## 3. What the first test said (25.11.; superseded by §0)
 1. **Finding bees transfers:** detector AP50 0.98 on 2123 and 0.97 on 2125 (gap +0.009 [−0.006, +0.023]); the non-learning baseline drops from 0.69 to 0.30. Learning pays off most where the setup changes (S.29–30).
 2. **The lingering verdict per bee is right in about 6 of 10 cases** on test (F1 0.58 on 2123, 0.65 on 2125, chance about 0.25), lower than on val (0.72): V1 was the clip every tracking choice was tuned on.
 3. **The share is the weak link:** −0.24 on the 2123 test clip, +0.14 on the 2125 clip; a single clip is not enough to tell the sign of the bias. Per-window shares of whole recordings (§4) therefore carry an estimator error of the order of ±0.25 on top of their sampling interval; trends within a recording are more robust than levels (the same pipeline errs in the same way within one setup — an assumption, not tested).
 4. **Whole recordings (§4):** 2123 0.43 [0.41, 0.45] of 6,512 arrivals lingered (37.5 min, 0.37–0.49 per 5-min window, no trend); 2125 0.72 [0.65, 0.78] of 837 (10.3 min), but 81 % of the 2125 arrivals end censored, so that share depends on the censoring assumption (lost = ended: 0.47). The two recordings are not compared as bee behaviour.
 5. Limits: one 60-s test clip per recording; cluster-bootstrap intervals over stays are optimistic; one unseen setup.
 
-## 4. Whole recordings: share per 5-min window and per recording (steps 7–8, 25.11.2026)
+## 4. Whole recordings, 25.11. (earlier slit strip, τ 12 s; superseded by §0)
 Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test blocks) and 2125 (seq 0–20, 10.3 min without the 10-s camera set-up): `32_track.py` / `33_stays.py --final-test`, then `scripts/50_share.py --final-test --visuals` (per window, D6) and `scripts/40_survival.py --final-test` (per recording; τ and t0 from the manifest, **no refit**, decision 48). Share (a) = Kaplan–Meier S(τ = 12 s) on arrivals (observed start) longer than 0.25 s, lost = censored. n lingering = arrivals seen on the board longer than τ (a stay censored before τ enters the share through Kaplan–Meier, not this count). Intervals: cluster bootstrap over sequences (B 1,000 for windows, 500 per recording); **they cover sampling only, not the estimator error of §2.1.** Sources: `reports/share/y26s_l12_n40_s0__bytetrack_b1s__P1__tau12_final/{summary.md,windows.csv,summary.json}`, `reports/survival/y26s_l12_n40_s0__bytetrack_b1s__P1__final/{summary.md,summary.json,km_2123.csv,km_2125.csv}`.
 
 ### 4.1 Per recording

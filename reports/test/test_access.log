@@ -67,3 +67,4 @@ ACCESS	2026-11-30T17:06:49	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq
 ACCESS	2026-11-30T17:07:31	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifest 7dac480c90d61f9e
 ACCESS	2026-11-30T17:07:31	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-30T17:09:06	51_render_v2.py	rec2125_seq000-020 150-Nones	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T20:30:46	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifest 7dac480c90d61f9e

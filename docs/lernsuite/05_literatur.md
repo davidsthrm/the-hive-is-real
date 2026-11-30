@@ -46,7 +46,7 @@ Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder 
 | **Sensoren an Bienen (RFID)** | z. B. Schneider, Tautz, Grünewald & Fuchs (2012), RFID tracking of sublethal effects of two neonicotinoid insecticides on the foraging behavior of *Apis mellifera*, *PLOS ONE* 7:e30023 ✔ | Ein-/Ausflugzeiten jeder markierten Biene am Flugloch | misst Durchgang durch das Lesegerät, nicht die Zeit auf dem Brett; wäre aber eine unabhängige Wahrheit für „ins Loch“ |
 | Stereo/3D am Flugloch | Chiron, Gomez-Krämer & Ménard (2013), Detecting and tracking honeybees in 3D at the beehive entrance using stereo vision, *EURASIP J Image Video Process* 2013:59 ✔ | Tiefe trennt Fliegende von Sitzenden und Überlagerungen | andere Kamera nötig |
 | Ohne Tracking: Bewegung zählen | Kulyukin & Mukherjee (2019), Counting bee motions with motion detection and image classification, *Appl Sci* 9:3743 ✔ | Verkehr ohne Identität | keine Dauer pro Biene |
-| Ohne Tracking: Littles Gesetz L = λW | Little (1961), *Oper Res* 9:383–387 ✔ | mittlere Dauer = mittlere Zahl auf dem Brett / Ankunftsrate | nur ein Mittelwert, kein Anteil über τ; die Ankunftsrate braucht wieder Tracking ([qa_prep §4](../presentation/qa_prep.md)) |
+| Ohne Tracking: Littles Gesetz L = λW | Little (1961), *Oper Res* 9:383–387 ✔ | mittlere Dauer = mittlere Zahl auf dem Brett / Ankunftsrate | nur ein Mittelwert, kein Anteil über τ; die Ankunftsrate braucht wieder Tracking ([qa_prep §4](../archive/presentation_bis_2026-11-30/qa_prep.md)) |
 
 ## 5. Ähnliche Probleme in anderen Bereichen (Smart-Punkt)
 | Bereich | Quelle | Parallele zu uns |
