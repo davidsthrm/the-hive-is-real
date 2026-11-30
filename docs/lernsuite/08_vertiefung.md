@@ -246,10 +246,22 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 - **F1 und Anteil zugleich:** F1 prüft das Urteil pro Biene, der Anteil die Zahl für den Imker (S.44: auch die Systemausgabe bewerten).
 
 **Nachfrage: „Fast alle Ihrer Handbienen verweilen. Wer bei jeder Biene ‚verweilt‘ sagt, ist doch besser als Ihr System?“** *(die gefährlichste Frage zu Folie 3)*
-Ja, auf diesen Clips stimmt das. Von den entscheidbaren Handbienen verweilen 97 / 97 / 90 % (Val / Test 2123 / Test 2125). Ein konstantes „verweilt“ hätte dort F1 0,99 / 0,99 / 0,95, mein System 0,69 / 0,66 / 0,76.
+Ja, auf diesen Clips stimmt das. Von den entscheidbaren Handbienen verweilen 97 / 97 / 90 % (Val / Test 2123 / Test 2125). Ein konstantes „verweilt“ hätte dort F1 0,99 / 0,99 / 0,94, mein System 0,69 / 0,66 / 0,76.
 - **Warum die Clips so sind:** Sie sind dicht und mit Urteil ausgewählt (Test 2123 wegen vieler lang besetzter Plätze). Kurze, zensierte Aufenthalte sind unentscheidbar und fallen heraus. Übrig bleiben fast nur Verweiler.
 - **Was mein Raten-Strich (0,48 / 0,45 / 0,40) misst:** Er nimmt die Spurstücke des Systems und sagt bei jedem „verweilt“. Er zeigt, dass die gemessene Dauer auf diesen Stücken Information trägt. Er ist **kein** Vergleich mit einem konstanten Tipp auf die Bienen. Die Stücke enthalten viele Bruchstücke, deshalb ist dort p nur 25–32 %.
 - **Was daraus folgt:** Als Einzelurteil pro Biene ist das System auf diesen dichten Clips einer Konstante unterlegen. Sein Wert liegt woanders: im Anteil über die Zeit, der ohne Messung unbekannt wäre, in der Verteilung der Dauern und darin, dass es auf jedem Video läuft. Beim Anteil liegt es auf den Clips ähnlich nah wie ein guter fester Tipp (8 gegen 9 Punkte), aber den festen Tipp gibt es nur, wenn man vorher von Hand geklickt hat.
+- **Welches „Raten“? Vier Varianten, F1 verweilen (Val / Test 2123 / Test 2125):**
+
+| Variante | was sie tut | F1 |
+|---|---|---|
+| **Raten-Strich auf der Folie** | die Spurstücke des Systems, jedes heißt „verweilt“ | 0,48 / 0,45 / 0,40 |
+| Münzwurf auf den Handbienen | jede Biene 50 : 50 | 0,66 / 0,66 / 0,64 |
+| **System** | gemessene Dauer > 4,5 s | **0,69 / 0,66 / 0,76** |
+| Zufall mit der richtigen Rate | jede Biene mit 97 / 97 / 90 % „verweilt“ | 0,97 / 0,97 / 0,90 |
+| konstant „verweilt“ auf den Handbienen | jede Biene „verweilt“ | 0,99 / 0,99 / 0,94 |
+
+  Zufall ist also nicht automatisch schlechter. Ein Münzwurf ist etwa gleich gut wie das System (Test 2125: das System klar besser). Wer die Rate kennt, ist besser. Das liegt daran, dass auf diesen Clips fast jede entscheidbare Biene verweilt. F1 belohnt dann, einfach immer „ja“ zu sagen.
+- **Und beim Anteil?** „Zufall“ gibt es dort nicht im Sinn einer Münze, denn der Anteil ist eine Zahl pro Clip, kein Urteil pro Biene. Der passende Vergleich ist die naive Methode auf denselben Spurstücken: Jedes Spurende zählt als Weggehen, ohne Zensur. Sie ergibt **37 / 38 / 29 %** statt 92 / 92 / 75 % von Hand (Fehler −55 / −54 / −46 Punkte); das Modell liegt −9 / −14 / +3 daneben. Auf der Folie ist das der graue Strich rechts. Er zeigt den Wert der Methode: Die Zensur macht den Anteil (S.30: einfache Baseline zuerst).
 - **Sag nicht** „klar besser als Raten“, sondern: „über Raten auf den eigenen Spurstücken; auf diesen dichten Clips wäre ein konstantes ‚verweilt‘ besser“.
 
 ---

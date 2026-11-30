@@ -34,6 +34,8 @@ ap.add_argument("--variant", default="primary", help="Level-3 result name per cl
                 "the frozen P1 test of 25.11.; C3_tau4.4 = the final pipeline of decision 115, scored after the test)")
 ap.add_argument("--src", type=Path, default=ROOT / "reports/test", help="folder of the Level-3 results (default reports/test; "
                 "decision 115: reports/test/c3_after_test)")
+ap.add_argument("--naive", default="", help="station 7: Level-3 result name of the 'track end = stay end' baseline on the "
+                "same pieces, <clip>__<naive>.json in --src (e.g. C3_trackend_is_end_tau4.5); drawn as a grey mark on the share axis")
 ap.add_argument("--suffix", default="", help="appended to every output file name (e.g. _C3)")
 a = ap.parse_args()
 
@@ -196,12 +198,18 @@ for r, (clip, lab) in enumerate(rows):
                                                                shrinkA=9, shrinkB=7, mutation_scale=16))
     axs.plot([t], [y], "o", ms=13, mfc=C["paper"], mec=C["ink"], mew=2.5, zorder=4)
     axs.plot([p], [y], "o", ms=13, color=C["violet"], zorder=4)
+    if a.naive:                                              # same pieces, every track end counted as leaving
+        nv = json.loads((a.src / f"{clip}__{a.naive}.json").read_text())["km_known_pred"]
+        axs.plot([nv] * 2, [y - 0.28, y + 0.28], color=C["muted"], lw=style.pt("stroke-hair") * 2)
     axs.text(1.03, y, f"{(p - t) * 100:+.0f}".replace("-", "−"), ha="left", va="center", color=C["ink"], fontweight=600,
              transform=axs.get_yaxis_transform())
     axf.text(-0.05, y, f"{lab} ({d['n_gt']})", ha="right", va="center", color=C["ink"], transform=axf.get_yaxis_transform())
 vals_ = [L3[f"{c}__primary"][k] for c, _ in rows for k in ("km_known_true", "km_known_pred")]
+if a.naive:
+    vals_ += [json.loads((a.src / f"{c}__{a.naive}.json").read_text())["km_known_pred"] for c, _ in rows]
 lo_ = max(0.0, np.floor(min(vals_) * 10 - 0.5) / 10); hi_ = min(1.0, np.ceil(max(vals_) * 10 + 0.3) / 10)   # data range
-ticks_ = [t_ for t_ in np.arange(0, 1.01, 0.1 if hi_ - lo_ <= 0.35 else 0.2) if lo_ <= t_ + 1e-9 and t_ <= hi_ + 1e-9]
+step_ = 0.1 if hi_ - lo_ <= 0.35 else (0.2 if hi_ - lo_ <= 0.6 else 0.25)                       # readable ticks
+ticks_ = [t_ for t_ in np.arange(0, 1.01, step_) if lo_ <= t_ + 1e-9 and t_ <= hi_ + 1e-9]
 axf.set_xlim(0, 1.2); axs.set_xlim(lo_, hi_ + 0.05)
 axf.set_xticks([0, 0.5, 1]); axs.set_xticks(ticks_, [f"{t_ * 100:.0f} %" for t_ in ticks_])
 for ax in (axf, axs):
@@ -210,5 +218,6 @@ for ax in (axf, axs):
 axf.set_title("F1 verweilen", color=C["green"], fontweight=600, loc="left", fontsize=16, pad=4)
 axs.set_title("Anteil verweilt", color=C["violet"], fontweight=600, loc="left", fontsize=16, pad=4)
 fig.subplots_adjust(left=0.29, right=0.92, top=0.84, bottom=0.17)
-# legend for the slide caption: "Strich: alle verweilen raten; Pfeil: von Hand → gemessen; Zahl: Fehler in Punkten"
+# legend for the slide caption: "Strich: dieselben Spurstücke naiv (F1: jedes Stück ‚verweilt‘; Anteil: Spurende = Ende);
+# Pfeil: von Hand → gemessen; Zahl: Fehler in Punkten"
 save(fig, a.out / f"station7_test{a.suffix}.png", transparent=True)

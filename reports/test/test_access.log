@@ -68,3 +68,5 @@ ACCESS	2026-11-30T17:07:31	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifes
 ACCESS	2026-11-30T17:07:31	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-30T17:09:06	51_render_v2.py	rec2125_seq000-020 150-Nones	manifest 7dac480c90d61f9e
 ACCESS	2026-11-30T20:30:46	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T22:15:35	36_eval_stays.py	clip T1 pred /private/tmp/claude-501/-Users-davidsthrmn-Dev-DHBWcode-thehiveisreal/62187d51-fea6-4c3e-bf3a-d6e22d9f07f7/scratchpad/naive_ends/T1_naive.csv tau 4.5	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T22:15:48	36_eval_stays.py	clip T3 pred /private/tmp/claude-501/-Users-davidsthrmn-Dev-DHBWcode-thehiveisreal/62187d51-fea6-4c3e-bf3a-d6e22d9f07f7/scratchpad/naive_ends/T3_naive.csv tau 4.5	manifest 7dac480c90d61f9e
