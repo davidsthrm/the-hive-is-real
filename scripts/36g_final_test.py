@@ -5,14 +5,14 @@ Run:  .venv/bin/python scripts/36g_final_test.py --dry-run --scratch <dir>      
       .venv/bin/python scripts/36g_final_test.py --run                         the one-time test (after committing the manifest)
       .venv/bin/python scripts/36g_final_test.py --run --resume                continue a run that stopped (finished steps kept)
 Input:  the frozen pipeline (decisions 82-84): detector v1 data/models/session2/y26s_l12_n40_s0 (weights sha256 checked against
-        every cached sequence), the val operating points in reports/models/{yolo26,baseline}/eval/.../*_val.json, the tracker
-        config of the V1 P1 run, the stay settings below, tau from reports/phase5/survival/<pipeline>__<tag>/summary.json
+        every cached sequence), the val operating points in reports/detector/{yolo26,baseline}/eval/.../*_val.json, the tracker
+        config of the V1 P1 run, the stay settings below, tau from reports/survival/<pipeline>__<tag>/summary.json
         (scripts/40_survival.py), config/gt_clips_v2.json; at --run the test stay answers data/ground_truth/test/ (T1, T3)
-Output: reports/phase4/freeze/freeze_manifest.json   every frozen value + sha256 of every frozen file (numbers only)
-        reports/phase4/test_access.log               FREEZE / RUN START / RUN END lines; every script run with --final-test
+Output: reports/test/freeze/freeze_manifest.json   every frozen value + sha256 of every frozen file (numbers only)
+        reports/test/test_access.log               FREEZE / RUN START / RUN END lines; every script run with --final-test
                                                      adds an ACCESS line (src/tuersteher/testgate.py) and refuses without a FREEZE
-        --run: Level 1 reports/models/yolo26/eval/final_test/, reports/models/baseline/eval/final_test/ (baseline on 2125
-               with its pixel sizes converted by the bee length, nothing tuned there; decided 24.11.); Level 3 reports/phase4/test/<clip>__<variant>.json/.md + summary.md;
+        --run: Level 1 reports/detector/yolo26/eval/final_test/, reports/detector/baseline/eval/final_test/ (baseline on 2125
+               with its pixel sizes converted by the bee length, nothing tuned there; decided 24.11.); Level 3 reports/test/<clip>__<variant>.json/.md + summary.md;
                tracks/stays in data/ (git-ignored)
         --dry-run: Level 1 + Level 3 on val into --scratch (new val prediction files data/predictions/dryrun2_*_val.json),
                plus a check of the 2125 stays file name; nothing is logged, no test data is read
@@ -53,21 +53,21 @@ LOG, MANIFEST = testgate.LOG, testgate.MANIFEST
 FPS = 59.94
 DET_RUN = "data/models/session2/y26s_l12_n40_s0"
 DET_NAME = "y26s_l12_n40_s0"
-DET_VAL = "reports/models/yolo26/eval/learning_curve/y26s_l12_n40_s0_val.json"
-BASE_VAL = "reports/models/baseline/eval/baseline_l12_val.json"
+DET_VAL = "reports/detector/yolo26/eval/learning_curve/y26s_l12_n40_s0_val.json"
+BASE_VAL = "reports/detector/baseline/eval/baseline_l12_val.json"
 P1_RUN = "data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1"
 P1_TRACKER = dict(tracker_type="bytetrack", track_high_thresh=0.6, new_track_thresh=0.7, match_thresh=0.7)
 TRACK_ARGS = ["--tracker", "bytetrack", "--buffer-s", "1", "--set", "track_high_thresh=0.6", "new_track_thresh=0.7",
               "match_thresh=0.7", "--tag", "P1"]
 STAY_ARGS = ["--relink-mode", "global", "--relink-gap-s", "1", "--relink-dist", "20", "--relink-overlap-s", "0", "--relink-hive", "0"]
 P1_TAG_2123 = "f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs"
-SURVIVAL = f"reports/phase5/survival/{DET_NAME}__bytetrack_b1s__P1__{P1_TAG_2123}/summary.json"
+SURVIVAL = f"reports/survival/{DET_NAME}__bytetrack_b1s__P1__{P1_TAG_2123}/summary.json"
 SCORER = dict(gate=40, min_tiou=0.1, click_lag=15, d5="censored", boot=2000, seed=0, taus=[2, 5, 10, 12.5, 15, 20, 30])
 CLIPS = {"T1": dict(rec=2123, seqs=[70, 71]), "T3": dict(rec=2125, seqs=[7, 8]), "V1": dict(rec=2123, seqs=[63, 64, 65])}
 GT_TEST = {c: ROOT / "data/ground_truth/test" / f"stays_{c}_rec{CLIPS[c]['rec']}_seq{CLIPS[c]['seqs'][0]:03d}-{CLIPS[c]['seqs'][-1]:03d}"
            for c in ("T1", "T3")}
-OUT_WHITELIST = ("reports/phase4/test/", "reports/models/yolo26/eval/final_test/", "reports/models/baseline/eval/final_test/",
-                 "reports/phase4/test_access.log")
+OUT_WHITELIST = ("reports/test/", "reports/detector/yolo26/eval/final_test/", "reports/detector/baseline/eval/final_test/",
+                 "reports/test/test_access.log")
 FROZEN_FILES = ["scripts/22_eval_masks.py", "scripts/23_baseline.py", "scripts/24_predict.py", "scripts/31_detect_video.py",
                 "scripts/32_track.py", "scripts/33_stays.py", "scripts/36_eval_stays.py", "scripts/36g_final_test.py",
                 "src/tuersteher/scoring.py", "src/tuersteher/labels.py", "src/tuersteher/data.py", "src/tuersteher/tracking.py",
@@ -374,8 +374,8 @@ with LOG.open("a") as fh:
     fh.write(f"RUN {'RESUME' if started else 'START'}\t{now()}\tcommit {git('rev-parse', 'HEAD').strip()}\t"
              f"manifest sha256 {testgate.sha256(MANIFEST)}\tgt {gt_txt}\n")
 tau, mss = man["tau"]["value"], man["stays"]["min_stay_s"]
-out = ROOT / "reports/phase4/test"; out.mkdir(parents=True, exist_ok=True)
-l1 = level1("test", True, "reports/models/yolo26/eval/final_test", "reports/models/baseline/eval/final_test",
+out = ROOT / "reports/test"; out.mkdir(parents=True, exist_ok=True)
+l1 = level1("test", True, "reports/detector/yolo26/eval/final_test", "reports/detector/baseline/eval/final_test",
             man["detector"]["operating_conf"], man["baseline"]["operating_conf"])
 results = []
 for clip in ("T1", "T3", "V1"):

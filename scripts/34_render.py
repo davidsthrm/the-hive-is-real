@@ -5,7 +5,7 @@ Run:  .venv/bin/python scripts/34_render.py --tracks data/tracks/V1_rec2123_seq0
       .venv/bin/python scripts/34_render.py --tracks <folder> --stays <folder>/stays.csv   plus stay ids/durations (later)
 Input:  <tracks>/tracks.csv.gz + meta.json (scripts/32_track.py), the detection cache it names (masks, scripts/31_detect_video.py),
         data/raw/videos/rec<REC>_seq<IDX>.mp4, config/roi.json
-Output: reports/phase4/render/<span>__<tracks name>[_<start>-<end>s].mp4  (git-ignored: dataset pixels stay local)
+Output: reports/tracking/render_v1/<span>__<tracks name>[_<start>-<end>s].mp4  (git-ignored: dataset pixels stay local)
 
 What is drawn: the labelling strip of every frame; ROI v1 (dashed blue); every tracked detection as its mask outline (or box, --draw) in
 a colour fixed per track id (a colour change on the same bee = a new track id, i.e. an ID switch), the id, and the mask centroid (filled = on the board, ring = off the board); top left the
@@ -46,7 +46,7 @@ f1 = min(meta["frames"], int(round(a.end * fps)) if a.end else meta["frames"])
 if not 0 <= f0 < f1:
     sys.exit(f"Stopped: empty frame range {f0}-{f1}")
 part = ("" if (f0 == 0 and f1 == meta["frames"]) else f"_{a.start:g}-{(f1 / fps):.0f}s") + ("" if a.draw == "masks" else f"_{a.draw}")
-OUT = ROOT / "reports/phase4/render" / f"{meta['span']}__{T.name}{part}.mp4"
+OUT = ROOT / "reports/tracking/render_v1" / f"{meta['span']}__{T.name}{part}.mp4"
 
 import cv2  # noqa: E402
 from pycocotools import mask as M  # noqa: E402

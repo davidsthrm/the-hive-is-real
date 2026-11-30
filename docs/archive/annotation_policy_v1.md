@@ -5,7 +5,7 @@
 Project: Die Türsteher – Verweildauer von Bienen auf dem Flugbrett
 Version: 1 (2026-11-05), tested on 5 board crops (rec 2123 seq 020, 050, 070; rec 2125 seq 007, 018).
 Tool: X-AnyLabeling 4.3.1 with SAM 2.1 Small (local). Living version with discussion: Notion page "Data & Annotation Policy".
-Example close-ups E1–E11: `reports/phase2/policy/` (local only, dataset licence forbids redistribution).
+Example close-ups E1–E11: `reports/dataset/exploration/policy/` (local only, dataset licence forbids redistribution).
 
 ## Classes and flags
 

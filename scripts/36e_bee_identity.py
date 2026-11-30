@@ -6,9 +6,9 @@ Run:  .venv/bin/python scripts/36e_bee_identity.py --build              tracks (
 Input:  data/detections/y26s_l12_n40_s0/ (detector v1 cache), data/raw/videos/ (pinned OpenCV decoding),
         data/ground_truth/stays_V1_*.csv (val GT paths, evaluation only), splits/split_v1.json (train sequences)
 Output: data/tracks/rec2123_seqNNN-NNN/y26s_l12_n40_s0__bytetrack_b1s__P1/   P1 tracks of the train sequences (32_track.py)
-        data/identity/train_triplets.npz, v1_pairs.npz   crops (derived from frames: data/, git-ignored)
-        data/models/identity/<run>/weights.pt + run_info.json   the embedding (seed, settings, data hashes)
-        reports/phase4/identity/eval_<run>.json + .md          AUC numbers only (Git)
+        data/archive/identity/train_triplets.npz, v1_pairs.npz   crops (derived from frames: data/, git-ignored)
+        data/archive/models/identity/<run>/weights.pt + run_info.json   the embedding (seed, settings, data hashes)
+        reports/archive/tracking/identity/eval_<run>.json + .md          AUC numbers only (Git)
 
 Why (V1 diagnosis 21.-22.11., decision 83): tracks break where bees touch; position alone cannot tell the neighbour, and an
 untrained appearance test on V1 separates the same bee 0.5-2 s later from its nearest neighbour only weakly (AUC 0.59-0.75).
@@ -50,7 +50,7 @@ ap.add_argument("--run", help="model run name for --eval (default: the one --tra
 a = ap.parse_args()
 
 DET = ROOT / "data/detections/y26s_l12_n40_s0"
-ID = ROOT / "data/identity"
+ID = ROOT / "data/archive/identity"
 from tuersteher.identity import H, STRIP0, W, crop, embed, frames_gray, make_net, to_t  # noqa: E402  (shared with 33_stays.py)
 P1 = ["--tracker", "bytetrack", "--buffer-s", "1", "--set", "track_high_thresh=0.6", "new_track_thresh=0.7", "match_thresh=0.7", "--tag", "P1"]
 GRID, DTS = 30, (30, 60, 120)
@@ -73,7 +73,7 @@ if a.build and not a.from_gt:
         sys.exit(f"Stopped: {bad} are not train sequences (split_v1)")
     crops, A, Pp, N = [], [], [], []
     for s in a.seqs:
-        tdir = ROOT / f"data/tracks/rec2123_seq{s:03d}-{s:03d}/y26s_l12_n40_s0__bytetrack_b1s__P1"
+        tdir = ROOT / f"data/archive/tracks/rec2123_seq{s:03d}-{s:03d}/y26s_l12_n40_s0__bytetrack_b1s__P1"
         if not (tdir / "tracks.csv.gz").exists():
             subprocess.run([sys.executable, "scripts/32_track.py", "--rec", "2123", "--seqs", str(s)] + P1, cwd=ROOT, check=True,
                            capture_output=True)
@@ -226,7 +226,7 @@ if a.train:
     n, bs = len(A_), 256
     log = []
     run = f"emb64_tri{'_gt' if a.data == 'gt' else ''}{a.tag}_s{a.seed}_e{a.epochs}"
-    od = ROOT / "data/models/identity" / run
+    od = ROOT / "data/archive/models/identity" / run
     od.mkdir(parents=True, exist_ok=True)
     ck, start = od / "checkpoint.pt", 0
     if a.resume and ck.exists():                              # survives a session end or a restart of the Mac
@@ -276,13 +276,13 @@ if a.eval:
     res["raw pixels (untrained)"] = {str(dt): auc([pix(i, j) for i, j in zip(va[vdt == dt], vp[vdt == dt])],
                                                   [pix(i, j) for i, j in zip(va[vdt == dt], vn[vdt == dt])]) for dt in DTS}
     if a.run:
-        net = make_net(); net.load_state_dict(torch.load(ROOT / "data/models/identity" / a.run / "weights.pt", map_location="cpu")); net.eval()
+        net = make_net(); net.load_state_dict(torch.load(ROOT / "data/archive/models/identity" / a.run / "weights.pt", map_location="cpu")); net.eval()
         with torch.no_grad():
             E = torch.cat([embed(net, to_t(vc[i:i + 512], "cpu")) for i in range(0, len(vc), 512)]).numpy()
         d = lambda i, j: 1 - E[i] @ E[j]
         res[a.run] = {str(dt): auc([d(i, j) for i, j in zip(va[vdt == dt], vp[vdt == dt])],
                                    [d(i, j) for i, j in zip(va[vdt == dt], vn[vdt == dt])]) for dt in DTS}
-    out = ROOT / "reports/phase4/identity"; out.mkdir(parents=True, exist_ok=True)
+    out = ROOT / "reports/archive/tracking/identity"; out.mkdir(parents=True, exist_ok=True)
     nm = a.run or "untrained"
     (out / f"eval_{nm}.json").write_text(json.dumps({"pairs": {str(dt): int((vdt == dt).sum()) for dt in DTS}, "auc": res}, indent=1))
     md = [f"# Bee identity on V1 val pairs ({nm})", "", "AUC: same bee later vs. its nearest neighbour later (0.5 = chance).", "",

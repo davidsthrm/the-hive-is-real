@@ -42,5 +42,7 @@ model.predict(source=img_dir, imgsz=1088, retina_masks=True, conf=0.001, iou=0.7
 ```
 `optimizer`, `lr0`, `mosaic=0.5` follow Ultralytics' small-dataset recipe (`DOCS/guides/yolo26-training-recipe/`); epochs, patience, batch and `nbs` are our own starting values.
 
+*Note 29.11., after the trainings:* `close_mosaic` counts from the planned last epoch (300 → from epoch 291). Every fine-tuning run stopped early before that (122–273 epochs, `reports/detector/runs.csv`), so mosaic was never switched off.
+
 ## Not verified
 Kaggle's own docs (GPU quota, internet toggle); whether the Kaggle image already ships `ultralytics`; a fully offline Kaggle run; GPU memory and run time at `imgsz=1088`; MPS behaviour on torch 2.14; whether YOLO26's small-object changes help for 40 px bees (Ultralytics' own COCO claims only).

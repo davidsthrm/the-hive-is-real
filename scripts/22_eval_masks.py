@@ -11,9 +11,9 @@ Input:  data/converted/<gt>/coco/<split>.json   hand labels; bee_crowd and unsur
 Output: <out>/<name>_<split>.md       tables (numbers only, safe for Git)
         <out>/<name>_<split>.json     the same numbers, per-frame counts, settings
         <out>/<name>_<split>_pr.csv   precision-recall curve at IoU 0.5 per subgroup
-        <out> = --out, one folder per model: reports/models/<model>/eval/<run group>/ (default: the current YOLO26
-        training run, reports/models/yolo26/eval/learning_curve; baseline: --out reports/models/baseline/eval;
-        human ceiling: --out reports/models/human_ceiling/eval). --log appends to reports/models/runs.csv.
+        <out> = --out, one folder per model: reports/detector/<model>/eval/<run group>/ (default: the current YOLO26
+        training run, reports/detector/yolo26/eval/learning_curve; baseline: --out reports/detector/baseline/eval;
+        human ceiling: --out reports/detector/human_ceiling/eval). --log appends to reports/detector/runs.csv.
 
 What is measured (docs/method/evaluation_plan.md Level 1, decision 46; the positive class is "bee", lecture S.263):
 - Mask AP50: area under the precision-recall curve when a detection counts as right if its mask overlaps a
@@ -33,7 +33,7 @@ Why this way:
   interval resamples whole sequences as a sensitivity check.
 - Operating point: without --conf the threshold with the best F1 on the scored frames is taken. That is a
   choice made on these frames, so it is only allowed on train/val; for test the threshold must be given.
-- Test split: refused unless --final-test is set; every test scoring is written to reports/phase4/test_access.log.
+- Test split: refused unless --final-test is set; every test scoring is written to reports/test/test_access.log.
 """
 import argparse
 import csv
@@ -63,12 +63,12 @@ ap.add_argument("--compare", type=Path, help="second prediction file B: report t
 ap.add_argument("--name", help="name of the report files (default: name of --pred)")
 ap.add_argument("--boot", type=int, default=2000, help="bootstrap resamples (default 2000)")
 ap.add_argument("--seed", type=int, default=0, help="seed of the bootstrap (default 0)")
-ap.add_argument("--out", type=Path, default=ROOT / "reports/models/yolo26/eval/learning_curve",
-                help="output folder (default reports/models/yolo26/eval/learning_curve; one folder per model, see docstring)")
+ap.add_argument("--out", type=Path, default=ROOT / "reports/detector/yolo26/eval/learning_curve",
+                help="output folder (default reports/detector/yolo26/eval/learning_curve; one folder per model, see docstring)")
 ap.add_argument("--rec", type=int, choices=[2123, 2125], help="score only the frames of this recording (e.g. the baseline, "
                 "defined for 2123 only)")
 ap.add_argument("--final-test", action="store_true", help="confirm the one-time test scoring at the end of Phase 4")
-ap.add_argument("--log", action="store_true", help="append one row per scored training run to reports/models/runs.csv")
+ap.add_argument("--log", action="store_true", help="append one row per scored training run to reports/detector/runs.csv")
 ap.add_argument("--self-test", action="store_true", help="run the scorer on synthetic predictions with known answers and stop")
 a = ap.parse_args()
 
@@ -95,7 +95,7 @@ def sha(p: Path) -> str:
 if a.split == "test":      # recorded before a single test label is read, so no test scoring can go unlogged
     from tuersteher import testgate                       # and only after the freeze (testgate)
     testgate.require("22_eval_masks.py", f"{name} rec {a.rec or 'all'}")
-    log = ROOT / "reports/phase4/test_access.log"
+    log = ROOT / "reports/test/test_access.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     entry = (f"{datetime.now().isoformat(timespec='seconds')}\t{name}\tconf {a.conf!r}\tpred sha256 {sha(a.pred)}"
              + (f"\tcompare sha256 {sha(a.compare)}" if a.compare else "") + f"\tlabels sha256 {sha(GT_FILE)}\n")
@@ -332,7 +332,7 @@ with open(a.out / f"{stem}_pr.csv", "w", newline="") as fh:
 print(f"\nWrote {a.out / stem}.md, .json and _pr.csv")
 
 if a.log:      # one row per training run and split (AGENTS.md: log every training run with config, split, seed, metrics)
-    RUNS = ROOT / "reports/models/runs.csv"
+    RUNS = ROOT / "reports/detector/runs.csv"
     ri = info.get("run_info", {}); ta = ri.get("train_args", {})
     top = res.get("2123 all") or next(iter(res.values()))
     ci = lambda k: top[k]["ci_frames"]

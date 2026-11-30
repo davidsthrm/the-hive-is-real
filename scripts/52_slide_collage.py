@@ -9,7 +9,7 @@ Run:  .venv/bin/python scripts/52_slide_collage.py --final-test                 
 Input:  data/raw/videos/rec<REC>_seq<IDX>.mp4 (1080 x 1920, 9:16); with --pptx the slide deck (slide 1, shape '!!panel')
 Labels: with --pptx two small chips "Aufnahme 2123" / "Aufnahme 2125" (10 pt, ink-2 on paper) sit in the top right corner
         of each half, so slide 3's "one new recording" has a name on slide 1 (--no-labels leaves them out).
-Output: reports/phase6/slides/intro_collage.png (git-ignored: dataset pixels, licence CC-BY-NC-4.0, never in Git,
+Output: reports/slides/intro_collage.png (git-ignored: dataset pixels, licence CC-BY-NC-4.0, never in Git,
         Notion, the knowledge base or a hosted artifact); with --pptx a copy of the deck with the collage in the panel
         and the panel's placeholder text removed. The deck itself stays local (it now holds dataset pixels).
 
@@ -107,7 +107,7 @@ if a.image:
         print(f"Warning: {png.name} has ratio {ratio:.3f}, the panel {box[0] / box[1]:.3f}: the picture will be stretched")
 else:
     img = np.vstack(parts)
-    OUT = ROOT / "reports/phase6/slides"; OUT.mkdir(parents=True, exist_ok=True)
+    OUT = ROOT / "reports/slides"; OUT.mkdir(parents=True, exist_ok=True)
     png = OUT / "intro_collage.png"
     cv2.imwrite(str(png), img)
     print(f"Wrote {png.relative_to(ROOT)} ({img.shape[1]} x {img.shape[0]} px, panel box {box[0]:.2f} x {box[1]:.2f} cm)")

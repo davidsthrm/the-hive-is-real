@@ -33,6 +33,10 @@ Rules, in this order (decision 67; docs/research/research_lingering.md section 4
    - within --hive-px of the ROI's top edge (entrance slit)         -> entered_hive / from_hive (observed)
    - >= --crowd-k other detections (conf >= --nb-conf) within --crowd-d px of the point -> into_crowd / from_crowd (censored)
    - else end = `lost` (D5: censored or ended, decided on val), start = `appeared` (observed: landed or not seen before)
+   Since 30.11. part of the pipeline (decision 115: --frag-gap-s 1 --frag-dist 40 --hive-px 60 --front-px 40; off by default
+   so the frozen P1 files stay reproducible; found in decision 114): --frag-gap-s/--frag-dist type an open end
+   (start) as `fragment` (censored, no arrival) when another stay starts (ends) within that time and distance of it, before
+   every other rule; --front-px types an open end (start) near the ROI front edge as left_board / entered_board.
    Closed ends: track crosses the ROI line -> left_board / entered_board (observed); first/last clip frame ->
    clip_start / clip_end (censored); centroid within --border-px of the image side -> image_border (censored).
 Duration = (end_frame - start_frame + 1) / 59.94, as in the stay protocol.
@@ -86,6 +90,24 @@ ap.add_argument("--cut-jump", type=float, default=0.0, help="split a track where
 ap.add_argument("--cut-slit-gap", type=int, default=0, help="split a track near the slit where it was missing for >= this many "
                 "frames (default 0 = off)")
 ap.add_argument("--cut-slit-jump", type=float, default=0.0, help="split a track near the slit at jumps > this many px (default 0 = off)")
+ap.add_argument("--cut-contact", type=float, default=0.0, help="split a track where a contact with another track ends: both "
+                "centroids were within this many px (2123 pixels; decision 103, after idTracker / DeepLabCut: cut at encounters, "
+                "then link the fragments globally, e.g. with --relink-embed) (default 0 = off)")
+ap.add_argument("--cut-contact-min", type=int, default=3, help="contact cut: the contact must have lasted this many frames (default 3)")
+ap.add_argument("--cut-emerge", type=int, default=0, help="contact cut: 1 = also split a track where a new track starts within "
+                "--cut-contact px of it (a bee coming out from under it; decision 103) (default 0)")
+ap.add_argument("--hive-motion-px", type=float, default=0.0, help="an open end (start) in the --hive-px band counts as "
+                "'into (out of) the hive' only if the bee moved at least this many px towards (away from) the slit in its last "
+                "(first) 0.5 s, or --hive-edge-px applies; otherwise it is censored (decision 105; 2123 pixels; default 0 = off)")
+ap.add_argument("--hive-edge-px", type=float, default=0.0, help="with --hive-motion-px: an end (start) this close to the slit "
+                "edge counts as hive without the movement (default 0)")
+ap.add_argument("--relink-embed-max", type=float, default=0.0, help="with --relink-embed and --relink-occlusion: a hidden-bee link "
+                "is allowed only if the identity distance is at most this (decision 108, B1; default 0 = no check)")
+ap.add_argument("--relink-occ-unique", type=int, default=0, help="1 = hidden-bee links only where unambiguous: the shared "
+                "neighbour has exactly one such end and one such start and neither has another candidate (anTraX; decision 109, B5)")
+ap.add_argument("--consensus-censor", type=int, default=0, help="with --consensus: 1 = both sides of a forward/backward "
+                "disagreement are censored ('swap') and never re-linked, instead of becoming an open end and a new start "
+                "(BiVOSIA idea; decision 108, B2)")
 ap.add_argument("--cut-slit-band", type=float, default=30.0, help="'near the slit' = within this many px of the ROI top edge (default 30)")
 ap.add_argument("--relink-embed", type=Path, help="global: model folder of a learned bee identity (scripts/36e_bee_identity.py); "
                 "adds --relink-embed-w x appearance distance between the end and the start to the stitching cost")
@@ -103,6 +125,13 @@ ap.add_argument("--relink-p-min", type=float, default=0.5, help="learned link mo
 ap.add_argument("--dump-candidates", type=Path, help="write every stitching candidate (segments, frames, features) to this CSV")
 ap.add_argument("--print-tag", action="store_true", help="print the output file name for these settings (pixel settings "
                 "converted by --bee-scale for the tracks' recording) and stop; reads only meta.json")
+ap.add_argument("--frag-gap-s", type=float, default=0.0, help="fragment rule (30.11., after the test, exploratory): an open "
+                "end (start) of a stay is a track break, not an event, if another stay starts (ends) within this many s and "
+                "--frag-dist px of it: the bee goes on as another piece. Typed 'fragment' (censored; a fragment start is no "
+                "arrival). Checked before the slit, front and crowd rules (default 0 = off)")
+ap.add_argument("--frag-dist", type=float, default=40.0, help="fragment rule: largest distance in px (2123 pixels; default 40 = 1 bee)")
+ap.add_argument("--front-px", type=float, default=0.0, help="an open end (start) this close to the ROI front edge = the bee "
+                "walked or flew off (on) over the front: 'left_board' / 'entered_board' (observed; 2123 pixels; default 0 = off)")
 ap.add_argument("--relink-margin", type=float, default=0.0, help="global: keep a link only if every alternative for its end and "
                 "its start costs at least this much more (ambiguity check; default 0 = off)")
 a = ap.parse_args()
@@ -115,7 +144,7 @@ HALF_BEE = {2123: 20, 2125: 30}                  # config/roi.json "front": half
 if a.bee_scale and rec != 2123:                  # pixel settings are written in 2123 pixels (1 bee ~ 40 px)
     k_ = HALF_BEE[rec] / HALF_BEE[2123]
     for key in ("relink_dist", "relink_speed", "crowd_d", "hive_px", "border_px", "cut_jump", "cut_slit_jump", "cut_slit_band",
-                "occ_witness_px", "occ_dist", "fly_speed"):
+                "occ_witness_px", "occ_dist", "fly_speed", "cut_contact", "hive_motion_px", "hive_edge_px", "frag_dist", "front_px"):
         setattr(a, key, getattr(a, key) * k_)
 roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.float32)
 tag = (f"f{a.flicker_s:g}_g{a.relink_gap_s:g}_d{a.relink_dist:g}_k{a.crowd_k}_cd{a.crowd_d:g}_nc{a.nb_conf:g}"
@@ -127,9 +156,17 @@ tag = (f"f{a.flicker_s:g}_g{a.relink_gap_s:g}_d{a.relink_dist:g}_k{a.crowd_k}_cd
        + (f"_L{a.relink_model.parent.name}_p{a.relink_p_min:g}" if a.relink_model and a.relink_mode == "global" else "")
        + (f"_C{a.consensus.name[-12:]}" if a.consensus else "")
        + (f"_O{a.relink_occlusion:g}_w{a.occ_witness_px:g}_d{a.occ_dist:g}" if a.relink_occlusion and a.relink_mode == "global" else "")
+       + ("_U" if a.relink_occ_unique and a.relink_occlusion else "") + (f"_X{a.relink_embed_max:g}" if a.relink_embed_max else "")
+       + ("_cc1" if a.consensus_censor and a.consensus else "")
        + (f"_E{a.relink_embed.name}_w{a.relink_embed_w:g}" if a.relink_embed and a.relink_mode == "global" else "")
        + (f"_cj{a.cut_jump:g}" if a.cut_jump else "")
-       + (f"_cs{a.cut_slit_gap}_{a.cut_slit_jump:g}_{a.cut_slit_band:g}" if a.cut_slit_gap or a.cut_slit_jump else ""))
+       + (f"_cc{a.cut_contact * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}_n{a.cut_contact_min}"
+          + ("e" if a.cut_emerge else "") if a.cut_contact else "")
+       + (f"_hm{a.hive_motion_px * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}"
+          f"_he{a.hive_edge_px * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}" if a.hive_motion_px else "")
+       + (f"_cs{a.cut_slit_gap}_{a.cut_slit_jump:g}_{a.cut_slit_band:g}" if a.cut_slit_gap or a.cut_slit_jump else "")
+       + (f"_fr{a.frag_gap_s:g}_{a.frag_dist * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}" if a.frag_gap_s else "")
+       + (f"_fp{a.front_px * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}" if a.front_px else ""))
 OUT = T / f"stays__{tag}.csv"
 if a.print_tag:                                   # the exact output name for these settings (36g_final_test.py, 50_share.py)
     print(OUT.name)
@@ -152,24 +189,51 @@ def top_y_(x):
 
 
 n_cuts = 0
+swap_end, swap_start = set(), set()                     # track pieces whose end / start is a forward/backward disagreement
 other = {}
 if a.consensus:                                          # (frame, det) -> track id in the second run
     C_ = a.consensus if a.consensus.is_absolute() else ROOT / a.consensus
     with gzip.open(C_ / "tracks.csv.gz", "rt") as fh:
         for r in csv.DictReader(fh):
             other[(int(r["frame"]), int(r["det"]))] = int(r["track_id"])
-if a.cut_jump or a.cut_slit_gap or a.cut_slit_jump or a.consensus:      # rule 0: split tracks before the on-board runs
+contact, emerge = set(), set()                        # (track, frame): within --cut-contact of another track / a track starts next to it
+if a.cut_contact:
+    byf_ = defaultdict(list)
+    for tid_, rs_ in rows.items():
+        for r_ in rs_:
+            byf_[r_[0]].append((tid_, r_[1], r_[2]))
+    for f_, lst in byf_.items():
+        if len(lst) < 2:
+            continue
+        P_ = np.array([[x_, y_] for _, x_, y_ in lst], np.float32)
+        D2 = ((P_[:, None, :] - P_[None, :, :]) ** 2).sum(-1); np.fill_diagonal(D2, np.inf)
+        near_ = D2 <= a.cut_contact ** 2
+        for k_, (tid_, _, _) in enumerate(lst):
+            if near_[k_].any():
+                contact.add((tid_, f_))
+        if a.cut_emerge:
+            for k_, (tid_, _, _) in enumerate(lst):
+                if min(r_[0] for r_ in rows[tid_]) == f_:          # this track starts here: cut its neighbours
+                    for k2 in np.nonzero(near_[k_])[0]:
+                        emerge.add((lst[k2][0], f_))
+if a.cut_jump or a.cut_slit_gap or a.cut_slit_jump or a.consensus or a.cut_contact:   # rule 0: split tracks before the on-board runs
     band = a.cut_slit_band                                  # already in this recording's pixels (--bee-scale above)
     new_rows, nid = {}, max(rows) + 1 if rows else 1
     for tid in sorted(rows):
-        rs = sorted(rows[tid]); cur = tid; piece = [rs[0]]
+        rs = sorted(rows[tid]); cur = tid; piece = [rs[0]]; crun = int((tid, rs[0][0]) in contact)
         for r0, r1 in zip(rs, rs[1:]):
             g = r1[0] - r0[0]; d = float(np.hypot(r1[1] - r0[1], r1[2] - r0[2]))
             near = r0[2] - top_y_(r0[1]) <= band or r1[2] - top_y_(r1[1]) <= band
             o0, o1 = other.get((r0[0], r0[4])), other.get((r1[0], r1[4]))
             cut = (o0 is not None and o1 is not None and o0 != o1) or (a.cut_jump and d > a.cut_jump + 0.5 * (g - 1)) or \
                   (near and a.cut_slit_gap and g >= a.cut_slit_gap) or (near and a.cut_slit_jump and d > a.cut_slit_jump + 0.5 * (g - 1))
+            if a.cut_contact:
+                in1 = (tid, r1[0]) in contact
+                cut = cut or (crun >= a.cut_contact_min and not in1) or (tid, r1[0]) in emerge
+                crun = crun + 1 if in1 else 0
             if cut:
+                if a.consensus_censor and o0 is not None and o1 is not None and o0 != o1:
+                    swap_end.add(cur); swap_start.add(nid)
                 new_rows[cur] = piece; cur = nid; nid += 1; piece = []; n_cuts += 1
             piece.append(r1)
         new_rows[cur] = piece
@@ -224,12 +288,17 @@ for tid, rs in rows.items():
         crossed_out = bool(after) and not after[0][3] and after[0][0] - e[0] <= flick + 1
         landed = bool(before) and (tid, before[-1][0]) in air and s[0] - before[-1][0] <= flick + 1
         flew_off = bool(after) and (tid, after[0][0]) in air and after[0][0] - e[0] <= flick + 1
+        swp_s = tid in swap_start and run is runs[0] and not before
+        swp_e = tid in swap_end and run is runs[-1] and not after
         segs.append(dict(tracks=[tid], start=s, end=e, crossed_in=crossed_in, crossed_out=crossed_out, landed=landed, flew_off=flew_off,
+                         swap_start=swp_s, swap_end=swp_e,
                          pts=[(r[0], r[1], r[2]) for r in run], rows=run))
 
 
 def closed_start(sg):
     s = sg["start"]
+    if sg.get("swap_start"):
+        return "swap"
     if s[0] == 0:
         return "clip_start"
     if sg.get("landed"):
@@ -243,6 +312,8 @@ def closed_start(sg):
 
 def closed_end(sg):
     e = sg["end"]
+    if sg.get("swap_end"):
+        return "swap"
     if e[0] == n_frames - 1:
         return "clip_end"
     if sg.get("flew_off"):
@@ -369,10 +440,19 @@ else:
             Ws = [witnesses(*segs[j]["start"][:3], segs[j]["tracks"][0], range(segs[j]["start"][0] - 2, segs[j]["start"][0] + 1)) for j in Sx]
             cand = (~ok) & (g_ > 0) & (g_ <= og) & (dist <= a.occ_dist) & (fs[None, :] > fs0[:, None]) & (fe1[None, :] > fe[:, None])
             cand &= np.array(E)[:, None] != np.array(Sx)[None, :]
-            for i_, j_ in zip(*np.nonzero(cand)):
-                if We[i_] & Ws[j_]:
-                    cost[i_, j_] = 1.5 + 0.75 * g_[i_, j_] / og + 0.75 * dist[i_, j_] / a.occ_dist   # always after normal links
-                    ok[i_, j_] = True; n_occ += 1
+            pairs_o = [(i_, j_, We[i_] & Ws[j_]) for i_, j_ in zip(*np.nonzero(cand)) if We[i_] & Ws[j_]]
+            if a.relink_occ_unique:                         # decision 109: only the unambiguous 1-in / 1-out cases
+                ne, ns, we_, ws_ = defaultdict(int), defaultdict(int), defaultdict(set), defaultdict(set)
+                for i_, j_, w_ in pairs_o:
+                    ne[i_] += 1; ns[j_] += 1
+                    for x_ in w_:
+                        we_[x_].add(i_); ws_[x_].add(j_)
+                pairs_o = [(i_, j_, w_) for i_, j_, w_ in pairs_o if ne[i_] == 1 and ns[j_] == 1
+                           and all(we_[x_] == {i_} and ws_[x_] == {j_} for x_ in w_)]
+            occ_mask = np.zeros_like(ok)
+            for i_, j_, _ in pairs_o:
+                cost[i_, j_] = 1.5 + 0.75 * g_[i_, j_] / og + 0.75 * dist[i_, j_] / a.occ_dist   # always after normal links
+                ok[i_, j_] = True; occ_mask[i_, j_] = True; n_occ += 1
         if a.relink_embed:                                  # learned bee identity: appearance distance end -> start
             sys.path.insert(0, str(ROOT / "src"))
             from tuersteher import identity as I
@@ -425,6 +505,8 @@ else:
                     if SS[j_] is not None:                      # the body axis has two directions: take the closer one
                         Z[i_, j_] = 1 - max(float(ei @ SS[j_]), float(ei @ SR[j_]))
             cost = np.where(ok, cost + a.relink_embed_w * Z, 1e6)
+            if a.relink_embed_max and a.relink_occlusion:   # decision 108, B1: a hidden-bee link needs the identity check
+                cost = np.where(occ_mask & (Z > a.relink_embed_max), 1e6, cost)
         m, _, _ = linear_assignment(cost, thresh=1e6 - 1)
         if a.relink_margin:                                 # ambiguity check: the runner-up must be clearly worse
             keep = []
@@ -463,17 +545,58 @@ def neighbours(frame, x, y, det):
     return int((np.hypot(p[keep, 0] - x, p[keep, 1] - y) <= a.crowd_d).sum())
 
 
-def open_type(pt, kind):
+def front_y(x):
+    """y of the ROI's front (bottom) edge at x (polygon points 3 and 4, clockwise from top-left)."""
+    (x0, y0), (x1, y1) = roi[3], roi[2]
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+
+def open_type(pt, kind, rws=None, frag=False):
     f, x, y, _, det = pt[:5]
     nb = neighbours(f, x, y, det)
+    if frag:                                            # fragment rule: another piece starts (ends) right here
+        return "fragment", nb
     if y - top_y(x) <= a.hive_px:
-        return ("entered_hive" if kind == "end" else "from_hive"), nb
+        hive = True
+        if a.hive_motion_px and rws:                    # decision 105: ask for the movement into / out of the slit
+            w_ = int(round(0.5 * fps))
+            win = [r_ for r_ in rws if abs(r_[0] - f) <= w_]
+            far = min(win, key=lambda r_: r_[0]) if kind == "end" else max(win, key=lambda r_: r_[0])
+            # end: distance to the slit 0.5 s before minus at the end (> 0 = walked into it);
+            # start: distance 0.5 s after minus at the start (> 0 = walked out of it)
+            moved = (far[2] - top_y(far[1])) - (y - top_y(x))
+            hive = moved >= a.hive_motion_px or y - top_y(x) <= a.hive_edge_px
+        if hive:
+            return ("entered_hive" if kind == "end" else "from_hive"), nb
+    if a.front_px and front_y(x) - y <= a.front_px:     # over the front edge (walked or flew off / on)
+        return ("left_board" if kind == "end" else "entered_board"), nb
     if nb >= a.crowd_k:
         return ("into_crowd" if kind == "end" else "from_crowd"), nb
     return ("lost" if kind == "end" else "appeared"), nb
 
 
-CENSORED = {"clip_start", "clip_end", "image_border", "into_crowd", "from_crowd", "lost"}
+CENSORED = {"clip_start", "clip_end", "image_border", "into_crowd", "from_crowd", "lost", "swap", "fragment"}
+heads = [i for i in range(len(segs)) if i not in prev]
+chains = {}
+for i in heads:
+    c_ = [i]
+    while c_[-1] in nxt:
+        c_.append(nxt[c_[-1]])
+    chains[i] = c_
+frag_e, frag_s = set(), set()                          # stay heads whose open end / start is a track break (--frag-gap-s)
+if a.frag_gap_s:
+    fg = a.frag_gap_s * fps
+    E_ = np.array([segs[chains[i][-1]]["end"][:3] for i in heads], float)
+    S_ = np.array([segs[i]["start"][:3] for i in heads], float)
+    for k_, i in enumerate(heads):
+        de = (np.abs(S_[:, 0] - E_[k_, 0]) <= fg) & (np.hypot(S_[:, 1] - E_[k_, 1], S_[:, 2] - E_[k_, 2]) <= a.frag_dist)
+        de[k_] = False
+        if de.any():
+            frag_e.add(i)
+        ds = (np.abs(E_[:, 0] - S_[k_, 0]) <= fg) & (np.hypot(E_[:, 1] - S_[k_, 1], E_[:, 2] - S_[k_, 2]) <= a.frag_dist)
+        ds[k_] = False
+        if ds.any():
+            frag_s.add(i)
 stays = []
 for i in range(len(segs)):
     if i in prev:
@@ -484,10 +607,10 @@ for i in range(len(segs)):
     first, last = segs[chain[0]], segs[chain[-1]]
     st, snb = (closed_start(first), None)
     if st is None:
-        st, snb = open_type(first["start"], "start")
+        st, snb = open_type(first["start"], "start", first["rows"], frag=i in frag_s)
     et, enb = (closed_end(last), None)
     if et is None:
-        et, enb = open_type(last["end"], "end")
+        et, enb = open_type(last["end"], "end", last["rows"], frag=i in frag_e)
     f0, f1 = first["start"][0], last["end"][0]
     dur = (f1 - f0 + 1) / fps
     if dur < a.min_s:

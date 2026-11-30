@@ -4,9 +4,9 @@ Run:  .venv/bin/python scripts/36h_link_questions.py --build            P1 track
       .venv/bin/python scripts/36h_link_questions.py --serve            local web app: "same bee?" one candidate at a time
 Input:  config/train_tracks_v1.json (default sequences), splits/split_v1.json (every sequence must be a train sequence),
         data/tracks/rec2123_seqNNN-NNN/y26s_l12_n40_s0__bytetrack_b1s__P1/ (made here if missing), data/raw/videos/
-Output: data/identity/links/AL_pool.csv          every candidate link of the chosen train sequences (features, no label)
-        data/identity/links/AL_answers.jsonl     David's answers, append-only (undo = a new line), with the question mode
-        data/identity/links/AL_candidates.csv    current labels in the format of 36f (read by 36f --train, grouped by sequence)
+Output: data/archive/identity/links/AL_pool.csv          every candidate link of the chosen train sequences (features, no label)
+        data/archive/identity/links/AL_answers.jsonl     David's answers, append-only (undo = a new line), with the question mode
+        data/archive/identity/links/AL_candidates.csv    current labels in the format of 36f (read by 36f --train, grouped by sequence)
         All derived from frames or hand labels: data/, git-ignored. Clips are rendered in memory only.
 
 What David sees: piece A (yellow ring, trail) until it ends, piece B (cyan ring, trail) from where it starts, in a
@@ -49,7 +49,7 @@ ap.add_argument("--seqs", type=int, nargs="*", help="2123 train sequences (defau
 ap.add_argument("--port", type=int, default=8767)
 ap.add_argument("--random-share", type=float, default=0.15, help="share of random questions after the start (default 0.15)")
 ap.add_argument("--seed", type=int, default=0)
-ap.add_argument("--dir", type=Path, default=Path("data/identity/links"), help="pool, answers and labels folder (tests: a scratch copy)")
+ap.add_argument("--dir", type=Path, default=Path("data/archive/identity/links"), help="pool, answers and labels folder (tests: a scratch copy)")
 ap.add_argument("--no-browser", action="store_true")
 a = ap.parse_args()
 if not (a.build or a.serve):
@@ -77,7 +77,7 @@ if bad:
 
 
 def tdir(s):
-    return ROOT / f"data/tracks/rec2123_seq{s:03d}-{s:03d}/y26s_l12_n40_s0__bytetrack_b1s__P1"
+    return ROOT / f"data/archive/tracks/rec2123_seq{s:03d}-{s:03d}/y26s_l12_n40_s0__bytetrack_b1s__P1"
 
 
 # ---------------------------------------------------------------- build

@@ -2,10 +2,10 @@
 
 Run:  python scripts/25_figures.py                       learning curve (session 2) + overlays of detector v1 (y26s_l12_n40_s0)
       python scripts/25_figures.py --set m1_prelabel       the M1 charts of session 1 (incl. the pre-label confidence bins)
-Input:  reports/models/**/eval/<name>.json and _pr.csv (from 22_eval_masks.py; found by file name, archive_* folders skipped),
+Input:  reports/detector/**/eval/<name>.json and _pr.csv (from 22_eval_masks.py; found by file name, archive_* folders skipped),
         data/models/**/<run>/results.csv + run_info.json,
         data/predictions/<run>_val.json, data/converted/<gt>/coco/val.json, data/images_v2/round<N>/ (overlays only)
-Output: reports/models/yolo26/figures/<set>/
+Output: reports/detector/yolo26/figures/<set>/
           learning_curve_val.png  (set learning_curve) AP50, F1, AP50:95 with intervals vs. train frames, both seeds,
                                 baseline and human ceiling as reference lines
           scores_val.png        AP50 and F1 with 95 % bootstrap intervals, baselines vs. the four M1 runs
@@ -35,18 +35,18 @@ import _bootstrap  # noqa: F401
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-FOUND = {p.stem: p for p in sorted((ROOT / "reports/models").glob("**/eval/**/*.json")) if not any(x.startswith("archive") for x in p.parts)}
+FOUND = {p.stem: p for p in sorted((ROOT / "reports/detector").glob("**/eval/**/*.json")) if not any(x.startswith("archive") for x in p.parts)}
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--set", choices=["learning_curve", "m1_prelabel"], default="learning_curve", help="which runs (default learning_curve)")
 ap.add_argument("--overlay-run", help="run drawn on the frames (default: y26s_l12_n40_s0 = detector v1, or y26s_grey_n10_s0 for m1_prelabel)")
 ap.add_argument("--gt", default="v1.2_round12_img2", help="folder under data/converted/ with the labels")
-ap.add_argument("--out", type=Path, help="output folder (default reports/models/yolo26/figures/<set>)")
+ap.add_argument("--out", type=Path, help="output folder (default reports/detector/yolo26/figures/<set>)")
 ap.add_argument("--no-overlays", action="store_true", help="charts only")
 a = ap.parse_args()
 LC = a.set == "learning_curve"
 a.overlay_run = a.overlay_run or ("y26s_l12_n40_s0" if LC else "y26s_grey_n10_s0")
-a.out = a.out or ROOT / "reports/models/yolo26/figures" / a.set
+a.out = a.out or ROOT / "reports/detector/yolo26/figures" / a.set
 RUNS = [f"y26s_l12_n{n}_s{s}" for n in (10, 20, 40) for s in (0, 1)] if LC else \
        ["y26s_grey_n10_s0", "y26s_grey_n10_s1", "y26s_crowdclass_n10_s0", "y26s_crowdclass_n10_s1"]
 
@@ -80,7 +80,7 @@ a.out.mkdir(parents=True, exist_ok=True)
 ev = {n: json.loads(FOUND[n].read_text()) for n in STYLE if n in FOUND}
 missing = sorted(set(STYLE) - set(ev))
 if missing:
-    sys.exit(f"Stopped: score files missing under reports/models/: {missing} (run 22_eval_masks.py first)")
+    sys.exit(f"Stopped: score files missing under reports/detector/: {missing} (run 22_eval_masks.py first)")
 SUB = "2123 all"
 foot = lambda fig, txt: fig.text(0.01, 0.01, txt, ha="left", va="bottom", fontsize=8, color=INK2)
 
@@ -133,7 +133,7 @@ foot(fig, "Dots = operating points (best F1). Naive baseline (AP50 0.01) not sho
 fig.tight_layout(rect=(0, 0.04, 1, 1)); save(fig, "pr_val.png")
 
 # 3. training curves: Ultralytics' own val metric (no ignore regions), epoch of best.pt = max box+mask mAP50:95
-run_dirs = {p.parent.name: p.parent for p in (ROOT / "data/models").glob("**/run_info.json") if p.parent.name in RUNS}
+run_dirs = {p.parent.name: p.parent for p in [*(ROOT / "data/models").glob("**/run_info.json"), *(ROOT / "data/archive/models").glob("**/run_info.json")] if p.parent.name in RUNS}
 panels = [(f"l12_n{n}", SIZE[n], f"{n} train frames") for n in (10, 20, 40)] if LC else \
          [("grey_n10", MODEL, "grey variant (crowds greyed out)"), ("crowdclass_n10", VARIANT, "crowd-class variant (mean of bee + crowd class)")]
 fig, axes = plt.subplots(1, len(panels), figsize=(5 * len(panels), 3.6), sharey=True)

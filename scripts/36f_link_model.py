@@ -6,9 +6,9 @@ Run:  .venv/bin/python scripts/36f_link_model.py --build     P1 tracks + stitchi
       .venv/bin/python scripts/36f_link_model.py --eval      P1 with the learned linking on V1 (val), several p_min
 Input:  config/train_tracks_v1.json, data/ground_truth/stays_TRnn_*.csv (David's clicked train windows; bees present at the
         window start), data/tracks/rec2123_seqNNN-NNN/y26s_l12_n40_s0__bytetrack_b1s__P1/ (made here if missing)
-Output: data/identity/links/<clip>_candidates.csv (features + label)   derived from frames: data/, git-ignored
-        data/models/link/<run>/model.json                              weights, feature scaling, training summary
-        reports/phase4/linking/<name>.json + summary.md                V1 scores (numbers only)
+Output: data/archive/identity/links/<clip>_candidates.csv (features + label)   derived from frames: data/, git-ignored
+        data/archive/models/link/<run>/model.json                              weights, feature scaling, training summary
+        reports/archive/tracking/linking/<name>.json + summary.md                V1 scores (numbers only)
 
 How the labels come about: every stitching candidate (a piece of track A ends, a piece of track B starts within 2 s and
 40 px, never across the slit) gets the identity of the clicked bee each piece follows (>= 60 % of its last / first 30
@@ -50,8 +50,8 @@ GATES = ["--relink-mode", "global", "--relink-gap-s", "2", "--relink-dist", "40"
          "--relink-hive", "0"]
 P1_TRACK = ["--tracker", "bytetrack", "--buffer-s", "1", "--set", "track_high_thresh=0.6", "new_track_thresh=0.7", "match_thresh=0.7",
             "--tag", "P1"]
-LINKS = ROOT / "data/identity/links"
-MODEL = ROOT / "data/models/link" / a.run
+LINKS = ROOT / "data/archive/identity/links"
+MODEL = ROOT / "data/archive/models/link" / a.run
 LAG, R_ON = 15, 15.0
 
 
@@ -96,7 +96,7 @@ if a.build:
         gt = ROOT / f"data/ground_truth/stays_{c['id']}_rec2123_seq{s:03d}-{s:03d}.csv"
         if not gt.exists():
             continue
-        tdir = ROOT / f"data/tracks/rec2123_seq{s:03d}-{s:03d}/y26s_l12_n40_s0__bytetrack_b1s__P1"
+        tdir = ROOT / f"data/archive/tracks/rec2123_seq{s:03d}-{s:03d}/y26s_l12_n40_s0__bytetrack_b1s__P1"
         if not (tdir / "tracks.csv.gz").exists():
             subprocess.run([PY, "scripts/32_track.py", "--rec", "2123", "--seqs", str(s)] + P1_TRACK, cwd=ROOT, check=True, capture_output=True, env=ENV)
         cand = LINKS / f"{c['id']}_candidates_raw.csv"
@@ -154,7 +154,7 @@ if a.train:
     print("weights (standardised): " + ", ".join(f"{n} {w:+.2f}" for n, w in sorted(zip(NAMES, m.w), key=lambda t: -abs(t[1]))))
 
 if a.eval:
-    out = ROOT / "reports/phase4/linking"; out.mkdir(parents=True, exist_ok=True)
+    out = ROOT / "reports/archive/tracking/linking"; out.mkdir(parents=True, exist_ok=True)
     R = ROOT / "data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1"
     lines = ["| setting | mostly tracked | F1 [95 %] | precision | share error | predicted stays |", "|---|---|---|---|---|---|"]
     for pm in a.p_min:

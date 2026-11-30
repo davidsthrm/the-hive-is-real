@@ -25,7 +25,7 @@ from ultralytics.trackers.utils.matching import linear_assignment   # lap.lapjv,
 
 DEFAULTS = dict(tracker_type="cotracker", window=16, conf_high=0.6, conf_low=0.1, conf_new=0.7, gate_px=15.0,
                 gate_lost_px=25.0, low_active_only=True, track_buffer=60, mode="match", snap_px=10.0, new_px=15.0, tiles=[[0, 580], [500, 1080]], device="mps",
-                checkpoint="data/models/cotracker3/scaled_offline.pth")
+                checkpoint="data/archive/models/cotracker3/scaled_offline.pth")
 
 
 class CoTrackAssoc:

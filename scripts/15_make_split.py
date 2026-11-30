@@ -2,7 +2,7 @@
 
 Run:  python scripts/15_make_split.py
 Output: splits/split_v1.json                 blocks, frame list, labelling rounds (versioned in Git)
-        reports/phase2/split/frames_v1.csv   the same frame list as a table
+        reports/dataset/split/frames_v1.csv   the same frame list as a table
 
 Why time blocks: neighbouring frames are almost identical, so a frame-wise random split leaks test data into
 training. One unused 30-s sequence lies between blocks of different splits as a buffer.
@@ -18,7 +18,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 CROWD = {(int(r["rec"]), int(r["seq"]), int(r["frame"])): float(r["crowding"])
-         for r in csv.DictReader(open(ROOT / "reports/phase2/split/crowding.csv"))}
+         for r in csv.DictReader(open(ROOT / "reports/dataset/split/crowding.csv"))}
 
 R = lambda a, b: list(range(a, b + 1))
 BLOCKS = {  # rec 2123, sequence numbers
@@ -92,7 +92,7 @@ split = {
 }
 (ROOT / "splits").mkdir(exist_ok=True)
 (ROOT / "splits/split_v1.json").write_text(json.dumps(split, indent=1))
-with open(ROOT / "reports/phase2/split/frames_v1.csv", "w", newline="") as fh:
+with open(ROOT / "reports/dataset/split/frames_v1.csv", "w", newline="") as fh:
     w = csv.DictWriter(fh, fieldnames=list(frames[0])); w.writeheader(); w.writerows(frames)
 from collections import Counter
 print("frames per split:", dict(Counter(r["split"] for r in frames)))

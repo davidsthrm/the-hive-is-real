@@ -1,0 +1,482 @@
+{
+ "decomposition": {
+  "2123": {
+   "arrivals": 6512,
+   "censored": 0.5416154791154791,
+   "censored_break": 0.5783952367451092,
+   "hive_ends": 2807,
+   "hive_break": 0.8874242964018525,
+   "end_types": {
+    "entered_hive": 2807,
+    "into_crowd": 2435,
+    "lost": 963,
+    "left_board": 178,
+    "image_border": 108,
+    "clip_end": 21
+   },
+   "zones": {
+    "slit band (<= 0.63 bee)": {
+     "share_of_arrivals": 0.005067567567567568,
+     "n": 33,
+     "break_share": 0.8181818181818182
+    },
+    "below the slit (0.63-1.5 bee)": {
+     "share_of_arrivals": 0.2883906633906634,
+     "n": 1878,
+     "break_share": 0.663471778487753
+    },
+    "front edge (<= 1 bee)": {
+     "share_of_arrivals": 0.12331081081081081,
+     "n": 803,
+     "break_share": 0.37359900373599003
+    },
+    "open board": {
+     "share_of_arrivals": 0.10826167076167076,
+     "n": 705,
+     "break_share": 0.5801418439716312
+    },
+    "image side": {
+     "share_of_arrivals": 0.016584766584766583,
+     "n": 108,
+     "break_share": 0.5370370370370371
+    }
+   }
+  },
+  "2125": {
+   "arrivals": 837,
+   "censored": 0.8076463560334528,
+   "censored_break": 0.5680473372781065,
+   "hive_ends": 153,
+   "hive_break": 0.6535947712418301,
+   "end_types": {
+    "into_crowd": 393,
+    "lost": 224,
+    "entered_hive": 153,
+    "image_border": 54,
+    "left_board": 8,
+    "clip_end": 5
+   },
+   "zones": {
+    "slit band (<= 0.63 bee)": {
+     "share_of_arrivals": 0.0035842293906810036,
+     "n": 3,
+     "break_share": 0.0
+    },
+    "below the slit (0.63-1.5 bee)": {
+     "share_of_arrivals": 0.4767025089605735,
+     "n": 399,
+     "break_share": 0.6190476190476191
+    },
+    "front edge (<= 1 bee)": {
+     "share_of_arrivals": 0.025089605734767026,
+     "n": 21,
+     "break_share": 0.2857142857142857
+    },
+    "open board": {
+     "share_of_arrivals": 0.23775388291517324,
+     "n": 199,
+     "break_share": 0.507537688442211
+    },
+    "image side": {
+     "share_of_arrivals": 0.06451612903225806,
+     "n": 54,
+     "break_share": 0.5555555555555556
+    }
+   }
+  },
+  "V1": {
+   "arrivals": 84,
+   "censored": 0.6428571428571429,
+   "censored_break": 0.37037037037037035,
+   "hive_ends": 29,
+   "hive_break": 0.8620689655172413,
+   "end_types": {
+    "into_crowd": 38,
+    "entered_hive": 29,
+    "lost": 15,
+    "left_board": 1,
+    "image_border": 1
+   },
+   "zones": {
+    "slit band (<= 0.63 bee)": {
+     "share_of_arrivals": 0.0,
+     "n": 0,
+     "break_share": 0.0
+    },
+    "below the slit (0.63-1.5 bee)": {
+     "share_of_arrivals": 0.30952380952380953,
+     "n": 26,
+     "break_share": 0.34615384615384615
+    },
+    "front edge (<= 1 bee)": {
+     "share_of_arrivals": 0.16666666666666666,
+     "n": 14,
+     "break_share": 0.42857142857142855
+    },
+    "open board": {
+     "share_of_arrivals": 0.15476190476190477,
+     "n": 13,
+     "break_share": 0.38461538461538464
+    },
+    "image side": {
+     "share_of_arrivals": 0.011904761904761904,
+     "n": 1,
+     "break_share": 0.0
+    }
+   }
+  }
+ },
+ "hand_hive_depth": {
+  "n": 79,
+  "median": 1.07,
+  "p10": 0.674,
+  "p90": 1.254,
+  "inside_band": 0.05063291139240506,
+  "inside_1_5": 1.0
+ },
+ "candidates_V1": {
+  "hand_arrivals": 55,
+  "hand_censored": 0.38181818181818183,
+  "candidates": {
+   "P1 (frozen)": {
+    "args": [],
+    "arrivals": 84,
+    "matched": 19,
+    "event_f1": 0.2733812949640288,
+    "censored": 0.6428571428571429,
+    "start_types": {
+     "appeared": 43,
+     "from_hive": 38,
+     "entered_board": 3
+    },
+    "share_err_median": -0.10356103616464479,
+    "share_err_ci": [
+     -0.3556992588243297,
+     0.15696381217796726
+    ],
+    "d_abs_err_ci": [
+     0.0,
+     0.0
+    ],
+    "passes": false
+   },
+   "C1 fragment rule": {
+    "args": [
+     "--frag-gap-s",
+     "1",
+     "--frag-dist",
+     "40"
+    ],
+    "arrivals": 33,
+    "matched": 12,
+    "event_f1": 0.2727272727272727,
+    "censored": 0.9393939393939394,
+    "start_types": {
+     "appeared": 26,
+     "from_hive": 4,
+     "entered_board": 3
+    },
+    "share_err_median": 0.24572238377057093,
+    "share_err_ci": [
+     0.10477628413090673,
+     0.46187648234749673
+    ],
+    "d_abs_err_ci": [
+     -0.19927049925240692,
+     0.3663126063267474
+    ],
+    "passes": false
+   },
+   "C2 C1 + slit band 1.5 bee": {
+    "args": [
+     "--frag-gap-s",
+     "1",
+     "--frag-dist",
+     "40",
+     "--hive-px",
+     "60"
+    ],
+    "arrivals": 49,
+    "matched": 18,
+    "event_f1": 0.34615384615384615,
+    "censored": 0.8163265306122449,
+    "start_types": {
+     "from_hive": 28,
+     "appeared": 18,
+     "entered_board": 3
+    },
+    "share_err_median": 0.09145493175381186,
+    "share_err_ci": [
+     -0.14287341664232753,
+     0.402860812080427
+    ],
+    "d_abs_err_ci": [
+     -0.30692787833442364,
+     0.2994307496872669
+    ],
+    "passes": false
+   },
+   "C3 C2 + front edge": {
+    "args": [
+     "--frag-gap-s",
+     "1",
+     "--frag-dist",
+     "40",
+     "--hive-px",
+     "60",
+     "--front-px",
+     "40"
+    ],
+    "arrivals": 64,
+    "matched": 22,
+    "event_f1": 0.3697478991596639,
+    "censored": 0.734375,
+    "start_types": {
+     "entered_board": 31,
+     "from_hive": 28,
+     "appeared": 5
+    },
+    "share_err_median": 0.05361657560635397,
+    "share_err_ci": [
+     -0.1280079258834403,
+     0.293860257949196
+    ],
+    "d_abs_err_ci": [
+     -0.30918696489630426,
+     0.20215434013864256
+    ],
+    "passes": false
+   },
+   "C4 C3, crowd rule off": {
+    "args": [
+     "--frag-gap-s",
+     "1",
+     "--frag-dist",
+     "40",
+     "--hive-px",
+     "60",
+     "--front-px",
+     "40",
+     "--crowd-k",
+     "99"
+    ],
+    "arrivals": 81,
+    "matched": 22,
+    "event_f1": 0.3235294117647059,
+    "censored": 0.7777777777777778,
+    "start_types": {
+     "entered_board": 31,
+     "from_hive": 28,
+     "appeared": 22
+    },
+    "share_err_median": 0.04433604406234615,
+    "share_err_ci": [
+     -0.194934500927463,
+     0.32554095139448685
+    ],
+    "d_abs_err_ci": [
+     -0.29453214403286737,
+     0.2286354955462498
+    ],
+    "passes": false
+   },
+   "C5 C3, fragment 60 px": {
+    "args": [
+     "--frag-gap-s",
+     "1",
+     "--frag-dist",
+     "60",
+     "--hive-px",
+     "60",
+     "--front-px",
+     "40"
+    ],
+    "arrivals": 32,
+    "matched": 13,
+    "event_f1": 0.2988505747126437,
+    "censored": 0.71875,
+    "start_types": {
+     "entered_board": 25,
+     "from_hive": 5,
+     "appeared": 2
+    },
+    "share_err_median": 0.027578316044299556,
+    "share_err_ci": [
+     -0.14861449261280194,
+     0.20758075879474716
+    ],
+    "d_abs_err_ci": [
+     -0.3056949391864168,
+     0.12472528436930806
+    ],
+    "passes": false
+   },
+   "C6 C4, fragment 2 s": {
+    "args": [
+     "--frag-gap-s",
+     "2",
+     "--frag-dist",
+     "40",
+     "--hive-px",
+     "60",
+     "--front-px",
+     "40",
+     "--crowd-k",
+     "99"
+    ],
+    "arrivals": 34,
+    "matched": 9,
+    "event_f1": 0.20224719101123595,
+    "censored": 0.8529411764705882,
+    "start_types": {
+     "entered_board": 18,
+     "appeared": 9,
+     "from_hive": 7
+    },
+    "share_err_median": 0.16915172361251285,
+    "share_err_ci": [
+     -0.08374393518849742,
+     0.47715035711252396
+    ],
+    "d_abs_err_ci": [
+     -0.2547959549257975,
+     0.3830798985235197
+    ],
+    "passes": false
+   }
+  }
+ },
+ "whole_recordings": {
+  "2123 | P1 (frozen)": {
+   "arrivals": 6512,
+   "censored": 0.5416154791154791,
+   "share": 0.4266969092047045,
+   "ci": [
+    0.40637031503917426,
+    0.4486225372341341
+   ],
+   "share_lost_ended": 0.332475492540348,
+   "end_types": {
+    "entered_hive": 2807,
+    "into_crowd": 2435,
+    "lost": 963,
+    "left_board": 178,
+    "image_border": 108
+   }
+  },
+  "2123 | C2 C1 + slit band 1.5 bee": {
+   "arrivals": 2931,
+   "censored": 0.8652337086318662,
+   "share": 0.7909697166001936,
+   "ci": [
+    0.7688614812918864,
+    0.8139283792944243
+   ],
+   "share_lost_ended": 0.6625351719615616,
+   "end_types": {
+    "fragment": 1949,
+    "entered_hive": 311,
+    "lost": 306,
+    "into_crowd": 231,
+    "left_board": 84
+   }
+  },
+  "2123 | C3 C2 + front edge": {
+   "arrivals": 3591,
+   "censored": 0.7312726260094682,
+   "share": 0.6437648347085398,
+   "ci": [
+    0.6243934539066506,
+    0.6630859591284127
+   ],
+   "share_lost_ended": 0.6129074361264243,
+   "end_types": {
+    "fragment": 2345,
+    "left_board": 644,
+    "entered_hive": 321,
+    "into_crowd": 116,
+    "lost": 105
+   }
+  },
+  "2125 | P1 (frozen)": {
+   "arrivals": 837,
+   "censored": 0.8076463560334528,
+   "share": 0.7147451141725988,
+   "ci": [
+    0.6579690405132822,
+    0.7786935616886689
+   ],
+   "share_lost_ended": 0.4710572613237786,
+   "end_types": {
+    "into_crowd": 393,
+    "lost": 224,
+    "entered_hive": 153,
+    "image_border": 54,
+    "left_board": 8
+   }
+  },
+  "2125 | C2 C1 + slit band 1.5 bee": {
+   "arrivals": 532,
+   "censored": 0.8609022556390977,
+   "share": 0.7750250385284682,
+   "ci": [
+    0.7148678032769623,
+    0.8309137301536978
+   ],
+   "share_lost_ended": 0.6335248352742332,
+   "end_types": {
+    "fragment": 340,
+    "entered_hive": 73,
+    "lost": 59,
+    "into_crowd": 29,
+    "image_border": 28
+   }
+  },
+  "2125 | C3 C2 + front edge": {
+   "arrivals": 538,
+   "censored": 0.8345724907063197,
+   "share": 0.7489279735873365,
+   "ci": [
+    0.6773650511983904,
+    0.8126827938305883
+   ],
+   "share_lost_ended": 0.63319904152473,
+   "end_types": {
+    "fragment": 342,
+    "entered_hive": 73,
+    "lost": 47,
+    "into_crowd": 30,
+    "image_border": 28
+   }
+  }
+ },
+ "hand_only_crowding_V1": {
+  "least crowded third": {
+   "n": 56,
+   "nn_median_bee": 0.7293804459192559,
+   "mostly_tracked": 0.5178571428571429,
+   "ci": [
+    0.39285714285714285,
+    0.6607142857142857
+   ]
+  },
+  "middle third": {
+   "n": 55,
+   "nn_median_bee": 0.6065112050134013,
+   "mostly_tracked": 0.5272727272727272,
+   "ci": [
+    0.4,
+    0.6545454545454545
+   ]
+  },
+  "most crowded third": {
+   "n": 56,
+   "nn_median_bee": 0.5356058610001979,
+   "mostly_tracked": 0.2857142857142857,
+   "ci": [
+    0.16071428571428573,
+    0.4107142857142857
+   ]
+  }
+ }
+}

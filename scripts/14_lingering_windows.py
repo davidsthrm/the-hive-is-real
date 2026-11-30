@@ -3,7 +3,7 @@
 Run:  python scripts/14_lingering_windows.py --rec 2123 --windows 67 68 69 70
       python scripts/14_lingering_windows.py --rec 2125 --windows 1 3 5 7 9 11 15 17 19
       (each number = first of two consecutive sequences = one 60-s window)
-Output: reports/phase2/split/lingering_<rec>.csv
+Output: reports/dataset/split/lingering_<rec>.csv
 
 Measure: the ROI is split into cells of about half a bee; a cell is occupied in a sample when more than 25 %
 of its pixels differ from the long-term empty-board background. For each cell the longest run of consecutive
@@ -17,7 +17,7 @@ from pathlib import Path
 import cv2, numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-VID = ROOT / "data/raw/videos"; OUT = ROOT / "reports/phase2/split"
+VID = ROOT / "data/raw/videos"; OUT = ROOT / "reports/dataset/split"
 ROI = json.loads((ROOT / "config/roi.json").read_text())["recordings"]
 BEE_PX = {2123: 640, 2125: 1700}
 CELL = {2123: 18, 2125: 30}   # about half a bee length

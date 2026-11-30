@@ -1,13 +1,13 @@
 """Phase 3: run a trained YOLO-seg model on frames: prediction file for the scorer, or pre-labels for X-AnyLabeling.
 
-Run:  python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0               val frames (default)
-      python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0 --split train
+Run:  python scripts/24_predict.py --run data/archive/models/tuersteher_runs/y26s_grey_n10_s0               val frames (default)
+      python scripts/24_predict.py --run data/archive/models/tuersteher_runs/y26s_grey_n10_s0 --split train
       then:  python scripts/22_eval_masks.py --pred data/predictions/y26s_grey_n10_s0_val.json --compare data/predictions/baseline_val.json --log
-Box models (decision 71): python scripts/24_predict.py --run data/models/session4/y26s_box_l12_n40_s0   (detect model -> box rectangles)
+Box models (decision 71): python scripts/24_predict.py --run data/archive/models/session4/y26s_box_l12_n40_s0   (detect model -> box rectangles)
       fair reference:     python scripts/24_predict.py --run data/models/session2/y26s_l12_n40_s0 --as-boxes   (v1's own boxes)
       both scored with:   python scripts/22_eval_masks.py --pred ... --gt v1.2_round12_img2_boxes
 Pre-labels (decision 56), train frames of one labelling round only:
-      python scripts/24_predict.py --run data/models/tuersteher_runs/y26s_grey_n10_s0 --prelabel 2
+      python scripts/24_predict.py --run data/archive/models/tuersteher_runs/y26s_grey_n10_s0 --prelabel 2
       python scripts/24_predict.py --run ... --prelabel 2 --labels-out <scratch folder>      dry run elsewhere
 Input:  <run>/weights/best.pt and <run>/run_info.json (as downloaded from the Kaggle notebook, unzipped into data/models/)
         images: data/images_v2/round<N>/<file>.png (the re-export, decision 53: same decoder as the videos later)
@@ -16,7 +16,7 @@ Input:  <run>/weights/best.pt and <run>/run_info.json (as downloaded from the Ka
 Output: scoring mode: data/predictions/<run name>_<split>.json   masks + scores in the scorer's format (src/tuersteher/scoring.py);
         derived from dataset frames, so it stays in data/ (git-ignored). Existing files are never overwritten.
         pre-label mode: one X-AnyLabeling 4.3.1 JSON per frame in data/labelling/round<N>/ (next to the labelling PNG; stopped if
-        any of these JSONs exists already), report reports/phase3/prelabel_round<N>.md.
+        any of these JSONs exists already), report reports/dataset/labels/prelabel_round<N>.md.
 
 Why this way:
 - Runs locally on CPU (decision 34): the same pinned Ultralytics version as on Kaggle, and the final test scoring at the
@@ -220,7 +220,7 @@ LBL.mkdir(parents=True, exist_ok=True)
 for fn, d in files.items():                                    # written only after every frame went through
     (LBL / Path(fn).with_suffix(".json").name).write_text(json.dumps(d, indent=2))
 if LBL.is_relative_to(ROOT / "data/labelling"):               # the real run: report in reports/
-    rep = ROOT / f"reports/phase3/prelabel_round{a.prelabel}.md"
+    rep = ROOT / f"reports/dataset/labels/prelabel_round{a.prelabel}.md"
     tot = lambda k: sum(r[k] for r in rows)
     lines = [f"# Pre-labels round {a.prelabel}", "",
              f"Written by `scripts/24_predict.py --prelabel {a.prelabel}`. Model `{name}` (best.pt sha256 `{w_sha[:12]}`), "

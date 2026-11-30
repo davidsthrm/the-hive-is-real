@@ -4,7 +4,7 @@ Run:  python scripts/26_label_version.py                       label version v1.
       python scripts/26_label_version.py --dry-run             check the fix list, write nothing
 Input:  data/archive/labelling_v1.1/round<N>/*.json (moved there 17.11., decision 72) + *.png (the labels as drawn; only read), config/label_fixes_<version>.csv
 Output: data/labelling_<version>/round<N>/   every JSON + PNG copied; shapes in the fix list removed; nothing else changed
-        reports/phase3/labels_<version>.md   what was removed and the check that nothing else differs (no masks, safe for Git)
+        reports/dataset/labels/labels_<version>.md   what was removed and the check that nothing else differs (no masks, safe for Git)
         An existing output folder is never overwritten.
 
 Why this way:
@@ -33,7 +33,7 @@ a = ap.parse_args()
 SRC = a.source if a.source.is_absolute() else ROOT / a.source
 DST = ROOT / f"data/labelling_{a.version}"
 FIXES = ROOT / f"config/label_fixes_{a.version}.csv"
-REPORT = ROOT / f"reports/phase3/labels_{a.version}.md"
+REPORT = ROOT / f"reports/dataset/labels/labels_{a.version}.md"
 if DST.exists() and not a.dry_run:
     sys.exit(f"Stopped: {DST.relative_to(ROOT)} exists and is never overwritten")
 fixes = list(csv.DictReader(open(FIXES)))

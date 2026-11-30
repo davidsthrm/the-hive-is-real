@@ -2,7 +2,7 @@
 
 Run:  .venv/bin/python scripts/31_detect_video.py --clip V1                        the sequences of a val GT clip
       .venv/bin/python scripts/31_detect_video.py --rec 2123 --seqs 26 27 28        any non-test sequences
-      .venv/bin/python scripts/31_detect_video.py --clip V1 --run data/models/session3/y8s_grey_l12_n40_s0   other detector
+      .venv/bin/python scripts/31_detect_video.py --clip V1 --run data/archive/models/session3/y8s_grey_l12_n40_s0   other detector
       .venv/bin/python scripts/31_detect_video.py --rec 2123 --seqs 63 --frames 120  quick check on the first 120 frames
 Input:  <run>/weights/best.pt + run_info.json (default: detector v1, data/models/session2/y26s_l12_n40_s0, decision 63)
         data/raw/videos/rec<REC>_seq<IDX>.mp4 (decoded with the pinned OpenCV, decision 53)

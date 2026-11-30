@@ -29,13 +29,13 @@ reports/**/*.mov
 reports/**/*.webm
 # Predicted tracks/masks are derived from dataset frames (like labels)
 reports/**/*.parquet
-reports/phase2/_work/
+reports/archive/dataset/_work/
 # Labels are data, not code (repo holds code only)
-reports/phase2/tooltest/images/*.json
-reports/phase2/tooltest/annotations/
+reports/archive/dataset/tooltest/images/*.json
+reports/archive/dataset/tooltest/annotations/
 
 # other agent tools: instructions live in AGENTS.md only (decision 65)
 .agents/
 
 # wasp review sheets: dataset crops and label positions, local only
-reports/phase3/wasp_check/
+reports/dataset/labels/wasp_check/

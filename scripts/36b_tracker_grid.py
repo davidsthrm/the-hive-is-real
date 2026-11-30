@@ -4,9 +4,9 @@ Run:  .venv/bin/python scripts/36b_tracker_grid.py                 stays + score
       .venv/bin/python scripts/36b_tracker_grid.py --draw-only     only redraw from the saved score files
 Input:  data/tracks/<clip span>/<detector>__<tracker>[__tag]/tracks.csv.gz   (scripts/32_track.py, any number of runs)
 Output: data/tracks/.../stays__*.csv                                 two stay files per run (crowd rule on / off, scripts/33_stays.py)
-        reports/phase4/level3/grid_<clip>/<clip>__<run>__<variant>.json/.md   Level-3 scores (scripts/36_eval_stays.py)
-        reports/phase4/level3/grid_<clip>/summary.md                  one table, numbers only (safe for Git)
-        reports/phase4/visuals/tracker_race.png, tracker_fragments.png  slide visuals, bee look of scripts/39 (git-ignored)
+        reports/archive/tracking/grid_<clip>/<clip>__<run>__<variant>.json/.md   Level-3 scores (scripts/36_eval_stays.py)
+        reports/archive/tracking/grid_<clip>/summary.md                  one table, numbers only (safe for Git)
+        reports/slides/tracker_race.png, tracker_fragments.png  slide visuals, bee look of scripts/39 (git-ignored)
 
 Three ways to treat the end of a track that just stops (not at the hive, the image side or the clip end):
 - all_censored:   every such end is censored ("the bee stayed at least this long"), crowd rule on, D5 = censored
@@ -40,8 +40,8 @@ if a.clip.upper().startswith("T"):
 
 PY = str(ROOT / ".venv/bin/python")
 TR = ROOT / "data/tracks" / a.span
-OUT = ROOT / "reports/phase4/level3" / f"grid_{a.clip}"
-V = ROOT / "reports/phase4/visuals"
+OUT = ROOT / "reports/archive/tracking" / f"grid_{a.clip}"
+V = ROOT / "reports/slides"
 STAYS = {"on": ("stays__f0.25_g1_d40_k2_cd40_nc0.25_h25_b15.csv", []),
          "off": ("stays__f0.25_g1_d40_k999_cd40_nc0.25_h25_b15.csv", ["--crowd-k", "999"])}
 VARIANTS = {"all_censored": ("on", "censored"), "crowd_censored": ("on", "ended"), "none_censored": ("off", "ended")}
@@ -211,8 +211,8 @@ fig.text(0.01, 0.01, f"V1 val, 30 s, {g0['n_gt']} hand-clicked stays; detector v
 save(fig, "tracker_fragments")
 
 # (3) the tracking ladder (21.11.): from the default tracker to the current best, against the ceilings and the goal
-LAD = ROOT / "reports/phase4/level3/search_V1/ladder"
-DIA = ROOT / "reports/phase4/level3/diagnosis/diagnosis.json"
+LAD = ROOT / "reports/tracking/search_V1/ladder"
+DIA = ROOT / "reports/tracking/diagnosis/diagnosis.json"
 if LAD.exists() and DIA.exists():
     J = lambda n: json.loads((LAD / f"{n}.json").read_text())
     steps = [("ByteTrack, default settings", J("1_bytetrack_defaults")),
@@ -257,7 +257,7 @@ if LAD.exists() and DIA.exists():
     save(fig, "tracking_ladder")
 
 # (4) the pipeline race (22.11., decision 83): candidates on V1, click-lag correction on (filled) vs off (outline)
-RACE = ROOT / "reports/phase4/level3/search_V1/race"
+RACE = ROOT / "reports/tracking/search_V1/race"
 if RACE.exists() and list(RACE.glob("*__lag15.json")):
     NAME = {"0_bytetrack_defaults": "ByteTrack, default settings", "1_P1": "P1: ByteTrack 0.6 + tight stitching",
             "2_P1_jumpcut": "P1 + jump cut 6 px", "3_P2": "P2: own centroid tracker + stitching", "4_P2_slitcut": "P2 + slit cut"}
@@ -296,7 +296,7 @@ if RACE.exists() and list(RACE.glob("*__lag15.json")):
     save(fig, "pipeline_race")
 
 # (5) the journey (23.11.): every attempt in the order we made it, the flight path through the ones we kept
-JRN = ROOT / "reports/phase4/level3/journey.json"
+JRN = ROOT / "reports/tracking/journey.json"
 if JRN.exists():
     J_ = json.loads(JRN.read_text())
     M_ = J_["milestones"]; ce = J_["ceilings"]

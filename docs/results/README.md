@@ -1,8 +1,10 @@
 # Results tracker – Die Türsteher
 
-The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; one-time test done (§6, [test_results.md](test_results.md)); whole-recording shares follow.
+The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 25.11.2026:** val (V1) numbers final; one-time test done (§6, [test_results.md](test_results.md)); whole-recording shares in [test_results.md](test_results.md) §4.
 
 How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions (AGENTS.md, evaluation protocol).
+
+> **30.11.2026 (decision 115): the Level-3 numbers below (τ 12 s, shares 0.43 / 0.72, clip errors −0.06 / −0.24 / +0.14, F1 0.72 / 0.58 / 0.65, censoring 54 / 81 %) are superseded.** Current: τ 4.5 s [2.7, 6.9]; share 2123 0.77 [0.75, 0.79] (n 3,591, 73 % censored), 5-min windows 0.74–0.83; 2125 0.81 [0.75, 0.86] (n 538, 83 % censored); clip errors V1 −0.09 / T1 −0.14 / T3 +0.03, F1 0.69 / 0.66 / 0.76 (rescored after the first test, `reports/test/c3_after_test/`). Detector numbers unchanged. Explanation and all current numbers: [lernsuite 00–02](../lernsuite/00_flugloch.md), [decisions 114–115](../decisions.md). This page is rewritten after 01.12.
 
 ## 1. The question (Intro)
 How long does each bee stay on the landing board, and which share of bees lingers instead of passing? We measure *how long*, never *what* a bee does. Output for the beekeeper: the share of lingering bees over the day. Literature and definition: [research_lingering.md](../research/research_lingering.md).
@@ -17,11 +19,11 @@ How long does each bee stay on the landing board, and which share of bees linger
 **Why:** every later step needs one mask per bee; the baseline shows what no learning gives (S.30). **What we won:** sitting bees and touching bees are found, which the baseline misses.
 
 ## 3. Following the bees: tracking (Method / Results / Discussion)
-**Product pipeline P1** = ByteTrack (start 0.7, follow down to 0.6, keep a lost bee 1 s) + tight stitching (join pieces ≤ 1 s and ≤ 20 px apart, never across the hive slit) + stay rules (on board = mask centre in the ROI; a bee lost in a crowd is censored, "stayed at least this long"; stays < 0.25 s dropped). Why ByteTrack: [tracking.md §1b](../method/tracking.md).
+**Product pipeline P1** = ByteTrack (start 0.7, follow down to 0.6, keep a lost bee 1 s) + tight stitching (join pieces ≤ 1 s and ≤ 20 px apart, never extending an end at the hive slit) + stay rules (on board = mask centre in the ROI; a bee lost in a crowd is censored, "stayed at least this long"; stays < 0.25 s dropped). Why ByteTrack: [tracking.md §1b](../method/tracking.md).
 
 | V1, τ 12 s, stays ≥ 0.25 s | P1 | source |
 |---|---|---|
-| lingering F1 (unit bootstrap, as at the test) | **0.72** [0.64, 0.79], precision 0.77, recall 0.68 | `reports/phase4/final_race/P1.json`, `reports/phase4/level3/cotracker/` |
+| lingering F1 (unit bootstrap, as at the test) | **0.72** [0.64, 0.79], precision 0.77, recall 0.68 | `reports/tracking/final_race/P1.json`, `reports/archive/tracking/cotracker/` |
 | bees followed through ≥ 80 % of their stay by one track (mostly tracked) | 0.44 | same |
 | share of lingering arrivals, predicted − true (headline share, decision 89) | −0.06 [−0.25, 0.15] | decision 89 |
 
@@ -35,14 +37,14 @@ How long does each bee stay on the landing board, and which share of bees linger
 | tight stitching (P1) | tracks break when one bee covers another | join a piece that ends with one that starts close by | 0.37 → 0.44 |
 | diagnosis | why bees get lost | check detections, tracks, deaths | the detector sees the bee in 84 % of stays; the limit is bees hidden under bees |
 | click-lag correction | the hand trails a moving bee by ~0.25 s | shift playback clicks back 15 frames | ±0.01: our clicks are accurate enough |
-| ~300 yes/no answers (active learning) | following a bee takes minutes, a yes/no seconds | the app asks about the joins the model is least sure of | a link model, but no gain on V1 |
+| ~300 yes/no answers (active learning) | following all bees of a window was estimated at hours (measured later: ~20 min); a yes/no takes seconds (median 7 s) | the app asks about the joins the model is least sure of | a link model, but no gain on V1 |
 | 255 hand-followed train bees (TR01–TR03, 36 bee-minutes) | clean examples of "same bee" vs "neighbour" | train the link model and an identity network on them | identity network now tells a bee from its neighbour better than raw pixels (AUC 0.80–0.83 vs 0.74 after 0.5 s); lingering verdict unchanged |
 | CoTracker3 (two variants, 21 settings) | a state-of-the-art point tracker, a colleague's tip | carry a point per bee through the video | excellent motion (1.7 px after 16 frames) but no better verdict: bees don't move too fast, they hide |
 | flight filter | flying bees should not start a stay | speed rule; 0.25 s minimum stay | speed rule finds 0–1 of 3 landings; the minimum stay removes the flight fragments |
 
 ### 3.2 Final race (decision 92 rule, decision 93 result)
-Slide visuals (design system, German): `reports/phase4/visuals/race_final.png` (every candidate vs. P1, paired intervals) and `journey_numberline.png` (all attempts on one scale with the two ceilings), from `scripts/36j_tracking_visuals.py`. Explanations of every method: [tracking.md §0](../method/tracking.md) (incl. §0.7 CoTracker3, §0.8 flying bees, the final method in one paragraph).
-Every remaining candidate against P1 on the same resampled video (paired block bootstrap). Nothing beats P1; ties go to the simpler pipeline. Table: [tracking.md §1c](../method/tracking.md), `reports/phase4/final_race/summary.md`.
+Slide visuals (design system, German): `reports/slides/race_final.png` (every candidate vs. P1, paired intervals) and `journey_numberline.png` (all attempts on one scale with the two ceilings), from `scripts/36j_tracking_visuals.py`. Explanations of every method: [tracking.md §0](../method/tracking.md) (incl. §0.7 CoTracker3, §0.8 flying bees, the final method in one paragraph).
+Every remaining candidate against P1 on the same resampled video (paired block bootstrap). Nothing beats P1; ties go to the simpler pipeline. Table: [tracking.md §1c](../method/tracking.md), `reports/tracking/final_race/summary.md`.
 
 | candidate | lingering F1 | Δ F1 vs P1 [paired 95 %] | headline share error |
 |---|---|---|---|
@@ -53,17 +55,35 @@ Every remaining candidate against P1 on the same resampled video (paired block b
 | CoTracker3 as motion model | 0.70 | −0.022 [−0.102, −0.005] | −0.16 |
 | own centroid tracker + stitching | 0.59 | −0.131 [−0.197, −0.054] | −0.35 |
 
+### 3.3 Baselines for the share (26.11., after the test; descriptive, nothing changed)
+| on the clips' hand truth | V1 (val) | T1 (2123) | T3 (2125) | source |
+|---|---|---|---|---|
+| **naive tracker**: ByteTrack defaults, no stitching, no crowd rule, track end = stay end | share 0.07 vs. true 0.63: **−0.56** [−0.70, −0.40]; F1 0.73; mostly tracked 0.34; 1,005 stays | not run (not frozen; David decides) | not run | `reports/tracking/naive_baseline/` |
+| naive tracker, lost = censored | **+0.02** [−0.14, +0.18] | – | – | same |
+| **constant guess 0.50** (no video) | −0.13 | −0.20 | +0.03 (mean abs. 0.12) | computed from the true shares |
+| **P1** | −0.06 | −0.24 | +0.14 (mean abs. 0.14) | [test_results.md](test_results.md) |
+
+**Reading:** censoring, not tracking, makes the share right (−0.56 → +0.02 on V1); stitching makes stays whole (mostly tracked 0.34 → 0.44, 1,005 → 372 stays) but leaves the per-stay F1 unchanged on V1. On the level of the share over a 60-s clip, P1 is **not demonstrably better than a constant guess** on three judgment-chosen clips; the pipeline adds what a constant cannot: a per-stay verdict well above chance, dwell distributions and windows over time. Discussion point, not a slide claim of success.
+
+### 3.4 After the test: literature remedies for identity loss, tried on val/train (26.11., decisions 103–107)
+Rule fixed before each result; no new clicks, so no fresh test (decision 106). 32 settings, none beats P1: contact cuts + global linking (A1, tie), identity-aware linking over 2–3 s (A2, worse), appearance in the frame-to-frame assignment (A3, tie or worse although same-bee vs. neighbour AUC 0.98), slit end rules (A4/A5, share 0.89–0.97 vs true 0.63). Table: `reports/tracking/attempts_v2/summary.md`. **Reading:** the measured limits are a hidden bee having no detection, and the start/end typing at the slit, to which the share is far more sensitive (0.33–0.97 on the same tracks) than to tracking.
+
+### 3.5 Round 2 after a deep literature search (27.11., decisions 108–110)
+Five methods from primary sources ([research report](../research/deep_research/reports/Lost%20bee%20tracks%20under%20occlusion.md)), rules fixed beforehand, val/train only: unambiguous hidden-bee linking (anTraX) ties exactly (only 16 unambiguous 1-in/1-out cases in 33 s of V1), hidden-bee links with identity check and forward/backward disagreement censoring are worse on F1, and the tracking-free share from the count autocorrelation fails its hand check (S(12) 0.09). **Peterson bounds** for the reported share: non-test 2123 0.42 inside a band of 0.16–0.97 if every uncertain end were the opposite; V1 0.58, band 0.28–0.99 around the true 0.63 (`reports/share/counts_estimator/summary.md`).
+
 ## 4. From stays to the answer: τ and the share (Method / Results)
 | number | value | source |
 |---|---|---|
-| τ, where passing turns into lingering (two-process fit, censored) | **12.0 s** [10.1, 14.2] | `reports/phase5/survival/…/summary.json`, [survival.md](../method/survival.md) |
+| τ, where passing turns into lingering (two-process fit, censored) | **12.0 s** [10.1, 14.2] | `reports/survival/…/summary.json`, [survival.md](../method/survival.md) |
 | share of lingering arrivals, non-test 2123 (P1 run over whole recordings) | **0.42** [0.40, 0.45] | decision 89 |
+
+| where lingering time lies on the board (median depth, 0 = slit edge, 1 = front edge; decision 102) | **0.49** [0.48, 0.49] (2123, n 4,924), **0.34** [0.34, 0.35] (2125, n 655) | `reports/share/board_paths_final/summary.md` |
 
 **Why τ from data:** the threshold is fitted where the short "passing" and the long "lingering" stay populations cross, instead of being set by hand (regression + threshold, S.74–75).
 
 ## 5. Human reference (Results / Discussion)
-- Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/models/human_ceiling/`).
-- Stays: **V1b** (blind re-click of V1 0–10 s), David 26.11. evening: how often two passes of the same person agree on lingering; puts the 0.72 into context (annotator variability, S.218).
+- Masks: blind re-label of 2 val frames ([models.md](../method/models.md), `reports/detector/human_ceiling/`).
+- Stays: **V1b** (blind re-click of V1 0–10 s), scored 27.11. (decision 111): on the same 10 s at τ′ = 5 s, human vs. human mostly tracked **0.86** [0.80, 0.91], verdict F1 **0.95** [0.91, 0.98], start/end error 0.16 / 0.23 s, start/end types 20 of 20 equal; P1 vs. human 0.52 [0.43, 0.61], F1 0.75 [0.67, 0.81], 0.57 / 0.74 s. By how often a bee is hidden (rarely / sometimes / often, n 61 / 43 / 23): human 0.92 / 0.88 / 0.65, P1 **0.75** / 0.33 / 0.26; the 18 bees the two hand passes disagree on are hidden in 33 % of their frames (others 9 %). Over 0–30 s (n 58 / 91 / 18, the groups of `tracking_failures.md`): P1 mostly tracked 0.62 / 0.38 / 0.17; rarely hidden bees verdict F1 at τ 12 s 0.91 [0.83, 0.97] (39 decidable; matched predictions only). `reports/tracking/human_ceiling/`, slide visual `reports/slides/human_vs_model.png`. A 10-s window cannot show a stay longer than τ = 12 s, so V1b **cannot** be put next to the 0.72. It is scored on the same 10 s as P1, at τ′ = 5 s, plus start/end type agreement (decision 103, [evaluation_plan.md](../method/evaluation_plan.md) § Human reference). One person on two days = self-consistency, a lower bound of annotator variability (S.218).
 
 ## 6. One-time test (run 25.11.2026, decision 98)
 T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generalisation = the gap between 2123 and 2125, one unseen setup only. Every number with interval, n and source: **[test_results.md](test_results.md)**.

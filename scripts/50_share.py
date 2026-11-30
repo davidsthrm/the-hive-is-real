@@ -8,9 +8,11 @@ Input:  stays of the P1 pipeline (scripts/32_track.py + scripts/33_stays.py --be
         comes from 33_stays.py --print-tag): before the freeze the contiguous non-test 2123 runs (seq 15-29, 35-66, 72-89);
         with --final-test the full runs data/tracks/rec2123_seq015-089/ and data/tracks/rec2125_seq000-020/ (commands
         printed if missing); data/raw/metadata.csv (start time of every sequence in its recording)
-Output: reports/phase6/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
+Output: reports/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
         (numbers only; the PNG is drawn from them, no dataset pixels); --visuals (slide style, src/tuersteher/style.py):
-        reports/phase6/visuals/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm)
+        reports/slides/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm),
+        km_panel_top[_final].png (the same, 10.72 x 10 cm, for a second chart underneath); both panels end the time axis
+        at --km-max-s (default 30 s, decision 113; ends after it are left off, never moved onto the edge)
 
 What is computed (docs/research/research_lingering.md section 4 rule 8 = D6, decisions 15, 48, 83):
 - Windows of 5 min on the recording clock (start_time_s from the dataset metadata, windows [0, 300), [300, 600), ...);
@@ -56,6 +58,8 @@ STAY_ARGS = ["--relink-mode", "global", "--relink-gap-s", "1", "--relink-dist", 
              "--relink-hive", "0", "--bee-scale"]
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--km-max-s", type=int, default=30, help="with --visuals: end of the time axis of the Kaplan-Meier panels in s "
+                "(default 30, decision 113); 0 = whole range, written as km_panel*_full.png")
 ap.add_argument("--tau", type=float, help="lingering threshold in s (before the freeze; with --final-test the frozen tau is used)")
 ap.add_argument("--t0", type=float, default=0.25, help="headline share counts arrivals longer than t0 s (default 0.25; "
                 "with --final-test the frozen min stay)")
@@ -63,8 +67,11 @@ ap.add_argument("--pipeline", default=P1_NAME, help=f"tracking run name (default
 ap.add_argument("--window-s", type=float, default=300, help="window length in s, a multiple of 30 (default 300 = 5 min, D6)")
 ap.add_argument("--boot", type=int, default=1000, help="cluster-bootstrap resamples (default 1000)")
 ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
+ap.add_argument("--variant", default="", help="named pipeline variant after the test (decision 115: C3 = fragment rule, slit band "
+                "1.5 bee lengths, front edge); its stays settings are added to the frozen ones, --tau may differ from the "
+                "frozen tau, outputs get the suffix _<variant>, the clip errors come from reports/test/c3_after_test/")
 ap.add_argument("--final-test", action="store_true", help="after the one-time test: whole 2123 + 2125 (decision 48)")
-ap.add_argument("--visuals", action="store_true", help="also a slide visual (bee look, transparent) in reports/phase6/visuals/")
+ap.add_argument("--visuals", action="store_true", help="also a slide visual (bee look, transparent) in reports/slides/")
 a = ap.parse_args()
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 rel = lambda p: str(p.relative_to(ROOT)) if p.resolve().is_relative_to(ROOT) else str(p)
@@ -74,11 +81,14 @@ if a.final_test:
     from tuersteher import testgate
     testgate.require("50_share.py", "share per window, 2123 + 2125")
     man = json.loads(testgate.MANIFEST.read_text())
-    if a.tau is not None and a.tau != man["tau"]["value"]:
+    if a.tau is not None and a.tau != man["tau"]["value"] and not a.variant:
         sys.exit(f"Stopped: --tau {a.tau:g} differs from the frozen tau {man['tau']['value']:g}")
-    a.tau, a.t0 = man["tau"]["value"], man["stays"]["min_stay_s"]
+    a.tau, a.t0 = (a.tau if a.variant and a.tau else man["tau"]["value"]), man["stays"]["min_stay_s"]
 elif a.tau is None:
     sys.exit("Stopped: give --tau (before the freeze)")
+VARIANTS = {"C3": ["--frag-gap-s", "1", "--frag-dist", "40", "--hive-px", "60", "--front-px", "40"]}
+if a.variant:
+    STAY_ARGS = STAY_ARGS + VARIANTS[a.variant]
 
 meta = {}
 with open(ROOT / "data/raw/metadata.csv", newline="", encoding="utf-8-sig") as fh:
@@ -195,7 +205,7 @@ for (rec, w), ss in sorted(covered.items()):
         r[f"share_{est}_lo"], r[f"share_{est}_hi"] = boot(sub, est, rng)
     final.append(r)
 
-OUT = ROOT / "reports/phase6/share" / f"{a.pipeline}__tau{a.tau:g}{'_final' if a.final_test else ''}"
+OUT = ROOT / "reports/share" / f"{a.pipeline}__tau{a.tau:g}{'_final' if a.final_test else ''}{'_' + a.variant if a.variant else ''}"
 OUT.mkdir(parents=True, exist_ok=True)
 with open(OUT / "windows.csv", "w", newline="") as fh:
     w_ = csv.DictWriter(fh, fieldnames=list(final[0])); w_.writeheader()
@@ -210,8 +220,10 @@ for rec in sorted({x["rec"] for x in rows}):
 fmt = lambda v, lo, hi: f"{v:.2f} [{lo:.2f}, {hi:.2f}]" if np.isfinite(lo) else f"{v:.2f}"
 err_txt = "The estimator's own error of (a) on the hand-clicked val clip V1: -0.06 [-0.26, 0.15]."
 if a.final_test:                                    # after the test: the error measured once per recording (decision 98)
-    E_ = {c: json.loads((ROOT / f"reports/phase4/test/{c}__primary.json").read_text()) for c in ("T1", "T3")}
-    err_txt = ("The estimator's own error of (a), measured once on a hand-clicked 60-s test clip (decision 98): "
+    E_ = {c: json.loads((ROOT / (f"reports/test/c3_after_test/{c}__{a.variant}_tau{a.tau:g}.json" if a.variant else
+                                 f"reports/test/{c}__primary.json")).read_text()) for c in ("T1", "T3")}
+    err_txt = ("The estimator's own error of (a) on a hand-clicked 60-s test clip "
+               + ("(decision 115, scored after the method choice): " if a.variant else "(decision 98): ")
                + "; ".join(f"{rec_} ({c}) {E_[c]['km_known_diff']:+.2f} [{E_[c]['ci95']['km_known_diff'][0]:+.2f}, "
                            f"{E_[c]['ci95']['km_known_diff'][1]:+.2f}]" for c, rec_ in (("T1", 2123), ("T3", 2125)))
                + ". A 5-min window is never compared with hand clicks directly.")
@@ -281,8 +293,8 @@ print("wrote", rel(OUT))
 
 if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size
     st_.use("slide")
-    VIS = ROOT / "reports/phase6/visuals"; VIS.mkdir(parents=True, exist_ok=True)
-    sfx = "_final" if a.final_test else ""
+    VIS = ROOT / "reports/slides"; VIS.mkdir(parents=True, exist_ok=True)
+    sfx = ("_final" if a.final_test else "") + ("_" + a.variant if a.variant else "")
     pct_fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v * 100:.0f} %")
     tau_txt = f"\u03c4 = {st_.de(a.tau, 1).replace(',0', '')} s"
     pct_ci = lambda v, lo, hi: f"{v * 100:.0f} % [{lo * 100:.0f}\u2013{hi * 100:.0f} %]"
@@ -315,33 +327,55 @@ if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transp
     print("visual:", rel(VIS / f"share_windows{sfx}.png"))
 
     # 2. the results panel of slide 3: Kaplan-Meier step curve per recording (arrivals > t0, lost = censored),
-    #    censored stays as short vertical ticks (style.km), tau as the one strong line (style.tau); panel size 10.72 x 19.05 cm
-    fig = plt.figure(figsize=st_.figsize(st_.PANEL_CM))
-    W_, H_ = st_.PANEL_CM
-    ax = fig.add_axes([2.6 / W_, 2.6 / H_, (W_ - 2.6 - 1.0) / W_, (H_ - 2.6 - 3.4) / H_])
-    st_.comma(ax)
-    tmax, styles, ends = 75, {0: ("ink", "-"), 1: ("ink-2", (0, (6, 3)))}, []
-    for c, rec in enumerate(recs):
-        sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
-        t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
-        K = sv.km(t, ~ec)
-        u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]])
-        if t.max() > u[-1]:                                       # the curve stays flat until the last (censored) stay
-            u = np.append(u, t.max()); S = np.append(S, S[-1])
-        u = np.minimum(u, tmax); keep = np.r_[True, np.diff(u) > 0] | (u < tmax)
-        col, ls = styles[c % 2]
-        cens = np.unique(np.round(t[ec & (t <= tmax)]))            # ticks merged to 1-s positions (they overlap anyway)
-        st_.km(ax, u[keep], S[keep], col, censor_t=cens, ls=ls)
-        ends.append((S[keep][-1], rec, col, len(t)))
-    for k, (_, rec, col, n_) in enumerate(ends):                       # key in the empty upper right: line sample + n
-        y_ = 0.90 - 0.08 * k
-        ax.plot([tmax * 0.30, tmax * 0.40], [y_, y_], color=st_.C[col], ls=styles[k % 2][1], lw=st_.pt("stroke-hair") * 1.5)
-        ax.text(tmax * 0.43, y_, f"{rec}, n = {n_}", color=st_.C[col], ha="left", va="center", fontweight=600)
-    st_.tau(ax, a.tau, label=tau_txt)
-    ax.text(a.tau / 2, 0.03, "passiert", color=st_.GREEN, ha="center", fontweight=600)
-    ax.text(a.tau + (tmax - a.tau) / 2, 0.03, "verweilt", color=st_.LINGER, ha="center", fontweight=600)
-    ax.set_xlim(0, tmax); ax.set_ylim(0, 1)
-    ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
-    ax.yaxis.set_major_formatter(pct_fmt)
-    fig.savefig(VIS / f"km_panel{sfx}.png", transparent=True); plt.close(fig)
-    print("visual:", rel(VIS / f"km_panel{sfx}.png"))
+    #    censored stays as short vertical ticks (style.km), tau as the one strong line (style.tau). Two sizes: the whole
+    #    panel (10.72 x 19.05 cm, km_panel) and its top part (10.72 x 10 cm, km_panel_top) for a second chart underneath.
+    #    Key under the x axis: line colour, n and censored share per recording (lost or into a crowd before the end).
+    cut = a.km_max_s or None                                      # axis end (decision 113: 30 s); None = whole range
+    for tag, (W_, H_), (mb, mt) in (("", st_.PANEL_CM, (4.0, 3.4)), ("_top", (st_.PANEL_CM[0], 10.0), (3.5, 1.2))):
+        fig = plt.figure(figsize=st_.figsize((W_, H_)))
+        ax = fig.add_axes([2.6 / W_, mb / H_, (W_ - 2.6 - 1.0) / W_, (H_ - mb - mt) / H_])
+        st_.comma(ax)
+        longest = max(x["t"] for x in rows if not x["sc"] and x["t"] > a.t0)
+        step = next(s for s in (20, 30, 60, 120, 180, 300, 600) if longest / s <= 5)
+        tmax = int(np.ceil(longest / step)) * step                # the axis ends on the first tick after the longest stay
+        if cut:
+            tmax, step = cut, 10 if cut <= 60 else 20
+        full = "" if cut else "_full"
+        merge = max(1.0, tmax / 80)                               # censor ticks merged to this spacing (they overlap anyway)
+        styles, ends = {0: ("ink", "-"), 1: ("green", "-")}, []   # solid lines, told apart by colour (David 27.11.)
+        for c, rec in enumerate(recs):
+            sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
+            t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
+            K = sv.km(t, ~ec)
+            shown = K["u"] <= tmax                                # ends after the axis end are left off, never moved onto it
+            u = np.concatenate([[a.t0], K["u"][shown]]); S = np.concatenate([[1], K["S"][shown]])
+            end = min(t.max(), tmax)
+            if end > u[-1]:                                       # flat up to the last (censored) stay or the axis end
+                u = np.append(u, end); S = np.append(S, S[-1])
+            col, ls = styles[c % 2]
+            cens = np.unique(np.minimum(np.round(t[ec & (t <= tmax)] / merge) * merge, end))   # never past the line end
+            cens = cens[cens >= merge]                            # no tick before the line starts
+            st_.km(ax, u, S, col, censor_t=cens, ls=ls)
+            ends.append((S[-1], rec, col, len(t), ec.mean()))
+            if not tag and cut:
+                print(f"km panel {rec}: axis 0-{cut} s, S({cut} s) {S[-1]:.3f}, stays still followed at {cut} s: {(t >= cut).sum()} of {len(t)} "
+                      f"({(t >= cut).mean() * 100:.1f} %)")
+            elif not tag:
+                print(f"km panel {rec}: longest stay {t.max():.1f} s, last observed end {K['u'][-1]:.1f} s (S {K['S'][-1]:.3f}, "
+                      f"{int(K['n'][-1])} at risk), axis 0-{tmax} s")
+        from matplotlib.lines import Line2D                       # key under the x axis: no label can touch a curve
+        for k, (_, rec, col, n_, cz) in enumerate(ends):
+            yk = (mb - 2.05 - 0.75 * k) / H_
+            fig.add_artist(Line2D([0.6 / W_, 1.5 / W_], [yk, yk], color=st_.C[col], lw=st_.pt("stroke-hair") * 2.5))
+            fig.text(1.7 / W_, yk, f"{rec}: n = {n_:,}".replace(",", ".") + f", {cz * 100:.0f} % zensiert", color=st_.C[col],
+                     ha="left", va="center", fontweight=600)
+        st_.tau(ax, a.tau, label=tau_txt)
+        top = matplotlib.transforms.blended_transform_factory(ax.transData, ax.transAxes)
+        for word, col, dx, ha in (("passiert", st_.GREEN, -4, "right"), ("verweilt", st_.LINGER, 4, "left")):
+            ax.annotate(word, xy=(a.tau, 1), xycoords=top, xytext=(dx, 11), textcoords="offset points", ha=ha, va="bottom",
+                        color=col, fontweight=600, annotation_clip=False)   # above the plot, one word on each side of tau
+        ax.set_xlim(0, tmax); ax.set_ylim(0, 1); ax.set_xticks(range(0, tmax + 1, step))   # the last tick closes the axis (David 28.11.)
+        ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
+        ax.yaxis.set_major_formatter(pct_fmt)
+        fig.savefig(VIS / f"km_panel{tag}{sfx}{full}.png", transparent=True); plt.close(fig)
+        print("visual:", rel(VIS / f"km_panel{tag}{sfx}{full}.png"))

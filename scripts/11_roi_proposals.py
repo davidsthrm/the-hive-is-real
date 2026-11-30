@@ -1,9 +1,9 @@
 """Phase 2 step 2: draw ROI border options and the proposed ROI on real frames.
 
 Run:  python scripts/11_roi_proposals.py
-Output: reports/phase2/roi/options_<rec>.jpg   border options on one crowded frame
-        reports/phase2/roi/proposal_<rec>.jpg  proposed ROI on 5 frames spread over the run
-        reports/phase2/roi/roi_candidates.json  all lines in full-resolution pixels (draft, not final)
+Output: reports/dataset/roi/options_<rec>.jpg   border options on one crowded frame
+        reports/dataset/roi/proposal_<rec>.jpg  proposed ROI on 5 frames spread over the run
+        reports/dataset/roi/roi_candidates.json  all lines in full-resolution pixels (draft, not final)
 
 Border lines were measured on bee-free median images (05.11.): strongest vertical brightness edge,
 averaged over 100-px wide columns. Each line is given as y at x=0 and y at x=1079 (the board is slightly tilted).
@@ -21,7 +21,7 @@ from tuersteher import style
 
 ROOT = Path(__file__).resolve().parents[1]
 VID = ROOT / "data/raw/videos"
-OUT = ROOT / "reports/phase2/roi"
+OUT = ROOT / "reports/dataset/roi"
 VIEW = {2123: (700, 1100), 2125: (680, 1120)}   # viewing strip, as in step 1
 W = 1080
 

@@ -10,7 +10,7 @@ Use:   from tuersteher import style
        sheet = style.grid(tiles, cols=4)
 
 Source: config/design_system.json, the design system's tokens; design/ holds the rules and HTML components (decisions 94-97). Colours have roles,
-see docs/design_system.md: sage = passing bees, violet = lingering bees, green = our model, baseline grey = baseline,
+see design/using_in_code.md: sage = passing bees, violet = lingering bees, green = our model, baseline grey = baseline,
 good / crit / warn = right / false alarm / missed in error overlays only, paper / ink for ground and text.
 
 Why one module: a value lives in one place, so charts, overlays and slides cannot drift apart, and a design change
@@ -289,11 +289,15 @@ def legend(width: int, items: list[tuple[str, str]], size: int = 24, swatch: str
     return strip
 
 
-def hex_crop(img: np.ndarray, ground: str | None = "paper") -> np.ndarray:
+def hex_crop(img: np.ndarray, ground: str | None = "paper", flat: bool = False) -> np.ndarray:
     """Cut img to a regular pointy-top hexagon (the design system's HexImage): centre crop to width : height = 0.866.
+    flat=True: flat top, points left and right (the slide-2 demo hexagon), width : height = 1 / 0.866.
     ground = token filled outside the hexagon; None returns BGRA with a transparent outside (for slides)."""
     import cv2
     h, w = img.shape[:2]
+    if flat:                                                  # same hexagon turned by 90 degrees
+        out = hex_crop(np.ascontiguousarray(np.swapaxes(img, 0, 1)), ground)
+        return np.ascontiguousarray(np.swapaxes(out, 0, 1))
     w = min(w, int(h * 0.866))                                # regular hexagon: keep the 0.866 ratio, crop the longer side
     th = int(round(w / 0.866))
     y0, x0 = (h - th) // 2, (img.shape[1] - w) // 2

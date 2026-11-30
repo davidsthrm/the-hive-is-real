@@ -1,0 +1,145 @@
+{
+ "clip": "V1 (val, 2123 seq 063-065)",
+ "window_s": 30,
+ "n_bees": 167,
+ "n_bee_frames": 161814,
+ "n_pred": 372,
+ "radius_px": 20,
+ "occ_px": 40,
+ "conf": 0.25,
+ "click_lag": 15,
+ "boot": 2000,
+ "seed": 0,
+ "tracks": "data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1",
+ "stays_tag": "f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs",
+ "point": {
+  "MT_scorer": 0.4431137724550898,
+  "MT_frames": 0.33532934131736525,
+  "OMT_visible": 0.41317365269461076,
+  "OMT_detected": 0.41317365269461076,
+  "occlusion_rate": 0.09439850692770713,
+  "not_detected_rate": 0.09709295858207571,
+  "share_tracked": 0.5395268641773888,
+  "share_ID switch": 0.2692968469971696,
+  "share_drift": 0.00915248371587131,
+  "share_fragmentation": 0.09061020678062467,
+  "share_piece dropped": 0.0008219313532821634,
+  "share_detected, not tracked": 0.023718590480428146,
+  "share_occlusion": 0.06437638276045336,
+  "share_detection miss": 0.00249669373478191
+ },
+ "ci95": {
+  "MT_scorer": [
+   0.3652694610778443,
+   0.5149700598802395
+  ],
+  "MT_frames": [
+   0.269311377245509,
+   0.40718562874251496
+  ],
+  "OMT_visible": [
+   0.3413173652694611,
+   0.48502994011976047
+  ],
+  "OMT_detected": [
+   0.3413173652694611,
+   0.48502994011976047
+  ],
+  "occlusion_rate": [
+   0.07813787880119448,
+   0.11364311405233138
+  ],
+  "not_detected_rate": [
+   0.08048958642065557,
+   0.11700922554748446
+  ],
+  "share_tracked": [
+   0.475600244344755,
+   0.6031718443865267
+  ],
+  "share_ID switch": [
+   0.21259518191681098,
+   0.32981018703413445
+  ],
+  "share_drift": [
+   0.004686558032178756,
+   0.014691974105626697
+  ],
+  "share_fragmentation": [
+   0.06355739376909748,
+   0.12057296462987875
+  ],
+  "share_piece dropped": [
+   0.00018424255923309897,
+   0.0016444949473661485
+  ],
+  "share_detected, not tracked": [
+   0.018579558591449375,
+   0.030281145926897724
+  ],
+  "share_occlusion": [
+   0.051465559236021925,
+   0.0801569539350346
+  ],
+  "share_detection miss": [
+   0.0007270065632996166,
+   0.0047632713734578076
+  ]
+ },
+ "n_bees_omt_visible": 167,
+ "n_bees_omt_detected": 167,
+ "occlusion_rate_per_bee_median": 0.08064516129032258,
+ "main_cause_not_mt": {
+  "ID switch": 64,
+  "fragmentation": 26,
+  "occlusion": 15,
+  "drift": 4,
+  "detected, not tracked": 2
+ },
+ "mt_by_occlusion": [
+  {
+   "occlusion": "0%-5%",
+   "n": 58,
+   "MT_frames": 0.5517241379310345,
+   "MT_scorer": 0.6206896551724138,
+   "MT_scorer_ci95": [
+    0.4827586206896552,
+    0.7413793103448276
+   ]
+  },
+  {
+   "occlusion": "5%-25%",
+   "n": 91,
+   "MT_frames": 0.26373626373626374,
+   "MT_scorer": 0.38461538461538464,
+   "MT_scorer_ci95": [
+    0.2857142857142857,
+    0.4835164835164835
+   ]
+  },
+  {
+   "occlusion": "25%-100%",
+   "n": 18,
+   "MT_frames": 0.0,
+   "MT_scorer": 0.16666666666666666,
+   "MT_scorer_ci95": [
+    0.0,
+    0.3333333333333333
+   ]
+  }
+ ],
+ "identity_loss_after_occlusion": {
+  "n_losses": 211,
+  "n_base": 1418,
+  "occluded_before_loss": 0.8720379146919431,
+  "occluded_before_base": 0.153737658674189,
+  "ci95_loss": [
+   0.8108108108108109,
+   0.9197545422781271
+  ],
+  "ci95_base": [
+   0.12769997843057765,
+   0.18308928959564727
+  ]
+ }
+}
