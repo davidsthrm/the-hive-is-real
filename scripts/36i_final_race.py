@@ -11,6 +11,12 @@ How the comparison is paired: 36_eval_stays.py --paired-block-s 3 resamples 3-se
 candidate; so draw k of P1 and draw k of a candidate score the same stretch of video, and the per-draw difference is a
 paired difference. Blocks instead of single stays, because neighbouring stays share crowds and errors.
 
+Rerun with the stay typing of decision 115 (30.11., val only; nothing chosen from it unless David decides):
+      .venv/bin/python scripts/36i_final_race.py --tau 4.5 --stay-args="--frag-gap-s 1 --frag-dist 40 --hive-px 60 --front-px 40" \
+          --share-key km_known_diff --with-raw --out-name final_race_C3
+  --stay-args is appended to every candidate's 33_stays.py call; --share-key km_known_diff = the headline share (arrivals
+  > 0.25 s) instead of all stays; --with-raw adds the off-the-shelf trackers of the search (BoT-SORT, OC-SORT, TrackTrack,
+  ByteTrack with default settings), each with P1's tight stitching, so the tracker choice is checked on the same typing.
 Rule (decision 92): (1) lingering F1 at tau 12 s decides if a candidate beats P1 beyond the paired 95 % interval;
 (2) on a tie the smaller absolute share error (Kaplan-Meier, all stays) wins beyond its paired interval; (3) on a tie
 the simpler pipeline wins: P1.
@@ -30,6 +36,11 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class
 ap.add_argument("--boot", type=int, default=2000)
 ap.add_argument("--block-s", type=float, default=3.0)
 ap.add_argument("--tau", type=float, default=12.0)
+ap.add_argument("--stay-args", default="", help="extra 33_stays.py arguments for every candidate (e.g. the typing of decision 115)")
+ap.add_argument("--share-key", default="km_share_diff", choices=["km_share_diff", "km_known_diff"],
+                help="share error for rule step 2: all stays (decision 92) or the headline share of arrivals > 0.25 s")
+ap.add_argument("--with-raw", action="store_true", help="add BoT-SORT, OC-SORT, TrackTrack, default ByteTrack (each + tight stitching)")
+ap.add_argument("--out-name", default="final_race", help="output folder under reports/tracking/ (default final_race)")
 a = ap.parse_args()
 
 PY = str(ROOT / ".venv/bin/python")
@@ -56,12 +67,18 @@ CANDIDATES = [   # name, label, tracks, stay args, what it adds
     ("cot_match", "CoTracker3 as motion model", "y26s_l12_n40_s0__cotracker_b1s__cot_g10_l10_lo0.6", NONE,
      "CoTracker3 predicts each bee's motion, detections matched every frame"),
 ]
-OUT = ROOT / "reports/tracking/final_race"
+if a.with_raw:
+    CANDIDATES += [(f"raw_{t}", f"{lab} (settings of the search) + tight stitching", f"y26s_l12_n40_s0__{t}_b1s", TIGHT, "tracker check")
+                   for t, lab in (("bytetrack", "ByteTrack default"), ("botsort", "BoT-SORT"), ("ocsort", "OC-SORT"),
+                                  ("tracktrack", "TrackTrack"))]
+EXTRA = a.stay_args.split()
+SK = a.share_key
+OUT = ROOT / "reports/tracking" / a.out_name
 (OUT / "boot").mkdir(parents=True, exist_ok=True)
 
 
 def stays(tracks, args):
-    p = subprocess.run([PY, "scripts/33_stays.py", "--tracks", V1 + tracks, "--bee-scale"] + args, cwd=ROOT, capture_output=True,
+    p = subprocess.run([PY, "scripts/33_stays.py", "--tracks", V1 + tracks, "--bee-scale"] + args + EXTRA, cwd=ROOT, capture_output=True,
                        text=True, env=ENV)
     lines = [l for l in (p.stdout + p.stderr).splitlines() if l.startswith("Wrote ") or "exists (same" in l]
     if not lines:
@@ -78,7 +95,7 @@ for name, label, tracks, args, what in CANDIDATES:
                     "--out", str(OUT), "--name", name], cwd=ROOT, capture_output=True, env=ENV, check=True)
     res[name] = json.loads((OUT / f"{name}.json").read_text()) | {"label": label, "stays_file": csvp, "adds": what}
     boot[name] = json.loads((OUT / "boot" / f"{name}.json").read_text())
-    print(f"{name}: F1 {res[name]['F1']:.3f}, share error {res[name]['km_share_diff']:+.3f}", flush=True)
+    print(f"{name}: F1 {res[name]['F1']:.3f}, share error {res[name][SK]:+.3f}", flush=True)
 
 ci = lambda x: [float(np.nanpercentile(x, 2.5)), float(np.nanpercentile(x, 97.5))]   # noqa: E731
 ref = boot["P1"]
@@ -86,10 +103,10 @@ rows, verdicts = [], {}
 for name, label, *_ in CANDIDATES:
     d, b = res[name], boot[name]
     dF1 = np.array(b["F1"]) - np.array(ref["F1"])
-    dSh = np.abs(b["km_share_diff"]) - np.abs(np.array(ref["km_share_diff"]))       # < 0: closer to the true share than P1
-    row = dict(name=name, label=label, F1=d["F1"], F1_ci=d["ci95"]["F1"], P=d["P"], R=d["R"], share_err=d["km_share_diff"],
-               share_err_ci=d["ci95"]["km_share_diff"], mostly_tracked=d["mostly_tracked_tiou50"], n_pred=d["n_pred"],
-               dF1=d["F1"] - res["P1"]["F1"], dF1_ci=ci(dF1), dAbsShare=abs(d["km_share_diff"]) - abs(res["P1"]["km_share_diff"]),
+    dSh = np.abs(b[SK]) - np.abs(np.array(ref[SK]))       # < 0: closer to the true share than P1
+    row = dict(name=name, label=label, F1=d["F1"], F1_ci=d["ci95"]["F1"], P=d["P"], R=d["R"], share_err=d[SK],
+               share_err_ci=d["ci95"].get(SK), mostly_tracked=d["mostly_tracked_tiou50"], n_pred=d["n_pred"],
+               dF1=d["F1"] - res["P1"]["F1"], dF1_ci=ci(dF1), dAbsShare=abs(d[SK]) - abs(res["P1"][SK]),
                dAbsShare_ci=ci(dSh), adds=d["adds"])
     if name != "P1":
         if row["dF1_ci"][0] > 0:
@@ -116,7 +133,8 @@ with open(OUT / "race.csv", "w", newline="") as fh:
     w.writeheader(); w.writerows(rows)
 L = ["# Final tracker race on V1 (val)", "",
      f"Rule fixed beforehand (decision 92). Lingering F1 at τ {a.tau:g} s, stays ≥ 0.25 s, click lag 15, bee scale; paired block bootstrap "
-     f"({a.block_s:g}-s blocks, {a.boot} draws, seed 0): each difference compares the candidate with P1 on the same resampled video.", "",
+     f"({a.block_s:g}-s blocks, {a.boot} draws, seed 0): each difference compares the candidate with P1 on the same resampled video. "
+     f"Share error = {SK}" + (f"; extra stay arguments: `{a.stay_args}`" if a.stay_args else "") + ".", "",
      "| candidate | lingering F1 [95 %] | Δ F1 vs P1 [paired 95 %] | share error | Δ abs. share error vs P1 [paired 95 %] | mostly tracked | verdict |",
      "|---|---|---|---|---|---|---|"]
 for r in rows:

@@ -19,6 +19,8 @@ The stay typing was rebuilt from val and train hand clicks only (decision 115):
 
 Detector and tracker are unchanged, so Level 1 (§1) stays as it is.
 
+**Why this matters (a finding, not only a fix):** the first test did its job. Errors in opposite directions on the two test clips (−24 / +14 points) pointed to a systematic error, not noise. The censoring audit traced it to one uncalibrated rule, using val and train hand clicks only. Calibrated on where hand-followed bees really vanish, the rule removes the opposite bias in the two recordings (clip errors −9 / −14 / +3). The lesson for the method: in a censoring-based share, **the rule that decides when an end counts as observed matters more than the tracker** (on the same tracks the share moved from 0.43 to 0.64 at τ 12 s). The price is that the rescored test clips are no longer a blind test, and this sheet says so.
+
 Source: `reports/test/c3_after_test/<clip>__C3_tau4.5.json` (`scripts/50_share.py --final-test --variant C3 --tau 4.5`, through the test gate). τ = 4.5 s. Positive class = lingering. Intervals: bootstrap over stays (the share error: over 3-s blocks).
 
 | clip | lingering F1 [95 %] (P / R) | chance 2p/(1+p) | share hand → model | **share error** [95 %] | arrivals hand / model | mostly tracked |

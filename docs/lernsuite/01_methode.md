@@ -17,7 +17,7 @@ Stand 30.11.2026 abends, alle Zahlen nach der aktuellen Flugloch-Regel ([00](00_
 ## 3. Verfolgen (Station 5)
 
 - **ByteTrack:** Für jede Spur sagt ein Kalman-Filter die Position im nächsten Bild voraus. Die Detektion mit der am besten passenden Box bekommt dieselbe Nummer. Erst kommen die sicheren Detektionen (≥ 0,6), dann in einer zweiten Runde die halb verdeckten. Eine neue Spur startet erst ab 0,7, eine verlorene Biene wartet 1 s.
-- **Stitching:** Zwei Spurstücke werden verbunden, wenn höchstens **1 s und 20 px** (eine halbe Biene) dazwischen liegen. **Nie über das Flugloch**, denn dort geht eine Biene rein und eine andere kommt raus.
+- **Stitching:** Zwei Spurstücke werden verbunden, wenn höchstens **1 s und 20 px** (eine halbe Biene; in 2125 30 px) dazwischen liegen. **Nie über das Flugloch**, denn dort geht eine Biene rein und eine andere kommt raus.
 - **Wahrheit von Hand:** 873 Bienen mit einem eigenen Klick-Werkzeug durchs Video verfolgt (ohne Modellhilfe). Darauf wird alles eingestellt und gemessen.
 
 ## 4. Vom Spurstück zum Aufenthalt: Anfang und Ende
@@ -44,10 +44,83 @@ Jeder Aufenthalt hat einen Anfang und ein Ende. Beide sind entweder **gesehen** 
 
 - **Kaplan–Meier (1958):** Sekunde für Sekunde wird gefragt, wer von den noch Anwesenden jetzt geht. Eine zensierte Biene zählt mit, solange man sie sieht, und fällt dann heraus, ohne als „gegangen“ zu zählen. Ergebnis ist die Kurve S(t) = Anteil der Ankünfte, die nach t Sekunden noch da sind.
 - **τ aus den eigenen Daten (Sibly et al. 1990):** Die Dauern sind eine Mischung aus zwei Exponentialverteilungen, einem schnellen Prozess (Durchgang) und einem langsamen (Verweilen). τ ist die Grenze, an der möglichst wenige Aufenthalte der falschen Sorte zugeordnet werden.
-  - Fit auf 2123 ohne Testanteil (Maximum Likelihood, zensiert): kurz **~1,6 s (24 %)**, lang **~72 s (76 %)**, **τ = 4,37 s [2,73–6,94]**, gerundet **4,5 s**. Zwei Prozesse sind klar besser als einer (Likelihood-Ratio-Test, p = 0,005).
+  - Fit auf 2123 ohne Testanteil (Maximum Likelihood, zensiert): kurz **~1,6 s (24 %)**, lang **~72 s (76 %)**, **τ = 4,37 s [2,73–6,94]**, gerundet **4,5 s**. Zwei Prozesse sind klar besser als einer (Likelihood-Ratio-Test, p ≤ 0,005).
   - Erwartet falsch zugeordnet: 1,6 % + 4,5 % der Aufenthalte.
 - **Anteil verweilt = S(τ):** der Anteil der Ankünfte, die länger als 4,5 s bleiben.
 - **Unsicherheit:** Cluster-Bootstrap über 30-s-Sequenzen, denn Aufenthalte derselben Sequenz hängen zusammen.
+
+### 5a. Kaplan–Meier an fünf Bienen
+
+**In zwei Sätzen:** Kaplan–Meier fragt bei jedem gesehenen Weggehen: Von denen, die ich gerade noch sehe, wie viele bleiben? Die Antworten werden malgenommen, und eine verlorene (zensierte) Biene zählt mit, solange ich sie sehe, danach einfach nicht mehr.
+
+**Bild 1: die Bienen** (0 = die Ankunft jeder einzelnen Biene, egal zu welcher Uhrzeit)
+
+```
+     0    1    2    3      4,5 s
+A    ─────X
+B    ──────────?
+C    ───────────────X
+D    ──────────────────────┼──▶
+E    ──────────────────────┼──▶
+          ^         ^
+   4/5 bleiben   2/3 bleiben
+```
+
+X: gesehen, wie sie geht. ?: verloren (zensiert). Pfeil: nach 4,5 s noch da.
+
+| Zeit | Was passiert | Rechnung |
+|---|---|---|
+| 1 s | 5 Bienen im Blick, A geht | 4 von 5 bleiben |
+| 2 s | B verschwindet | keine Rechnung, B zählt ab jetzt nicht mehr mit |
+| 3 s | 3 im Blick (C, D, E), C geht | 2 von 3 bleiben |
+| 4,5 s | Ergebnis | 4/5 × 2/3 = **53 %** verweilen |
+
+**Warum malnehmen?** Wer nach 4,5 s noch da ist, muss beide Momente überstehen: 80 % überstehen Sekunde 1, davon zwei Drittel Sekunde 3.
+
+**Bild 2: dasselbe als Kurve.** Eine Stufe gibt es nur bei einem X. Bei B steht nur ein Strich (┿), die Kurve fällt dort nicht.
+
+```
+Anteil noch da
+100 % ┤━━━━┓
+ 80 % ┤    ┗━━━━┿━━━━┓
+ 53 % ┤              ┗━━━━━━●
+  0 % └────┬────┬────┬──────┬──
+      0    1    2    3      4,5 s
+```
+
+**Was passiert mit B?** D und E bleiben sicher länger, das sind 2 Bienen. Bei B weiß ich es nicht. Als B verschwand, sah ich noch C, D und E, und 2 von 3 davon blieben. Also zählt B als 2/3 einer Verweilerin: (2 + 2/3) von 5 = 53 %.
+
+| Umgang mit B | Ergebnis |
+|---|---|
+| B gilt als gegangen | 2 von 5 = 40 % |
+| B wird gestrichen | 2 von 4 = 50 % |
+| **Kaplan–Meier** | **53 %** |
+
+Die Wahrheit wäre 40 % (B ging vor 4,5 s) oder 60 % (B blieb).
+
+**Der Haken:** Kaplan–Meier nimmt an, dass B sich verhält wie C, D und E. Aus den Systemdaten allein lässt sich das nicht prüfen, und lange Aufenthalte reißen öfter ab. Deshalb messe ich den Fehler gegen Handklicks auf den Clips (Station 7: −9 / −14 / +3 Punkte).
+
+### 5b. Warum τ = 4,5 s eine Grenze aus Wahrscheinlichkeiten ist
+
+**Das Problem:** Aus der Dauer allein weiß ich nie sicher, ob eine Biene durchgeht oder verweilt. Beide Sorten gehen mit einer festen Wahrscheinlichkeit pro Sekunde:
+- **Durchgänger:** im Mittel nach 1,6 s, ein Viertel der Ankünfte
+- **Verweiler:** im Mittel nach 72 s, drei Viertel der Ankünfte
+
+Auch eine Verweilerin kann zufällig schon nach 3 s gehen, und ein Durchgänger kann einmal 5 s brauchen. Die beiden Gruppen überlappen. Deshalb gibt es keine Dauer, die sicher trennt, nur eine, die am wenigsten falsch zuordnet.
+
+**Wie wahrscheinlich ist eine Biene mit dieser Dauer eine Verweilerin?** (aus dem Fit auf 2123)
+
+| Dauer | 1 s | 2 s | 3 s | **4,4 s** | 6 s | 8 s | 10 s |
+|---|---|---|---|---|---|---|---|
+| Wahrscheinlichkeit „Verweilerin“ | 12 % | 20 % | 31 % | **50 %** | 73 % | 90 % | 97 % |
+
+**τ ist genau die Stelle, an der es 50 : 50 steht** (4,37 s, gerundet 4,5 s). Darunter ist „Durchgänger“ die bessere Wette, darüber „Verweilerin“. An dieser Stelle ordnet man die wenigsten Aufenthalte falsch zu (Slater & Lester 1982, Sibly et al. 1990):
+- Ein Durchgänger bleibt nur mit 6 % Wahrscheinlichkeit länger als 4,5 s. Das sind 1,6 % aller Aufenthalte.
+- Eine Verweilerin geht nur mit 6 % Wahrscheinlichkeit früher. Das sind 4,5 % aller Aufenthalte.
+
+Schiebt man τ nach links oder rechts, wird eine der beiden Fehlergruppen größer, als die andere kleiner wird.
+
+**Sprechsatz:** „Aus der Dauer allein weiß ich nie sicher, wer durchgeht und wer verweilt. Bei 4,5 Sekunden steht es 50 : 50, dort ordne ich die wenigsten falsch zu: Nur etwa 6 % jeder Sorte landen auf der falschen Seite.“
 
 ## 6. Messen, wie gut es ist (Station 7)
 

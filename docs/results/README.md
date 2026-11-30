@@ -39,7 +39,7 @@ Why ByteTrack: [tracking.md §1b](../method/tracking.md).
 **The story in one line:** per bee we follow only about a third to 40 % through their whole stay, yet the lingering verdict is 21–37 points above chance and the share is within 3–14 points of the hand value on three clips. A break is censored ("at least this long"), not counted as leaving.
 
 ### 3.1 What we tried, why, and what it gave (all on V1; full table in [tracking.md §3](../method/tracking.md))
-§3.1–3.5 were scored at the time with τ 12 s and the earlier slit strip. They compare trackers and linking methods on the same typing, so the ranking holds; their absolute share numbers are superseded (decision 115).
+§3.1–3.5 were scored at the time with τ 12 s and the earlier slit strip; their absolute share numbers are superseded (decision 115). The race was rerun on 30.11. with this typing and τ 4.5 s (val V1 only, `reports/tracking/final_race_C3/`, decision 92 rule, share = headline estimator), plus BoT-SORT, OC-SORT, TrackTrack and default ByteTrack, each with the same stitching. **On the share P1 is closest to the hand value** (error −0.09); no candidate is better beyond the paired interval, most tie (−0.10), OC-SORT is worse (−0.22). **On lingering F1 one candidate now passes rule step 1:** CoTracker3 as the motion model, 0.72 vs. 0.69, paired Δ +0.035 [+0.002, +0.069], with a larger share error (−0.16). At τ 12 s the same candidate was worse (Δ −0.022). The lower bound sits at the edge, after 10 comparisons one such hit is expected by chance, and the candidate adds a GPU point-tracking model to the chain (S.76). Whether P1 stays is David's decision (open-questions.md).
 
 | step | why we did it | how it works | what it won |
 |---|---|---|---|
@@ -114,6 +114,6 @@ T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generali
 - One 30-s val clip (167 stays); intervals are wide because neighbouring bees share crowds and errors.
 - Censoring is high (73 % / 83 % of arrivals), mostly track breaks; Kaplan–Meier assumes the break is independent of the remaining stay, which holds only approximately (long stays break more often). The clip errors measure the result.
 - τ depends on the model (0.8–20.3 s across settings; BIC prefers three processes).
-- The test clips were rescored after the first test (decision 115).
+- The test clips were rescored after the first test (decision 115). The audit behind it is itself a finding: the first test exposed a systematic error (opposite signs on the two clips), traced on val/train hand clicks to the uncalibrated slit rule; the end-typing rule moves the share more than any tracker change ([test_results.md §0](test_results.md)).
 - The tracking limit is hidden bees; no tracker or learned linking recovers them. Next: crowd instance labels for the detector, a `flying` class (only 18 flagged train bees so far), a steeper camera angle.
 - 2125 is one unseen setup; no general robustness claim.
