@@ -32,7 +32,8 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 | Test 2123 (288) | **0,66** [0,62–0,70] | 0,45 | 92 % → 78 % | **−14** [−24, −3] |
 | Test 2125 neu (159) | **0,76** [0,71–0,82] | 0,40 | 75 % → 78 % | **+3** [−14, +18] |
 
-- **Konstantes „verweilt“ auf den Handbienen** (entscheidbare Handbienen verweilen zu 97 / 97 / 90 %): F1 **0,99 / 0,99 / 0,95**, also besser als das System pro Biene (08 §7).
+- **Grauer Strich beim Anteil** (dieselben Spurstücke, Spurende = Ende): **37 / 38 / 29 %** statt 92 / 92 / 75 % von Hand, Fehler −55 / −54 / −46 Punkte (`reports/test/c3_after_test/*__C3_trackend_is_end_tau4.5.json`).
+- **Konstantes „verweilt“ auf den Handbienen** (entscheidbare Handbienen verweilen zu 97 / 97 / 90 %): F1 **0,99 / 0,99 / 0,94**, also besser als das System pro Biene (08 §7).
 - Finden: AP50 **0,98 / 0,97**; Baseline ohne Lernen **0,69 / 0,30**.
 - Ganz verfolgt (eine Spur deckt ≥ 80 % des Aufenthalts): **40 / 33 / 37 %** (n = 167 / 288 / 159; Wilson [32–47] / [28–39] / [30–45]). Spurstücke je Aufenthalt, Median: 4 / 5 / 4.
 - Ankünfte im Testclip (von Hand / Modell): Val 55 / 64, Test 2123 86 / 119, Test 2125 60 / 53.
