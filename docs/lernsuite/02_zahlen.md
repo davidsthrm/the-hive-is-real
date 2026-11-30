@@ -18,7 +18,7 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 | Handklicks „in den Stock“ | Median 1,07 Bienenlängen unter der Kante, 100 % innerhalb 1,5 (n = 79) | censoring_audit |
 | τ | **4,5 s** (Fit 4,37 [2,73–6,94]), 2123 ohne Test; bei 4,4 s 50 : 50 Durchgänger/Verweilerin, je ~6 % falsch zugeordnet | survival |
 | τ-Empfindlichkeit | Mindestdauer 0 s: 0,9 s (Flackern als schneller Prozess; 1.336 Schnipsel ≤ 0,25 s, 324 nur ein Bild); 0,5 s: 6,8 s; drei Prozesse: 15 s (bzw. 5,4 s bei 0 s) | survival |
-| zwei Prozesse | kurz ~1,6 s (24 %), lang ~72 s (76 %); 1 vs. 2 Prozesse p = 0,005 | survival |
+| zwei Prozesse | kurz ~1,6 s (24 %), lang ~72 s (76 %); 1 vs. 2 Prozesse p ≤ 0,005 | survival |
 | Baseline „Spurende = Ende“ (Val) | **18 % statt 92 %** verweilen | naive_baseline |
 | Trackerfinale neu (Val, 30.11.) | Anteilsfehler P1 −0,09, keiner besser (meist gleichauf, OC-SORT −0,22); F1 CoTracker3-Bewegung 0,72 vs. 0,69 | final_race_C3 |
 
@@ -26,12 +26,13 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 
 **Station 7, wie gut**
 
-| Clip (Bienen von Hand) | F1 verweilen [95 %] | Raten „alle verweilen“ | Anteil von Hand → Modell | Fehler [95 %] |
+| Clip (Bienen von Hand) | F1 verweilen [95 %] | Raten: jedes Spurstück „verweilt“ | Anteil von Hand → Modell | Fehler [95 %] |
 |---|---|---|---|---|
 | Val 2123 (167) | **0,69** [0,62–0,74] | 0,48 | 92 % → 83 % | **−9** [−22, +4] |
 | Test 2123 (288) | **0,66** [0,62–0,70] | 0,45 | 92 % → 78 % | **−14** [−24, −3] |
 | Test 2125 neu (159) | **0,76** [0,71–0,82] | 0,40 | 75 % → 78 % | **+3** [−14, +18] |
 
+- **Konstantes „verweilt“ auf den Handbienen** (entscheidbare Handbienen verweilen zu 97 / 97 / 90 %): F1 **0,99 / 0,99 / 0,95**, also besser als das System pro Biene (08 §7).
 - Finden: AP50 **0,98 / 0,97**; Baseline ohne Lernen **0,69 / 0,30**.
 - Ganz verfolgt (eine Spur deckt ≥ 80 % des Aufenthalts): **40 / 33 / 37 %** (n = 167 / 288 / 159; Wilson [32–47] / [28–39] / [30–45]). Spurstücke je Aufenthalt, Median: 4 / 5 / 4.
 - Ankünfte im Testclip (von Hand / Modell): Val 55 / 64, Test 2123 86 / 119, Test 2125 60 / 53.

@@ -20,14 +20,14 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
   - Val und Test komplett von Hand.
   - Im Training hat ein erstes Modell (M1) in Runde 2 vorgelabelt, und du hast korrigiert.
 - **Labelrichtlinie v1.2:** Was als Biene zählt, was eine Traube ist und was unsicher ist, steht schriftlich und versioniert. Trauben und Unsicheres werden als Ignore-Regionen markiert (`bee_crowd`, `unsure`).
-- **Wahrheit für Aufenthalte:** ein eigenes Klick-Werkzeug. Pro Biene klickst du Start und Ende mit Typ (aus dem Stock, gelandet, in den Stock, abgeflogen, in die Traube …), dazu alle 10 Bilder einen Wegpunkt. Insgesamt 873 Bienen, etwa 4 Minuten Klicken pro Videosekunde.
+- **Wahrheit für Aufenthalte:** ein eigenes Klick-Werkzeug. Pro Biene klickst du Start und Ende mit Typ (aus dem Stock, gelandet, in den Stock, abgeflogen, in die Traube …), dazu alle 10 Bilder einen Wegpunkt. Insgesamt 873 Bienen, im Schnitt etwa 2,2 Minuten Klicken pro Clipsekunde (526 Minuten insgesamt).
 
 **Warum so**
 - **Split nach Zeit statt zufällig:** Nachbarbilder sind fast identisch. Ein Zufallssplit würde dieselbe Szene in Training und Test legen, und der Test würde Auswendiglernen messen (S.186–194).
 - **Vorlabels nur im Training:** Ein Modell darf nie als Richter über Val oder Test dienen (S.46). Im Training ist es erlaubt, solange du korrigierst.
 - **Ignore-Regionen statt Raten:** Wo auch du die Wahrheit nicht kennst, wird das Modell weder belohnt noch bestraft.
 
-**Nachfrage: „Sind 40 Trainingsbilder nicht viel zu wenig?“** Jedes Bild enthält rund 60 Bienen, 40 Bilder sind also etwa 2.500 Bienen. Die Lernkurve ist ab 10 Bildern flach: 10 Bilder 0,97, 40 Bilder 0,98. 6.644 fremde Bilder (Sledevič) bringen nichts dazu; nur fremde Bilder ergeben 0,91. Bessere Daten schlagen mehr Daten (S.83–84).
+**Nachfrage: „Sind 40 Trainingsbilder nicht viel zu wenig?“** Jedes Trainingsbild enthält rund 80 Bienen, 40 Bilder sind 3.154 Bienen. Die Lernkurve ist ab 10 Bildern flach: 10 Bilder 0,97, 40 Bilder 0,98. 6.644 fremde Bilder (Sledevič) bringen nichts dazu; nur fremde Bilder ergeben 0,91. Bessere Daten schlagen mehr Daten (S.83–84).
 
 **Nachfrage: „Wie gut labelst du selbst?“** Zwei Val-Bilder hast du blind ein zweites Mal gelabelt: F1 0,968 gegen dein erstes Label. Der Detektor erreicht auf denselben Bildern 0,962. Bei Aufenthalten hast du 10 s von V1 blind ein zweites Mal geklickt (V1b): 86 % ganz verfolgt, Urteil „länger als 5 s“ F1 0,97.
 
@@ -47,14 +47,14 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 | **Prototypen-Zweig** | 32 bildweite Grundmuster in Schritt 4 | Maske einer Biene = gewichtete Summe der 32 Grundmuster mit ihren 32 Gewichten, auf ihre Box zugeschnitten (YOLACT-Prinzip) |
 
 - Eine 40-px-Biene liegt auf P3 (8 × 8 px pro Zelle) über etwa 5 × 3 Zellen. Deshalb werden kleine Objekte vor allem auf P3 gefunden, und deshalb wird das Bild **nie verkleinert** (1088 px Breite).
-- Mehrere Zellen melden dieselbe Biene. **NMS 0,7** behält die sicherste und wirft überlappende Boxen weg. Den NMS-freien Kopf von YOLO26 haben wir getestet: Er erzeugte in Trauben doppelte Bienen, die Spuren zerrissen.
+- Mehrere Zellen melden dieselbe Biene. **NMS 0,7** behält die sicherste und wirft überlappende Boxen weg. Den NMS-freien Kopf von YOLO26 haben wir getestet: Er erzeugte doppelte Bienen, die Spuren zerrissen.
 
 **Welche Schichten trainiert werden**
 - **Alle.** Das ist volles Fine-Tuning, nichts ist eingefroren.
 - **Start:** Gewichte, die Ultralytics auf COCO vortrainiert hat (118.000 Fotos, 80 Alltagsklassen).
 - **Übernommen werden** alle Schichten, deren Form passt: Rückgrat, Hals, Box- und Maskenteile des Kopfes.
 - **Neu beginnen** nur die Ausgabeschichten für die Klassen, weil COCO 80 Klassen hat und wir eine („bee“).
-- **Warum alle trainieren:** Mit 40 Bildern zu je ~60 Bienen (~2.500 Bienen) ist genug da, damit auch das Rückgrat lernt, wie Bienen von oben aussehen. Die vortrainierten Filter für Kanten und Texturen sind ein guter Start, deshalb reicht eine kleine Lernrate.
+- **Warum alle trainieren:** Mit 40 Bildern und 3.154 Bienen ist genug da, damit auch das Rückgrat lernt, wie Bienen von oben aussehen. Die vortrainierten Filter für Kanten und Texturen sind ein guter Start, deshalb reicht eine kleine Lernrate.
 - **Warum nicht von null:** Ohne Vortraining müsste das Netz Kanten und Formen erst lernen. Dafür reichen 40 Bilder nicht (Transfer Learning, S.233–250).
 
 **Trainingsrezept**
@@ -78,7 +78,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 
 **Warum dieses Modell**
 - YOLOv8, YOLO11 und YOLO26 sind auf unseren Daten gleich gut (innerhalb der Seed-Streuung).
-- Größe s ist die kleinste, die keine Bienen verliert. n (3,1 Mio. Parameter) übersieht mehr, m (27 Mio.) bringt nichts.
+- Größe s ist die kleinste, die keine Bienen verliert. n (3,1 Mio. Parameter) zeigt eine Tendenz, Bienen zu übersehen (innerhalb der Streuung, deshalb nicht behauptet), m (27 Mio.) bringt nichts.
 - SAM 3 erkennt „bee“ ohne Labels (AP50 0,958), braucht aber 1,6 s pro Bild bei 75-facher Größe. Unser Detektor braucht 0,1 s pro Bild auf der Mac-CPU.
 
 **Lernkurve und fremde Daten:** 10 eigene Bilder ergeben 0,97, 40 Bilder 0,98. 6.644 fremde Bienenbilder (Sledevič) dazu ändern nichts, nur fremde Bilder ergeben 0,91. Bessere Daten schlagen mehr Daten (S.83–84).
@@ -87,7 +87,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 
 **Nachfrage: „Ist die 0,98 nicht geschönt, weil Trauben nicht zählen?“** Sie gilt für Bienen, die man einzeln erkennen kann. Im Test fielen 533 Detektionen in Ignore-Regionen und zählten weder als richtig noch als falsch. Genau dort, in den Trauben, liegt die Grenze des Systems. Das ist ehrlich benannt, nicht versteckt.
 
-**Nachfrage: „Warum haben Sie nicht die Rückgrat-Schichten eingefroren?“** Bei so wenigen Daten wäre das eine Option gegen Überanpassung. Hier zeigt sich keine: Val und Test liegen gleich (0,984 gegen 0,983), und auch die neue Aufnahme hält (0,97). Einfrieren hätte nur Spielraum genommen.
+**Nachfrage: „Warum haben Sie nicht die Rückgrat-Schichten eingefroren?“** Bei so wenigen Daten wäre das eine Option gegen Überanpassung. Hier zeigt sich keine: Val und Test liegen gleich (0,984 gegen 0,983), und auch die neue Aufnahme hält (0,97). Einfrieren habe ich nicht getestet; ohne Anzeichen von Überanpassung gab es keinen Grund dafür.
 
 ---
 
@@ -115,7 +115,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 - Gewählt auf dem Val-Clip in einer Suche über Schwellen und Puffer.
 - **Neue Spur erst ab 0,7:** Flackernde Fehlalarme sollen keine Spuren starten. Mit den Standardwerten entstanden 1.435 Nummern in 30 s für 167 Bienen, eingestellt sind es 714.
 - **Sicher ab 0,6:** Nur klare Bienen ziehen in Runde 1 Spuren an sich.
-- **1 s Puffer:** So lange bleibt eine Biene typischerweise verdeckt, ohne dass eine andere ihren Platz einnimmt. Dieselbe 1 s steckt im Stitching und in der Abriss-Regel.
+- **1 s Puffer:** ein Kompromiss: länger warten fängt längere Verdeckungen ab, erhöht aber die Gefahr, dass eine andere Biene die Nummer übernimmt; gewählt auf Val. Dieselbe 1 s steckt im Stitching und in der Abriss-Regel.
 
 **Stitching (offline, nach dem Tracker)**
 - Jedes offene Ende wird mit jedem offenen Start kombiniert, der höchstens **1 s später und 20 px entfernt** beginnt (eine halbe Bienenlänge; in 2125 deshalb 30 px).
@@ -128,11 +128,11 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 - **Appearance-Tracker** (BoT-SORT mit ReID, Deep OC-SORT) lernen Merkmale an Menschen. Alle Bienen sehen gleich aus.
 - **OC-SORT** nimmt fast gerade Bewegung an, aber Bienen drehen auf der Stelle.
 - **Kameraausgleich** ist nutzlos, weil die Kamera fest steht.
-- **Neu nachgerechnet** (Val, aktuelle Regel): Beim Anteil liegt P1 am nächsten (−0,09). Kein anderer ist besser; die meisten liegen gleichauf, OC-SORT ist klar schlechter (−0,22). Beim F1 ist CoTracker3 als Bewegungsmodell knapp besser (0,72 gegen 0,69).
+- **Neu nachgerechnet** (Val, aktuelle Regel): Beim Anteil liegt P1 am nächsten (−0,09). Kein anderer ist besser; die meisten liegen gleichauf, OC-SORT ist klar schlechter (−0,22). Beim F1 ist CoTracker3 als Bewegungsmodell knapp besser (0,72 gegen 0,69) und wäre nach der Regel des Finales Sieger; die Entscheidung, bei ByteTrack zu bleiben, ist eine bewusste Abweichung (Frage 24).
 
-**Nachfrage: „Wie oft verbindet das Stitching falsche Bienen?“** Gemessen an deinen Ja/Nein-Antworten auf Trainingssequenzen: 25 von 45 entscheidbaren verbundenen Paaren waren dieselbe Biene, also 56 % [41–69]. Diese Paare wurden aber vor allem dort abgefragt, wo das Modell unsicher war; die Zahl ist also eher pessimistisch. Deshalb sind die Grenzen eng (1 s, 20 px). Am Anteil ändert das Stitching unter der aktuellen Regel kaum etwas, weil ein Abriss ohnehin als „mindestens so lange“ zählt.
+**Nachfrage: „Wie oft verbindet das Stitching falsche Bienen?“** Gemessen an deinen Ja/Nein-Antworten auf Trainingssequenzen: 25 von 45 entscheidbaren verbundenen Paaren waren dieselbe Biene, also 56 % [41–69]. Die Paare wurden vor allem dort abgefragt, wo das Modell unsicher war; bei den zufällig gezogenen waren es 5 von 8 (62 % [31–86]). Ehrlich: Gut 4 von 10 Verbindungen könnten falsch sein. Deshalb sind die Grenzen eng (1 s, 20 px). Am Anteil ändert das Stitching unter der aktuellen Regel kaum etwas, weil ein Abriss ohnehin als „mindestens so lange“ zählt.
 
-**Nachfrage: „Warum keine Re-Identifikation?“** Ausprobiert: Ein eigenes Identitätsnetz unterscheidet Biene und Nachbarin sogar gut (AUC 0,80–0,83, frameweise 0,98). Es bringt aber keinen Gewinn, denn eine verdeckte Biene hat gar keine Detektion. Das Netz kann dann nur einen Wechsel gegen einen Abriss tauschen. 87 % der Verwechslungen passieren nach einer Verdeckung.
+**Nachfrage: „Warum keine Re-Identifikation?“** Ausprobiert: Ein eigenes Identitätsnetz unterscheidet Biene und Nachbarin gut (AUC 0,80–0,83); eigene Merkmalsvektoren pro Detektion trennen sie Bild für Bild sogar mit AUC 0,98. Es bringt aber keinen Gewinn, denn eine verdeckte Biene hat gar keine Detektion. Das Netz kann dann nur einen Wechsel gegen einen Abriss tauschen. 87 % der Verwechslungen passieren nach einer Verdeckung.
 
 **Nachfrage: „Warum nicht einfach einen größeren Puffer, etwa 3 s?“** Dann wartet eine Spur länger, und die Gefahr steigt, dass eine andere Biene ihren Platz einnimmt und die Nummer übernimmt. Auch das Verlinken über 2–3 s mit wachsendem Suchradius wurde getestet: schlechter (F1 0,43–0,57), weil die größere Suche verschiedene Bienen verbindet.
 
@@ -154,7 +154,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 **Warum so**
 - **Ein Ende zählt nur mit positivem Beleg.** Sonst wird aus jedem Abriss ein erfundener kurzer Aufenthalt.
 - **1 s** ist die Wartezeit des Trackers. **1 Bienenlänge** ist so weit, wie eine Biene in der Zeit kommt.
-- **1,5 Bienenlängen** am Flugloch: Dort verschwinden alle 79 von Hand in den Stock verfolgten Bienen (Median 1,07).
+- **1,5 Bienenlängen** am Flugloch: so gewählt, dass alle 79 von Hand in den Stock verfolgten Bienen hineinfallen (Median 1,07, 90 % bis 1,25). Das Band ist an genau diesen Bienen geeicht; geprüft wird es erst durch die Clips.
 
 **Nachfrage: „Ist der Abriss wirklich dieselbe Biene?“** Nicht sicher, und darum klebe ich nichts zusammen. Ich nutze nur, was sicher ist: Die alte Biene war mindestens bis hier da, und das neue Stück ist keine neue Ankunft. Wäre es doch eine andere Biene, zum Beispiel eine, die gerade aus dem Stock kommt, fehlt mir eine Ankunft. Das ändert n mehr als den Anteil.
 
@@ -200,7 +200,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 - **Modell:** S(t) = p · e^(−t/1,6) + (1 − p) · e^(−t/72), mit p = 0,235.
 - **Fit per Maximum Likelihood:** Ein gesehenes Ende trägt seine Dichte bei, ein zensiertes seine Überlebenswahrscheinlichkeit („mindestens t“).
 - **τ** ist die Dauer, bei der beide gewichteten Dichten gleich hoch sind (50 : 50); dort ordnet man die wenigsten falsch zu. Tabelle: [01 §5b](01_methode.md).
-- **Zwei oder ein Prozess?** Likelihood-Verhältnis LR = 641. Der Standardtest gilt hier nicht, weil das Ein-Prozess-Modell am Rand des Zwei-Prozess-Modells liegt. Deshalb 199-mal aus dem Ein-Prozess-Modell simuliert: Keine Simulation kam an 641 heran, also p = 0,005.
+- **Zwei oder ein Prozess?** Likelihood-Verhältnis LR = 641. Der Standardtest gilt hier nicht, weil das Ein-Prozess-Modell am Rand des Zwei-Prozess-Modells liegt. Deshalb 199-mal aus dem Ein-Prozess-Modell simuliert: Keine Simulation kam an 641 heran, also p ≤ 0,005 (der kleinste Wert, den 199 Simulationen zeigen können).
 - **Intervall [2,73–6,94]:** aus dem Cluster-Bootstrap; alle 500 Ziehungen fanden zwei Prozesse.
 
 **Wie kommen 1,6 s und 72 s zustande?**
@@ -213,7 +213,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
   4. Das wiederholt er, bis sich nichts mehr ändert.
 
   Ein gesehenes Ende geht mit seiner Dichte ein, ein zensiertes mit „mindestens so lange“.
-- **Gefittet wird ab 0,25 s.** Weil die Exponentialverteilung kein Gedächtnis hat, ändert das die Mittelwerte nicht, nur die Zahl der Aufenthalte.
+- **Gefittet wird ab 0,25 s.** In der Theorie (die Exponentialverteilung hat kein Gedächtnis) ändert die Untergrenze die Mittelwerte nicht. In der Praxis schon, weil die Daten nicht exakt exponentiell sind: τ = 0,9 / 4,4 / 6,8 s bei 0 / 0,25 / 0,5 s. Die Untergrenze ändert außerdem die Zahl der Aufenthalte.
 - **Auf welchen Daten:** 3.090 Ankünfte der 2123-Aufnahme ohne Testanteil, davon 844 mit gesehenem Ende.
 
 **Warum so**
@@ -245,7 +245,12 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 - **HOTA, IDF1, MOTA** brauchen die Position jeder Biene in jedem Bild. Unsere Wahrheit sind geklickte Aufenthalte. Deshalb Aufenthalts-Metriken.
 - **F1 und Anteil zugleich:** F1 prüft das Urteil pro Biene, der Anteil die Zahl für den Imker (S.44: auch die Systemausgabe bewerten).
 
-**Nachfrage: „92 % Ihrer Handbienen verweilen. Wer ‚alle verweilen‘ rät, hätte doch fast F1 1?“** Auf den Handbienen allein ja, etwa 0,92. Mein Vergleich hält aber die Ausgabe des Systems fest und tauscht nur die Dauer gegen „immer ja“. So zeigt er, ob die gemessene Dauer Information trägt: 0,69 gegen 0,48. Ehrlich dazu: Der Abstand misst auch, wie viele Bruchstücke das System erzeugt. Darum nenne ich daneben den Anteilsfehler und „ganz verfolgt“.
+**Nachfrage: „Fast alle Ihrer Handbienen verweilen. Wer bei jeder Biene ‚verweilt‘ sagt, ist doch besser als Ihr System?“** *(die gefährlichste Frage zu Folie 3)*
+Ja, auf diesen Clips stimmt das. Von den entscheidbaren Handbienen verweilen 97 / 97 / 90 % (Val / Test 2123 / Test 2125). Ein konstantes „verweilt“ hätte dort F1 0,99 / 0,99 / 0,95, mein System 0,69 / 0,66 / 0,76.
+- **Warum die Clips so sind:** Sie sind dicht und mit Urteil ausgewählt (Test 2123 wegen vieler lang besetzter Plätze). Kurze, zensierte Aufenthalte sind unentscheidbar und fallen heraus. Übrig bleiben fast nur Verweiler.
+- **Was mein Raten-Strich (0,48 / 0,45 / 0,40) misst:** Er nimmt die Spurstücke des Systems und sagt bei jedem „verweilt“. Er zeigt, dass die gemessene Dauer auf diesen Stücken Information trägt. Er ist **kein** Vergleich mit einem konstanten Tipp auf die Bienen. Die Stücke enthalten viele Bruchstücke, deshalb ist dort p nur 25–32 %.
+- **Was daraus folgt:** Als Einzelurteil pro Biene ist das System auf diesen dichten Clips einer Konstante unterlegen. Sein Wert liegt woanders: im Anteil über die Zeit, der ohne Messung unbekannt wäre, in der Verteilung der Dauern und darin, dass es auf jedem Video läuft. Beim Anteil liegt es auf den Clips ähnlich nah wie ein guter fester Tipp (8 gegen 9 Punkte), aber den festen Tipp gibt es nur, wenn man vorher von Hand geklickt hat.
+- **Sag nicht** „klar besser als Raten“, sondern: „über Raten auf den eigenen Spurstücken; auf diesen dichten Clips wäre ein konstantes ‚verweilt‘ besser“.
 
 ---
 
@@ -259,20 +264,20 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 
 **Was die Zahlen hergeben**
 - **Finden:** Es überträgt sich auf die neue Aufnahme (0,98 → 0,97), die Baseline nicht.
-- **Urteil pro Biene:** auf allen Clips über Raten.
+- **Urteil pro Biene:** über der Raten-Linie auf den eigenen Spurstücken, aber unter einem konstanten „verweilt“ auf den Handbienen (siehe §7).
 - **Anteil:**
   - In 2123 unterschätzt das System den Anteil (−14 [−24, −3]).
   - In 2125 liegt es nah dran (+3), aber auf einem einzigen 60-s-Clip.
 - **Generalisierung = die Lücke 2123 gegen 2125.** Sie beruht auf einem einzigen neuen Aufbau und ist keine Aussage über andere Stöcke (S.28).
 
-**Nachfrage: „Warum ist Test 2125 besser als Val?“** Der Clip ist weniger dicht (~40 statt ~90 Bienen auf dem Brett), also gibt es weniger Abrisse. Ein Clip ist kein Beleg, dass 2125 leichter ist.
+**Nachfrage: „Warum ist Test 2125 besser als Val?“** Der Clip ist weniger dicht (Median 30 statt 66 Bienen pro Bild). Warum genau, ist nicht getestet; ganz verfolgt ist dort sogar etwas seltener (37 gegen 40 %). Ein Clip ist kein Beleg, dass 2125 leichter ist.
 
 ---
 
 ## 9. Die vier Anforderungen der Vorlesung (S.60), kurz
 
-- **Zuverlässigkeit:** Finden ja. Verfolgen in Trauben nein (26 % der oft verdeckten Bienen ganz verfolgt). Der Anteil hat einen gemessenen Fehler von bis zu 14 Punkten.
-- **Skalierbarkeit:** Der Detektor braucht 0,1 s pro Bild auf der Mac-CPU, bei 60 Bildern/s also etwa 6 s Rechenzeit pro Videosekunde. Für viele Stunden Video braucht es eine GPU. Mehr Stöcke brauchen eine Eichung pro Aufbau: ROI, Bienenlänge und Flugloch-Band.
+- **Zuverlässigkeit:** Finden ja. Verfolgen in Trauben nein (26 % der oft verdeckten Bienen ganz verfolgt, n = 23, Intervall 9–43 %). Der Anteil hat einen gemessenen Fehler von bis zu 14 Punkten.
+- **Skalierbarkeit:** Der Detektor braucht 0,1 s pro Bild auf der Mac-CPU, bei 60 Bildern/s also etwa 6 s Rechenzeit pro Videosekunde. Für viele Stunden Video wäre schnellere Hardware nötig; gemessen habe ich das nicht. Mehr Stöcke brauchen eine Eichung pro Aufbau: ROI, Bienenlänge und Flugloch-Band.
 - **Wartbarkeit:** nummerierte Skripte mit `--help`, versionierte ROI, Split und Richtlinie, alle Entscheidungen protokolliert.
 - **Anpassbarkeit:** Neue Aufnahmen brauchen ein Polygon und eine Bienenlänge. Neu trainiert wird erst, wenn der Detektor nachlässt.
 

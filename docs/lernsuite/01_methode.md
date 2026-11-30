@@ -44,7 +44,7 @@ Jeder Aufenthalt hat einen Anfang und ein Ende. Beide sind entweder **gesehen** 
 
 - **Kaplan–Meier (1958):** Sekunde für Sekunde wird gefragt, wer von den noch Anwesenden jetzt geht. Eine zensierte Biene zählt mit, solange man sie sieht, und fällt dann heraus, ohne als „gegangen“ zu zählen. Ergebnis ist die Kurve S(t) = Anteil der Ankünfte, die nach t Sekunden noch da sind.
 - **τ aus den eigenen Daten (Sibly et al. 1990):** Die Dauern sind eine Mischung aus zwei Exponentialverteilungen, einem schnellen Prozess (Durchgang) und einem langsamen (Verweilen). τ ist die Grenze, an der möglichst wenige Aufenthalte der falschen Sorte zugeordnet werden.
-  - Fit auf 2123 ohne Testanteil (Maximum Likelihood, zensiert): kurz **~1,6 s (24 %)**, lang **~72 s (76 %)**, **τ = 4,37 s [2,73–6,94]**, gerundet **4,5 s**. Zwei Prozesse sind klar besser als einer (Likelihood-Ratio-Test, p = 0,005).
+  - Fit auf 2123 ohne Testanteil (Maximum Likelihood, zensiert): kurz **~1,6 s (24 %)**, lang **~72 s (76 %)**, **τ = 4,37 s [2,73–6,94]**, gerundet **4,5 s**. Zwei Prozesse sind klar besser als einer (Likelihood-Ratio-Test, p ≤ 0,005).
   - Erwartet falsch zugeordnet: 1,6 % + 4,5 % der Aufenthalte.
 - **Anteil verweilt = S(τ):** der Anteil der Ankünfte, die länger als 4,5 s bleiben.
 - **Unsicherheit:** Cluster-Bootstrap über 30-s-Sequenzen, denn Aufenthalte derselben Sequenz hängen zusammen.

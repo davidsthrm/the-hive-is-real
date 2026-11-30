@@ -114,6 +114,6 @@ T1 = 2123 seq 070–071 (60 s), T3 = 2125 seq 007–008 (unseen setup). Generali
 - One 30-s val clip (167 stays); intervals are wide because neighbouring bees share crowds and errors.
 - Censoring is high (73 % / 83 % of arrivals), mostly track breaks; Kaplan–Meier assumes the break is independent of the remaining stay, which holds only approximately (long stays break more often). The clip errors measure the result.
 - τ depends on the model (0.8–20.3 s across settings; BIC prefers three processes).
-- The test clips were rescored after the first test (decision 115).
+- The test clips were rescored after the first test (decision 115). The audit behind it is itself a finding: the first test exposed a systematic error (opposite signs on the two clips), traced on val/train hand clicks to the uncalibrated slit rule; the end-typing rule moves the share more than any tracker change ([test_results.md §0](test_results.md)).
 - The tracking limit is hidden bees; no tracker or learned linking recovers them. Next: crowd instance labels for the detector, a `flying` class (only 18 flagged train bees so far), a steeper camera angle.
 - 2125 is one unseen setup; no general robustness claim.
