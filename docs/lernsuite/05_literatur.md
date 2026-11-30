@@ -9,7 +9,7 @@ Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder 
 | Rodriguez et al. (2022). Automated video monitoring of unmarked and marked honey bees at the hive entrance. *Front Comput Sci* 3:769338 ✔ | die **Lücke** (zählen Ein-/Ausflüge, nicht Dauer); Fragmentierung und ID-Wechsel am Flugloch; MT als Metrik; ausfliegende Bienen bleiben länger und reißen öfter |
 | Moore, Breed & Moor (1987). The guard honey bee. *Anim Behav* 35:1159–1167 ✔ | Wächter-Bouts meist < 1 min (Mittel 13–40 s) → τ-Größenordnung |
 | Nouvian, Reinhard & Giurfa (2016). The defensive response of the honeybee. *J Exp Biol* 219:3505–3517 ✔ | Wächterzahl ↔ Verteidigung; Inspektionen 1–5 s, manchmal ≥ 30 s |
-| Couvillon et al. (2008). En garde. *Anim Behav* 76:1653–1658 ✔ | Wächter ändern sich binnen 15 min → 5-min-Fenster |
+| Couvillon et al. (2008). En garde. *Anim Behav* 76:1653–1658 ✔ | Wache reagiert binnen 15 min auf ausgelöste Räuberei → 5-min-Fenster ([Frage 121](06_fragen.md#121)) |
 
 ## 2. Methoden, die wir direkt übernommen haben (Method, Folie 2)
 | Schritt | Quelle | was genau |
@@ -88,7 +88,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>Couvillon et al. (2008) – En garde, *Anim. Behav.*</summary>
 
-**Kern:** Nach künstlich ausgelöstem Räubern stieg die mittlere Wächterzahl auf einer ~20 × 10 cm-Plattform **binnen 15 min** von 1,9 auf 2,3; Kämpfe pro Wächter etwa verzehnfacht, Wächter strenger. **Bei uns:** Begründung für Fenster < 15 min (5-min-Fenster) und dafür, dass ein Anteil sich schnell ändern *kann*.
+**Kern:** Räuberei ausgelöst (Zuckerlösung am Eingang eines Nachbarvolks, dessen Sammlerinnen dann die Testvölker absuchen). **Binnen 15 min** reagiert die Wache: weniger Bienen werden eingelassen (eigene 74 → 52 %, fremde 59 → 30 %), mehr Wächterinnen auf der ~20 × 10 cm-Plattform (1,9 → 2,3, Mittel über die Zeit danach), Kämpfe pro Wächterin etwa verzehnfacht. Aufbau: [Frage 121](06_fragen.md#121). **Bei uns:** Begründung für Fenster < 15 min (5-min-Fenster) und dafür, dass ein Anteil sich schnell ändern *kann*.
 
 </details>
 

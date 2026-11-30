@@ -1,0 +1,270 @@
+{
+ "clip": "V1 (val, 2123)",
+ "pred": "data/tracks/rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h25_b15_G_o0_v0_hv0_bs.csv",
+ "gate_px": 40.0,
+ "boot": 10000,
+ "seed": 0,
+ "window_s": 30,
+ "kinds": {
+  "arrivals": {
+   "hand": 55,
+   "pipeline": 84,
+   "hand_types": {
+    "climbed_on_front": 15,
+    "from_hive": 37,
+    "landed": 3
+   },
+   "pipeline_types": {
+    "from_hive": 38,
+    "appeared": 43,
+    "entered_board": 3
+   },
+   "tolerance": {
+    "1.0": {
+     "found": {
+      "k": 19,
+      "n": 55,
+      "share": 0.34545454545454546,
+      "ci95": [
+       0.21818181818181817,
+       0.4727272727272727
+      ]
+     },
+     "correct": {
+      "k": 19,
+      "n": 84,
+      "share": 0.2261904761904762,
+      "ci95": [
+       0.14285714285714285,
+       0.32142857142857145
+      ]
+     }
+    },
+    "0.5": {
+     "found": {
+      "k": 13,
+      "n": 55,
+      "share": 0.23636363636363636,
+      "ci95": [
+       0.12727272727272726,
+       0.34545454545454546
+      ]
+     },
+     "correct": {
+      "k": 13,
+      "n": 84,
+      "share": 0.15476190476190477,
+      "ci95": [
+       0.08333333333333333,
+       0.23809523809523808
+      ]
+     }
+    },
+    "2.0": {
+     "found": {
+      "k": 29,
+      "n": 55,
+      "share": 0.5272727272727272,
+      "ci95": [
+       0.4,
+       0.6545454545454545
+      ]
+     },
+     "correct": {
+      "k": 29,
+      "n": 84,
+      "share": 0.34523809523809523,
+      "ci95": [
+       0.25,
+       0.4523809523809524
+      ]
+     }
+    }
+   },
+   "by_hand_type": {
+    "climbed_on_front": {
+     "hand": 15,
+     "found": 6
+    },
+    "from_hive": {
+     "hand": 37,
+     "found": 12
+    },
+    "landed": {
+     "hand": 3,
+     "found": 1
+    }
+   },
+   "pipeline_matched_by_type": {
+    "appeared": 12,
+    "entered_board": 2,
+    "from_hive": 5
+   }
+  },
+  "departures": {
+   "hand": 49,
+   "pipeline": 77,
+   "hand_types": {
+    "entered_hive": 32,
+    "walked_off_front": 10,
+    "flew_off": 7
+   },
+   "pipeline_types": {
+    "entered_hive": 73,
+    "left_board": 4
+   },
+   "tolerance": {
+    "1.0": {
+     "found": {
+      "k": 12,
+      "n": 49,
+      "share": 0.24489795918367346,
+      "ci95": [
+       0.12244897959183673,
+       0.3673469387755102
+      ]
+     },
+     "correct": {
+      "k": 12,
+      "n": 77,
+      "share": 0.15584415584415584,
+      "ci95": [
+       0.07792207792207792,
+       0.23376623376623376
+      ]
+     }
+    },
+    "0.5": {
+     "found": {
+      "k": 11,
+      "n": 49,
+      "share": 0.22448979591836735,
+      "ci95": [
+       0.12244897959183673,
+       0.3469387755102041
+      ]
+     },
+     "correct": {
+      "k": 11,
+      "n": 77,
+      "share": 0.14285714285714285,
+      "ci95": [
+       0.06493506493506493,
+       0.22077922077922077
+      ]
+     }
+    },
+    "2.0": {
+     "found": {
+      "k": 14,
+      "n": 49,
+      "share": 0.2857142857142857,
+      "ci95": [
+       0.16326530612244897,
+       0.40816326530612246
+      ]
+     },
+     "correct": {
+      "k": 14,
+      "n": 77,
+      "share": 0.18181818181818182,
+      "ci95": [
+       0.1038961038961039,
+       0.2727272727272727
+      ]
+     }
+    }
+   },
+   "by_hand_type": {
+    "entered_hive": {
+     "hand": 32,
+     "found": 12
+    },
+    "flew_off": {
+     "hand": 7,
+     "found": 0
+    },
+    "walked_off_front": {
+     "hand": 10,
+     "found": 0
+    }
+   },
+   "pipeline_matched_by_type": {
+    "entered_hive": 12,
+    "left_board": 0
+   }
+  }
+ },
+ "human_10s": {
+  "arrivals": {
+   "1.0": {
+    "hand_pass1": 23,
+    "hand_pass2": {
+     "events": 17,
+     "matched": 12
+    },
+    "pipeline": {
+     "events": 32,
+     "matched": 7
+    }
+   },
+   "0.5": {
+    "hand_pass1": 23,
+    "hand_pass2": {
+     "events": 17,
+     "matched": 11
+    },
+    "pipeline": {
+     "events": 32,
+     "matched": 4
+    }
+   },
+   "2.0": {
+    "hand_pass1": 23,
+    "hand_pass2": {
+     "events": 17,
+     "matched": 13
+    },
+    "pipeline": {
+     "events": 32,
+     "matched": 12
+    }
+   }
+  },
+  "departures": {
+   "1.0": {
+    "hand_pass1": 13,
+    "hand_pass2": {
+     "events": 15,
+     "matched": 7
+    },
+    "pipeline": {
+     "events": 31,
+     "matched": 4
+    }
+   },
+   "0.5": {
+    "hand_pass1": 13,
+    "hand_pass2": {
+     "events": 15,
+     "matched": 7
+    },
+    "pipeline": {
+     "events": 31,
+     "matched": 4
+    }
+   },
+   "2.0": {
+    "hand_pass1": 13,
+    "hand_pass2": {
+     "events": 15,
+     "matched": 8
+    },
+    "pipeline": {
+     "events": 31,
+     "matched": 6
+    }
+   }
+  }
+ }
+}

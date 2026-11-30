@@ -1,0 +1,145 @@
+"""Arrival and departure counter check: do the pipeline's stay starts and ends work as an event counter? (val only)
+
+Run:  .venv/bin/python scripts/59_event_counts.py
+Input:  data/ground_truth/stays_V1_rec2123_seq063-065.csv (hand, pass 1), ..._pass2.csv (V1b, blind second pass, 0-10 s),
+        reports/test/V1__primary.json (names the frozen stays file of V1)
+Output: reports/tracking/event_counts/summary.md + summary.json   (numbers only, safe for Git)
+
+Why: "does the product also count bees arriving and leaving?" The stay scorer judges durations and the share, not single
+events. Descriptive look on the validation clip after the one-time test: nothing is fitted, selected or changed (the
+pipeline is frozen, decision 98) and no test file is read.
+
+Definitions: arrival = stay with an observed start other than the clip start; departure = stay with an observed end
+inside the window (flew off, walked off, into the hive). Predicted stays longer than 0.25 s, hand stays without the
+wasp flag. Window: stays starting in the first 30 s (V1 scored window, decision 78); second hand pass and its comparison
+0-10 s. Match: one-to-one (Hungarian), event time within the tolerance and position within --gate px (40 = the stay
+scorer's gate in 2123). Intervals: bootstrap over events (binomial resample, --boot, --seed); optimistic, one clip.
+"""
+import argparse
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+
+ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+ap.add_argument("--gate", type=float, default=40.0, help="largest distance between matched events in px (default 40)")
+ap.add_argument("--tol-s", type=float, nargs="+", default=[1.0, 0.5, 2.0], help="time tolerances in s; first = headline")
+ap.add_argument("--boot", type=int, default=10000, help="bootstrap draws (default 10000)")
+ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--out", default="reports/tracking/event_counts", help="output folder")
+a = ap.parse_args()
+
+FPS, T0 = 60000 / 1001, 0.25
+GT = "data/ground_truth/stays_V1_rec2123_seq063-065.csv"
+GT2 = "data/ground_truth/stays_V1b_rec2123_seq063-065_pass2.csv"
+PRED = json.loads((ROOT / "reports/test/V1__primary.json").read_text())["pred"]
+HI30, HI10 = int(round(30 * FPS)) - 1, int(round(10 * FPS)) - 1
+
+
+def stays(path, hand, hi):
+    """Stays starting up to frame `hi`; hand stays without wasps and open rows, predicted stays longer than T0."""
+    out = []
+    with open(ROOT / path, newline="") as fh:
+        for r in csv.DictReader(fh):
+            s, e = int(r["start_frame"]), int(r["end_frame"])
+            if hand:
+                if r.get("status", "done") == "open" or "wasp" in r["flags"].split(";"):
+                    continue
+                sc, ec = r["start_censored"] != "no", r["end_censored"] != "no"
+            else:
+                if (e - s + 1) / FPS <= T0:
+                    continue
+                sc, ec = bool(int(r["start_censored"])), bool(int(r["end_censored"]))
+            if s <= hi:
+                out.append(dict(s=s, e=e, sc=sc, ec=ec, st=r["start_type"], et=r["end_type"],
+                                ps=(float(r["start_x"]), float(r["start_y"])), pe=(float(r["end_x"]), float(r["end_y"]))))
+    return out
+
+
+def events(L, kind, hi):
+    """(frame, x, y, type) of every observed arrival or departure up to frame `hi`."""
+    if kind == "arrivals":
+        return [(x["s"], *x["ps"], x["st"]) for x in L if not x["sc"] and x["st"] != "clip_start"]
+    return [(x["e"], *x["pe"], x["et"]) for x in L if not x["ec"] and x["e"] <= hi]
+
+
+def match(ref, other, tol):
+    """One-to-one pairs (index in ref, index in other) within the time tolerance and the gate."""
+    from ultralytics.utils.ops import linear_sum_assignment  # pinned package, no scipy needed
+    S = np.zeros((len(ref), len(other)))
+    for i, g in enumerate(ref):
+        for j, p in enumerate(other):
+            dt, d = abs(g[0] - p[0]) / FPS, np.hypot(g[1] - p[1], g[2] - p[2])
+            if dt <= tol and d <= a.gate:
+                S[i, j] = 2 - dt / tol / 2 - d / a.gate / 2
+    if not S.size:
+        return []
+    r, c = linear_sum_assignment(-S)
+    return [(int(i), int(j)) for i, j in zip(r, c) if S[i, j] > 0]
+
+
+rng = np.random.default_rng(a.seed)
+
+
+def share(k, n):
+    lo, hi = np.percentile(rng.binomial(n, k / n, a.boot) / n, [2.5, 97.5]) if n else (np.nan, np.nan)
+    return dict(k=k, n=n, share=k / n if n else float("nan"), ci95=[float(lo), float(hi)])
+
+
+pct = lambda d: f"{d['k']}/{d['n']} = {d['share'] * 100:.0f} % [{d['ci95'][0] * 100:.0f}, {d['ci95'][1] * 100:.0f}]"
+
+hand, pred = stays(GT, True, HI30), stays(PRED, False, HI30)
+res = dict(clip="V1 (val, 2123)", pred=PRED, gate_px=a.gate, boot=a.boot, seed=a.seed, window_s=30, kinds={}, human_10s={})
+md = ["# Arrivals and departures as single events: pipeline vs. hand on V1 (validation, descriptive)", "",
+      "Generated by `scripts/59_event_counts.py`. Nothing fitted or changed (pipeline frozen, decision 98); no test file "
+      f"read. Match: one-to-one, within the time tolerance and {a.gate:.0f} px. Intervals: bootstrap over events "
+      f"(B {a.boot}, seed {a.seed}), optimistic (one clip).", "",
+      "## First 30 s: found (share of hand events) and correct (share of pipeline events)", "",
+      "| event | hand | pipeline | tolerance | found [95 %] | correct [95 %] |", "|---|---|---|---|---|---|"]
+for kind in ("arrivals", "departures"):
+    G, P = events(hand, kind, HI30), events(pred, kind, HI30)
+    R = dict(hand=len(G), pipeline=len(P), hand_types=Counter(g[3] for g in G), pipeline_types=Counter(p[3] for p in P),
+             tolerance={})
+    for tol in a.tol_s:
+        m = match(G, P, tol)
+        R["tolerance"][str(tol)] = dict(found=share(len(m), len(G)), correct=share(len(m), len(P)))
+        md.append(f"| {kind} | {len(G)} | {len(P)} | {tol:g} s | {pct(R['tolerance'][str(tol)]['found'])} | "
+                  f"{pct(R['tolerance'][str(tol)]['correct'])} |")
+    m = match(G, P, a.tol_s[0])
+    R["by_hand_type"] = {t: dict(hand=sum(g[3] == t for g in G), found=sum(G[i][3] == t for i, _ in m))
+                         for t in sorted(R["hand_types"])}
+    R["pipeline_matched_by_type"] = {t: sum(P[j][3] == t for _, j in m) for t in sorted(R["pipeline_types"])}
+    res["kinds"][kind] = R
+
+md += ["", f"## By type (tolerance {a.tol_s[0]:g} s)", "",
+       "| event | hand type | hand | found by any pipeline event |", "|---|---|---|---|"]
+for kind, R in res["kinds"].items():
+    md += [f"| {kind} | {t} | {v['hand']} | {v['found']} |" for t, v in R["by_hand_type"].items()]
+md += ["", "| event | pipeline type | pipeline | with a hand event |", "|---|---|---|---|"]
+for kind, R in res["kinds"].items():
+    md += [f"| {kind} | {t} | {n} | {R['pipeline_matched_by_type'][t]} |" for t, n in sorted(R["pipeline_types"].items())]
+
+h1, h2, p1 = stays(GT, True, HI10), stays(GT2, True, HI10), stays(PRED, False, HI10)
+md += ["", "## First 10 s: second blind hand pass and pipeline, both against hand pass 1", "",
+       "| event | hand pass 1 | tolerance | hand pass 2: events, matched | pipeline: events, matched |", "|---|---|---|---|---|"]
+for kind in ("arrivals", "departures"):
+    G = events(h1, kind, HI10)
+    res["human_10s"][kind] = {}
+    for tol in a.tol_s:
+        row = {}
+        for name, L in (("hand_pass2", h2), ("pipeline", p1)):
+            E = events(L, kind, HI10)
+            row[name] = dict(events=len(E), matched=len(match(G, E, tol)))
+        res["human_10s"][kind][str(tol)] = dict(hand_pass1=len(G), **row)
+        md.append(f"| {kind} | {len(G)} | {tol:g} s | {row['hand_pass2']['events']}, {row['hand_pass2']['matched']} | "
+                  f"{row['pipeline']['events']}, {row['pipeline']['matched']} |")
+
+out = ROOT / a.out
+out.mkdir(parents=True, exist_ok=True)
+(out / "summary.json").write_text(json.dumps(res, indent=1))
+(out / "summary.md").write_text("\n".join(md) + "\n")
+print("\n".join(md))
