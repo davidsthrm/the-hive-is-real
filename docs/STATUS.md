@@ -40,6 +40,6 @@ Where the project stands and what is left, nothing else. Numbers with intervals 
 |---|---|---|
 | Fri 27.11. | slides: station-7 graphic and `human_vs_model.png` under Kaplan–Meier, F1 mark „alle verweilen“ ([lernsuite 07 archive, part C](archive/lernsuite_07_archiv_2026-11-29.md)) | done: V1b, failure modes, paths, study guide |
 | Sun 29.11. | renderer demo (morning, not critical) | on request |
-| Sat 28.–Mon 30.11. | rehearsal: speaker notes in [lernsuite 07](lernsuite/07_folien_und_verbesserungen.md) §3–6 (spoken text dropped 29.11.); first rough run 29.11. was 12 min by end of slide 2; 30.11. notes rewritten in slide order as formatted text (incl. all baselines), midday run, cut to 14 min, two free runs in the evening | rehearsal 🔄 |
+| Sat 28.–Mon 30.11. | rehearsal: speaker notes in [lernsuite 07](lernsuite/07_folien_und_verbesserungen.md) §3–6 (spoken text dropped 29.11.); first rough run 29.11. was 12 min by end of slide 2; 30.11. notes rewritten in slide order; David keeps his own short notes in PowerPoint (run 1: 17 min with the long notes; run 2 after cutting: 15:00 = 2:23 / 8:13 / 4:22); two more runs in the evening, one on 01.12. 9:00 | rehearsal 🔄 |
 | after the rehearsals | PR `phase5/results` → `main` (`phase4/tracking` merged as #5) | git commands |
 | Tue 01.12. | presentation | |
