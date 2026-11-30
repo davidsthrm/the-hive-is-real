@@ -104,7 +104,7 @@ Frozen settings on the whole of 2123 (seq 15–89, 37.5 min, incl. the test bloc
 - **What a window number can and cannot say:** its interval is sampling only; the estimator's error measured on a 60-s clip of the same recording (§2.1) is of the order of ±0.25 and was never measured on a 5-min window. Changes between windows of one recording are read as "no clear change", not as a trend.
 
 ### 4.3 Visuals (local PNG, drawn from the numbers above)
-Slide style: `reports/slides/share_windows_final.png` (share per window, both recordings, whole-recording share with interval and n), `reports/slides/km_panel_final.png` (results panel: Kaplan–Meier per recording with τ and censoring ticks). Report style: `reports/share/…_final/share_over_time.png` (share (a) and (a0) per window, traffic), `reports/survival/…__final/km_final.png` (Kaplan–Meier with 95 % band per recording).
+Slide style: `reports/slides/share_windows_final.png` (share per window, both recordings, whole-recording share with interval and n), `reports/slides/km_panel_final.png` and `km_panel_top_final.png` (results panel: Kaplan–Meier per recording with τ and censoring ticks; the time axis ends at 30 s, decision 113; whole range: `50_share.py … --km-max-s 0` → `km_panel*_full.png`). Report style: `reports/share/…_final/share_over_time.png` (share (a) and (a0) per window, traffic), `reports/survival/…__final/km_final.png` (Kaplan–Meier with 95 % band per recording).
 
 ## 5. Files
 | what | file |

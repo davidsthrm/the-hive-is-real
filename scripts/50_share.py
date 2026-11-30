@@ -11,7 +11,8 @@ Input:  stays of the P1 pipeline (scripts/32_track.py + scripts/33_stays.py --be
 Output: reports/share/<pipeline>__tau<tau>[_final]/windows.csv, summary.md, summary.json, share_over_time.png
         (numbers only; the PNG is drawn from them, no dataset pixels); --visuals (slide style, src/tuersteher/style.py):
         reports/slides/share_windows[_final].png and km_panel[_final].png (results panel of slide 3, 10.72 x 19.05 cm),
-        km_panel_top[_final].png (the same, 10.72 x 10 cm, for a second chart underneath)
+        km_panel_top[_final].png (the same, 10.72 x 10 cm, for a second chart underneath); both panels end the time axis
+        at --km-max-s (default 30 s, decision 113; ends after it are left off, never moved onto the edge)
 
 What is computed (docs/research/research_lingering.md section 4 rule 8 = D6, decisions 15, 48, 83):
 - Windows of 5 min on the recording clock (start_time_s from the dataset metadata, windows [0, 300), [300, 600), ...);
@@ -57,6 +58,8 @@ STAY_ARGS = ["--relink-mode", "global", "--relink-gap-s", "1", "--relink-dist", 
              "--relink-hive", "0", "--bee-scale"]
 
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--km-max-s", type=int, default=30, help="with --visuals: end of the time axis of the Kaplan-Meier panels in s "
+                "(default 30, decision 113); 0 = whole range, written as km_panel*_full.png")
 ap.add_argument("--tau", type=float, help="lingering threshold in s (before the freeze; with --final-test the frozen tau is used)")
 ap.add_argument("--t0", type=float, default=0.25, help="headline share counts arrivals longer than t0 s (default 0.25; "
                 "with --final-test the frozen min stay)")
@@ -319,23 +322,39 @@ if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transp
     #    censored stays as short vertical ticks (style.km), tau as the one strong line (style.tau). Two sizes: the whole
     #    panel (10.72 x 19.05 cm, km_panel) and its top part (10.72 x 10 cm, km_panel_top) for a second chart underneath.
     #    Key under the x axis: line colour, n and censored share per recording (lost or into a crowd before the end).
-    for tag, (W_, H_), (mb, mt) in (("", st_.PANEL_CM, (4.0, 3.4)), ("_top", (st_.PANEL_CM[0], 10.0), (3.5, 0.9))):
+    cut = a.km_max_s or None                                      # axis end (decision 113: 30 s); None = whole range
+    for tag, (W_, H_), (mb, mt) in (("", st_.PANEL_CM, (4.0, 3.4)), ("_top", (st_.PANEL_CM[0], 10.0), (3.5, 1.2))):
         fig = plt.figure(figsize=st_.figsize((W_, H_)))
         ax = fig.add_axes([2.6 / W_, mb / H_, (W_ - 2.6 - 1.0) / W_, (H_ - mb - mt) / H_])
         st_.comma(ax)
-        tmax, styles, ends = 80, {0: ("ink", "-"), 1: ("green", "-")}, []   # solid lines, told apart by colour (David 27.11.)
+        longest = max(x["t"] for x in rows if not x["sc"] and x["t"] > a.t0)
+        step = next(s for s in (20, 30, 60, 120, 180, 300, 600) if longest / s <= 5)
+        tmax = int(np.ceil(longest / step)) * step                # the axis ends on the first tick after the longest stay
+        if cut:
+            tmax, step = cut, 10 if cut <= 60 else 20
+        full = "" if cut else "_full"
+        merge = max(1.0, tmax / 80)                               # censor ticks merged to this spacing (they overlap anyway)
+        styles, ends = {0: ("ink", "-"), 1: ("green", "-")}, []   # solid lines, told apart by colour (David 27.11.)
         for c, rec in enumerate(recs):
             sub = [x for x in rows if x["rec"] == rec and not x["sc"] and x["t"] > a.t0]
             t = np.array([x["t"] for x in sub]); ec = np.array([x["ec"] for x in sub], bool)
             K = sv.km(t, ~ec)
-            u = np.concatenate([[a.t0], K["u"]]); S = np.concatenate([[1], K["S"]])
-            if t.max() > u[-1]:                                   # the curve stays flat until the last (censored) stay
-                u = np.append(u, t.max()); S = np.append(S, S[-1])
-            u = np.minimum(u, tmax); keep = np.r_[True, np.diff(u) > 0] | (u < tmax)
+            shown = K["u"] <= tmax                                # ends after the axis end are left off, never moved onto it
+            u = np.concatenate([[a.t0], K["u"][shown]]); S = np.concatenate([[1], K["S"][shown]])
+            end = min(t.max(), tmax)
+            if end > u[-1]:                                       # flat up to the last (censored) stay or the axis end
+                u = np.append(u, end); S = np.append(S, S[-1])
             col, ls = styles[c % 2]
-            cens = np.unique(np.round(t[ec & (t <= tmax)]))        # ticks merged to 1-s positions (they overlap anyway)
-            st_.km(ax, u[keep], S[keep], col, censor_t=cens, ls=ls)
-            ends.append((S[keep][-1], rec, col, len(t), ec.mean()))
+            cens = np.unique(np.minimum(np.round(t[ec & (t <= tmax)] / merge) * merge, end))   # never past the line end
+            cens = cens[cens >= merge]                            # no tick before the line starts
+            st_.km(ax, u, S, col, censor_t=cens, ls=ls)
+            ends.append((S[-1], rec, col, len(t), ec.mean()))
+            if not tag and cut:
+                print(f"km panel {rec}: axis 0-{cut} s, S({cut} s) {S[-1]:.3f}, stays still followed at {cut} s: {(t >= cut).sum()} of {len(t)} "
+                      f"({(t >= cut).mean() * 100:.1f} %)")
+            elif not tag:
+                print(f"km panel {rec}: longest stay {t.max():.1f} s, last observed end {K['u'][-1]:.1f} s (S {K['S'][-1]:.3f}, "
+                      f"{int(K['n'][-1])} at risk), axis 0-{tmax} s")
         from matplotlib.lines import Line2D                       # key under the x axis: no label can touch a curve
         for k, (_, rec, col, n_, cz) in enumerate(ends):
             yk = (mb - 2.05 - 0.75 * k) / H_
@@ -343,10 +362,12 @@ if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transp
             fig.text(1.7 / W_, yk, f"{rec}: n = {n_:,}".replace(",", ".") + f", {cz * 100:.0f} % zensiert", color=st_.C[col],
                      ha="left", va="center", fontweight=600)
         st_.tau(ax, a.tau, label=tau_txt)
-        ax.text(a.tau / 2, 0.03, "passiert", color=st_.GREEN, ha="center", va="bottom", rotation=90, fontweight=600)  # fits left of tau
-        ax.text(a.tau + (tmax - a.tau) / 2, 0.03, "verweilt", color=st_.LINGER, ha="center", fontweight=600)
-        ax.set_xlim(0, tmax); ax.set_ylim(0, 1); ax.set_xticks(range(0, tmax + 1, 20))   # 80 closes the axis (David 28.11.)
+        top = matplotlib.transforms.blended_transform_factory(ax.transData, ax.transAxes)
+        for word, col, dx, ha in (("passiert", st_.GREEN, -4, "right"), ("verweilt", st_.LINGER, 4, "left")):
+            ax.annotate(word, xy=(a.tau, 1), xycoords=top, xytext=(dx, 11), textcoords="offset points", ha=ha, va="bottom",
+                        color=col, fontweight=600, annotation_clip=False)   # above the plot, one word on each side of tau
+        ax.set_xlim(0, tmax); ax.set_ylim(0, 1); ax.set_xticks(range(0, tmax + 1, step))   # the last tick closes the axis (David 28.11.)
         ax.set_xlabel("Aufenthalt (s) \u2192"); ax.set_ylabel("noch auf dem Flugbrett")
         ax.yaxis.set_major_formatter(pct_fmt)
-        fig.savefig(VIS / f"km_panel{tag}{sfx}.png", transparent=True); plt.close(fig)
-        print("visual:", rel(VIS / f"km_panel{tag}{sfx}.png"))
+        fig.savefig(VIS / f"km_panel{tag}{sfx}{full}.png", transparent=True); plt.close(fig)
+        print("visual:", rel(VIS / f"km_panel{tag}{sfx}{full}.png"))
