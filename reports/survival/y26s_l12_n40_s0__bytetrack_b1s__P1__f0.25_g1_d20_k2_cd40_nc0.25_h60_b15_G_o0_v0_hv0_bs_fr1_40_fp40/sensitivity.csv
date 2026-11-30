@@ -1,0 +1,17 @@
+what,d5,t0,k,set,tau
+"D5 censored, t0 0 s, k 2",censored,0.0,2,all,0.8780980430656343
+"D5 censored, t0 0 s, k 3",censored,0.0,3,all,5.428025844069957
+"D5 censored, t0 0.25 s, k 2",censored,0.25,2,all,4.368727925488883
+"D5 censored, t0 0.25 s, k 3",censored,0.25,3,all,15.356476124358267
+"D5 censored, t0 0.5 s, k 2",censored,0.5,2,all,6.821760767695719
+"D5 censored, t0 0.5 s, k 3",censored,0.5,3,all,17.6114858712646
+"D5 censored, light sunny, t0 0.25 s, k 2",censored,0.25,2,sunny,4.666419662954563
+"D5 censored, light even, t0 0.25 s, k 2",censored,0.25,2,even,4.2159760685655785
+"D5 ended, t0 0 s, k 2",ended,0.0,2,all,0.7550731348290181
+"D5 ended, t0 0 s, k 3",ended,0.0,3,all,5.314678010191535
+"D5 ended, t0 0.25 s, k 2",ended,0.25,2,all,3.89581442769139
+"D5 ended, t0 0.25 s, k 3",ended,0.25,3,all,18.1048864914844
+"D5 ended, t0 0.5 s, k 2",ended,0.5,2,all,6.56747005900171
+"D5 ended, t0 0.5 s, k 3",ended,0.5,3,all,20.28051003891168
+"D5 ended, light sunny, t0 0.25 s, k 2",ended,0.25,2,sunny,4.844753760570494
+"D5 ended, light even, t0 0.25 s, k 2",ended,0.25,2,even,3.6832552982355025

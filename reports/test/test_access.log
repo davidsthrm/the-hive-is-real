@@ -56,3 +56,14 @@ ACCESS	2026-11-30T09:56:29	50_share.py	share per window, 2123 + 2125	manifest 7d
 ACCESS	2026-11-30T10:00:29	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-30T10:01:59	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
 ACCESS	2026-11-30T10:04:58	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T16:41:03	36_eval_stays.py	clip T1 pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h60_b15_G_o0_v0_hv0_bs_fr1_40_fp40.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T16:41:13	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h90_b22.5_G_o0_v0_hv0_bs_fr1_40_fp40.csv tau 12	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T16:52:10	36_eval_stays.py	clip T1 pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h60_b15_G_o0_v0_hv0_bs_fr1_40_fp40.csv tau 4.4	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T16:52:22	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h90_b22.5_G_o0_v0_hv0_bs_fr1_40_fp40.csv tau 4.4	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T16:53:42	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T17:06:19	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T17:06:39	36_eval_stays.py	clip T1 pred data/tracks/rec2123_seq070-071/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d20_k2_cd40_nc0.25_h60_b15_G_o0_v0_hv0_bs_fr1_40_fp40.csv tau 4.5	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T17:06:49	36_eval_stays.py	clip T3 pred data/tracks/rec2125_seq007-008/y26s_l12_n40_s0__bytetrack_b1s__P1/stays__f0.25_g1_d30_k2_cd60_nc0.25_h90_b22.5_G_o0_v0_hv0_bs_fr1_40_fp40.csv tau 4.5	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T17:07:31	51_render_v2.py	rec2125_seq000-020 140-160.0s	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T17:07:31	50_share.py	share per window, 2123 + 2125	manifest 7dac480c90d61f9e
+ACCESS	2026-11-30T17:09:06	51_render_v2.py	rec2125_seq000-020 150-Nones	manifest 7dac480c90d61f9e

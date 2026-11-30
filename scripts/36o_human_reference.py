@@ -37,6 +37,9 @@ P1 = ROOT / "data/tracks/V1_rec2123_seq063-065/y26s_l12_n40_s0__bytetrack_b1s__P
 ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("--boot", type=int, default=2000); ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--out", type=Path, default=ROOT / "reports/tracking/human_ceiling")
+ap.add_argument("--pred", type=Path, default=P1, help="model stays of V1 (default: the frozen P1 file; decision 115: the C3 file)")
+ap.add_argument("--tau", type=float, default=12.0, help="tau of the 0-30 s model row (default 12; decision 115: 4.4)")
+ap.add_argument("--suffix", default="", help="appended to the output names (e.g. _C3)")
 ap.add_argument("--visuals", action="store_true", help="also reports/slides/human_vs_model.png (slide 3, under the Kaplan-Meier panel)")
 a = ap.parse_args()
 LAG, GATE, MIN_TIOU = 15, 40, 0.1
@@ -175,8 +178,8 @@ def boot_ci(fun, ix, rng):
 
 rng = np.random.default_rng(a.seed)
 res = {}
-H1, H2, PP = read_hand(GT1), read_hand(GT2), read_p1(P1)
-for win, hi, tau, comps in (("0-10 s", 598, 5.0, ("human", "model")), ("0-30 s", 1797, 12.0, ("model",))):
+H1, H2, PP = read_hand(GT1), read_hand(GT2), read_p1(a.pred if a.pred.is_absolute() else ROOT / a.pred)
+for win, hi, tau, comps in (("0-10 s", 598, 5.0, ("human", "model")), ("0-30 s", 1797, a.tau, ("model",))):
     G = cut(H1, hi, True)
     crowd = occlusion(G)
     grp = np.array([next(n for n, lo, up in GROUPS if lo <= c < up) for c in crowd])
@@ -213,7 +216,7 @@ res["human_disagreement_vs_hidden"] = dict(hidden_agree_mean=float(np.mean(crowd
                                              hidden_disagree_mean=float(np.mean(crowd[~agree])),
                                              n_agree=int(agree.sum()), n_disagree=int((~agree).sum()))
 a.out.mkdir(parents=True, exist_ok=True)
-(a.out / "human_reference.json").write_text(json.dumps(res, indent=1))
+(a.out / f"human_reference{a.suffix}.json").write_text(json.dumps(res, indent=1))
 ci = lambda d, k: f"{d[k]:.2f} [{d[k + '_ci95'][0]:.2f}, {d[k + '_ci95'][1]:.2f}]"
 md = ["# Human vs. human and model vs. human by crowding (V1, val)", "",
       "Script `scripts/36o_human_reference.py`. Hidden per bee = share of its frames with no detection of its own and another "
@@ -241,7 +244,7 @@ d = res["human_disagreement_vs_hidden"]
 md += [f"Where the two hand passes disagree (0-10 s; not mostly tracked by each other): {d['n_disagree']} of "
        f"{d['n_agree'] + d['n_disagree']} bees; their mean share of frames hidden {d['hidden_disagree_mean']:.2f} against "
        f"{d['hidden_agree_mean']:.2f} for the bees both passes agree on."]
-(a.out / "human_reference.md").write_text("\n".join(md) + "\n")
+(a.out / f"human_reference{a.suffix}.md").write_text("\n".join(md) + "\n")
 print("\n".join(md))
 
 # ---------------------------------------------------------------- slide visual (--visuals): where the product works
@@ -280,6 +283,6 @@ if a.visuals:
         fig.text(x0 + 0.06, 0.97, txt, color=style.C[col], fontweight=600 if filled else 400, ha="left", va="top")
     ax.set_xlabel("ganz verfolgt (≥ 80 %) →")
     fig.subplots_adjust(left=0.27, right=0.80, top=0.84, bottom=0.20)
-    p_ = ROOT / "reports/slides/human_vs_model.png"
+    p_ = ROOT / f"reports/slides/human_vs_model{a.suffix}.png"
     fig.savefig(p_, transparent=True); plt.close(fig)
     print("visual:", p_.relative_to(ROOT))

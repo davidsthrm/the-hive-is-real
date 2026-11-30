@@ -67,6 +67,9 @@ ap.add_argument("--pipeline", default=P1_NAME, help=f"tracking run name (default
 ap.add_argument("--window-s", type=float, default=300, help="window length in s, a multiple of 30 (default 300 = 5 min, D6)")
 ap.add_argument("--boot", type=int, default=1000, help="cluster-bootstrap resamples (default 1000)")
 ap.add_argument("--seed", type=int, default=0, help="bootstrap seed (default 0)")
+ap.add_argument("--variant", default="", help="named pipeline variant after the test (decision 115: C3 = fragment rule, slit band "
+                "1.5 bee lengths, front edge); its stays settings are added to the frozen ones, --tau may differ from the "
+                "frozen tau, outputs get the suffix _<variant>, the clip errors come from reports/test/c3_after_test/")
 ap.add_argument("--final-test", action="store_true", help="after the one-time test: whole 2123 + 2125 (decision 48)")
 ap.add_argument("--visuals", action="store_true", help="also a slide visual (bee look, transparent) in reports/slides/")
 a = ap.parse_args()
@@ -78,11 +81,14 @@ if a.final_test:
     from tuersteher import testgate
     testgate.require("50_share.py", "share per window, 2123 + 2125")
     man = json.loads(testgate.MANIFEST.read_text())
-    if a.tau is not None and a.tau != man["tau"]["value"]:
+    if a.tau is not None and a.tau != man["tau"]["value"] and not a.variant:
         sys.exit(f"Stopped: --tau {a.tau:g} differs from the frozen tau {man['tau']['value']:g}")
-    a.tau, a.t0 = man["tau"]["value"], man["stays"]["min_stay_s"]
+    a.tau, a.t0 = (a.tau if a.variant and a.tau else man["tau"]["value"]), man["stays"]["min_stay_s"]
 elif a.tau is None:
     sys.exit("Stopped: give --tau (before the freeze)")
+VARIANTS = {"C3": ["--frag-gap-s", "1", "--frag-dist", "40", "--hive-px", "60", "--front-px", "40"]}
+if a.variant:
+    STAY_ARGS = STAY_ARGS + VARIANTS[a.variant]
 
 meta = {}
 with open(ROOT / "data/raw/metadata.csv", newline="", encoding="utf-8-sig") as fh:
@@ -199,7 +205,7 @@ for (rec, w), ss in sorted(covered.items()):
         r[f"share_{est}_lo"], r[f"share_{est}_hi"] = boot(sub, est, rng)
     final.append(r)
 
-OUT = ROOT / "reports/share" / f"{a.pipeline}__tau{a.tau:g}{'_final' if a.final_test else ''}"
+OUT = ROOT / "reports/share" / f"{a.pipeline}__tau{a.tau:g}{'_final' if a.final_test else ''}{'_' + a.variant if a.variant else ''}"
 OUT.mkdir(parents=True, exist_ok=True)
 with open(OUT / "windows.csv", "w", newline="") as fh:
     w_ = csv.DictWriter(fh, fieldnames=list(final[0])); w_.writeheader()
@@ -214,8 +220,10 @@ for rec in sorted({x["rec"] for x in rows}):
 fmt = lambda v, lo, hi: f"{v:.2f} [{lo:.2f}, {hi:.2f}]" if np.isfinite(lo) else f"{v:.2f}"
 err_txt = "The estimator's own error of (a) on the hand-clicked val clip V1: -0.06 [-0.26, 0.15]."
 if a.final_test:                                    # after the test: the error measured once per recording (decision 98)
-    E_ = {c: json.loads((ROOT / f"reports/test/{c}__primary.json").read_text()) for c in ("T1", "T3")}
-    err_txt = ("The estimator's own error of (a), measured once on a hand-clicked 60-s test clip (decision 98): "
+    E_ = {c: json.loads((ROOT / (f"reports/test/c3_after_test/{c}__{a.variant}_tau{a.tau:g}.json" if a.variant else
+                                 f"reports/test/{c}__primary.json")).read_text()) for c in ("T1", "T3")}
+    err_txt = ("The estimator's own error of (a) on a hand-clicked 60-s test clip "
+               + ("(decision 115, scored after the method choice): " if a.variant else "(decision 98): ")
                + "; ".join(f"{rec_} ({c}) {E_[c]['km_known_diff']:+.2f} [{E_[c]['ci95']['km_known_diff'][0]:+.2f}, "
                            f"{E_[c]['ci95']['km_known_diff'][1]:+.2f}]" for c, rec_ in (("T1", 2123), ("T3", 2125)))
                + ". A 5-min window is never compared with hand clicks directly.")
@@ -286,7 +294,7 @@ print("wrote", rel(OUT))
 if a.visuals:   # slide style "Die Türsteher" (src/tuersteher/style.py): transparent, German, drawn at slide size
     st_.use("slide")
     VIS = ROOT / "reports/slides"; VIS.mkdir(parents=True, exist_ok=True)
-    sfx = "_final" if a.final_test else ""
+    sfx = ("_final" if a.final_test else "") + ("_" + a.variant if a.variant else "")
     pct_fmt = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v * 100:.0f} %")
     tau_txt = f"\u03c4 = {st_.de(a.tau, 1).replace(',0', '')} s"
     pct_ci = lambda v, lo, hi: f"{v * 100:.0f} % [{lo * 100:.0f}\u2013{hi * 100:.0f} %]"

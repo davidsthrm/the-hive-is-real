@@ -22,6 +22,11 @@ Folders follow the pipeline: **dataset → detector → tracking → survival (�
 | `tracking/failure_modes/` | where P1 fails, per bee-frame (ID switch 27 %, occlusion 9 %), observable MT, identity loss after occlusion | `failure_modes.md` | 36l |
 | `tracking/human_ceiling/` | human vs. human (V1b vs. V1) and model vs. human on V1 0–10 s, by how hidden a bee is, start/end types (decision 103) | `human_reference.md` | 36, 36o |
 | `tracking/pipeline_facts/` | how P1 works on V1 (which detections enter which round, stitching links), a spot check of the links from the train yes/no answers, detector strip vs. board (descriptive, val + train) | `summary.md` | 58 |
+| `test/c3_after_test/` | decision 115: V1, T1, T3 scored with the current stay typing (τ 12 s as seen first, τ 4.5 s = current); after the first test, not blind | `<clip>__C3_tau4.5.json` | 36 `--final-test` |
+| `share/…__tau4.5_final_C3/` | **current** share per 5-min window and whole recording, 2123 + 2125 (decision 115) | `summary.md` | 50 `--final-test --variant C3 --tau 4.5` |
+| `survival/…_fr1_40_fp40/` | **current** τ fit (4.37 s → 4.5 s) on non-test 2123 with the current stay typing | `summary.md` | 40 `--stays-tag …_fr1_40_fp40` |
+| `tracking/human_ceiling/human_reference_C3.*` | human vs. model with the current stays (τ 4.5 s for the 0–30 s row) | `human_reference_C3.md` | 36o `--suffix _C3` |
+| `tracking/censoring_audit/` | after the test: why 81 % of the 2125 arrivals are censored (track breaks, uncalibrated slit band), six typing candidates on V1 (none passes), slit-consistent shares on the whole recordings, hand-only crowding thirds (decision 114) | `summary.md` | 60 |
 | `tracking/end_types/` | how stays end: end types per recording and pipeline vs. hand on V1, T1, T3, e.g. why 2125 is more censored (after the test, descriptive) | `summary.md` | 57 `--final-test` |
 | `tracking/event_counts/` | does the pipeline work as an arrival/departure counter: single events vs. hand on V1, second hand pass for context (descriptive, val; it does not) | `summary.md` | 59 |
 | `tracking/diagnosis/` | why bees get lost (hidden under other bees) | `diagnosis.md` | 36d |

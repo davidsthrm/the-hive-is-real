@@ -4,6 +4,8 @@ The headline numbers for the slides in one place, each with its interval, n, sou
 
 How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions (AGENTS.md, evaluation protocol).
 
+> **30.11.2026 (decision 115): the Level-3 numbers below (τ 12 s, shares 0.43 / 0.72, clip errors −0.06 / −0.24 / +0.14, F1 0.72 / 0.58 / 0.65, censoring 54 / 81 %) are superseded.** Current: τ 4.5 s [2.7, 6.9]; share 2123 0.77 [0.75, 0.79] (n 3,591, 73 % censored), 5-min windows 0.74–0.83; 2125 0.81 [0.75, 0.86] (n 538, 83 % censored); clip errors V1 −0.09 / T1 −0.14 / T3 +0.03, F1 0.69 / 0.66 / 0.76 (rescored after the first test, `reports/test/c3_after_test/`). Detector numbers unchanged. Explanation and all current numbers: [lernsuite 00–02](../lernsuite/00_flugloch.md), [decisions 114–115](../decisions.md). This page is rewritten after 01.12.
+
 ## 1. The question (Intro)
 How long does each bee stay on the landing board, and which share of bees lingers instead of passing? We measure *how long*, never *what* a bee does. Output for the beekeeper: the share of lingering bees over the day. Literature and definition: [research_lingering.md](../research/research_lingering.md).
 

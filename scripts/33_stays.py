@@ -33,6 +33,10 @@ Rules, in this order (decision 67; docs/research/research_lingering.md section 4
    - within --hive-px of the ROI's top edge (entrance slit)         -> entered_hive / from_hive (observed)
    - >= --crowd-k other detections (conf >= --nb-conf) within --crowd-d px of the point -> into_crowd / from_crowd (censored)
    - else end = `lost` (D5: censored or ended, decided on val), start = `appeared` (observed: landed or not seen before)
+   Since 30.11. part of the pipeline (decision 115: --frag-gap-s 1 --frag-dist 40 --hive-px 60 --front-px 40; off by default
+   so the frozen P1 files stay reproducible; found in decision 114): --frag-gap-s/--frag-dist type an open end
+   (start) as `fragment` (censored, no arrival) when another stay starts (ends) within that time and distance of it, before
+   every other rule; --front-px types an open end (start) near the ROI front edge as left_board / entered_board.
    Closed ends: track crosses the ROI line -> left_board / entered_board (observed); first/last clip frame ->
    clip_start / clip_end (censored); centroid within --border-px of the image side -> image_border (censored).
 Duration = (end_frame - start_frame + 1) / 59.94, as in the stay protocol.
@@ -121,6 +125,13 @@ ap.add_argument("--relink-p-min", type=float, default=0.5, help="learned link mo
 ap.add_argument("--dump-candidates", type=Path, help="write every stitching candidate (segments, frames, features) to this CSV")
 ap.add_argument("--print-tag", action="store_true", help="print the output file name for these settings (pixel settings "
                 "converted by --bee-scale for the tracks' recording) and stop; reads only meta.json")
+ap.add_argument("--frag-gap-s", type=float, default=0.0, help="fragment rule (30.11., after the test, exploratory): an open "
+                "end (start) of a stay is a track break, not an event, if another stay starts (ends) within this many s and "
+                "--frag-dist px of it: the bee goes on as another piece. Typed 'fragment' (censored; a fragment start is no "
+                "arrival). Checked before the slit, front and crowd rules (default 0 = off)")
+ap.add_argument("--frag-dist", type=float, default=40.0, help="fragment rule: largest distance in px (2123 pixels; default 40 = 1 bee)")
+ap.add_argument("--front-px", type=float, default=0.0, help="an open end (start) this close to the ROI front edge = the bee "
+                "walked or flew off (on) over the front: 'left_board' / 'entered_board' (observed; 2123 pixels; default 0 = off)")
 ap.add_argument("--relink-margin", type=float, default=0.0, help="global: keep a link only if every alternative for its end and "
                 "its start costs at least this much more (ambiguity check; default 0 = off)")
 a = ap.parse_args()
@@ -133,7 +144,7 @@ HALF_BEE = {2123: 20, 2125: 30}                  # config/roi.json "front": half
 if a.bee_scale and rec != 2123:                  # pixel settings are written in 2123 pixels (1 bee ~ 40 px)
     k_ = HALF_BEE[rec] / HALF_BEE[2123]
     for key in ("relink_dist", "relink_speed", "crowd_d", "hive_px", "border_px", "cut_jump", "cut_slit_jump", "cut_slit_band",
-                "occ_witness_px", "occ_dist", "fly_speed", "cut_contact", "hive_motion_px", "hive_edge_px"):
+                "occ_witness_px", "occ_dist", "fly_speed", "cut_contact", "hive_motion_px", "hive_edge_px", "frag_dist", "front_px"):
         setattr(a, key, getattr(a, key) * k_)
 roi = np.array(json.loads((ROOT / "config/roi.json").read_text())["recordings"][str(rec)]["polygon"], np.float32)
 tag = (f"f{a.flicker_s:g}_g{a.relink_gap_s:g}_d{a.relink_dist:g}_k{a.crowd_k}_cd{a.crowd_d:g}_nc{a.nb_conf:g}"
@@ -153,7 +164,9 @@ tag = (f"f{a.flicker_s:g}_g{a.relink_gap_s:g}_d{a.relink_dist:g}_k{a.crowd_k}_cd
           + ("e" if a.cut_emerge else "") if a.cut_contact else "")
        + (f"_hm{a.hive_motion_px * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}"
           f"_he{a.hive_edge_px * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}" if a.hive_motion_px else "")
-       + (f"_cs{a.cut_slit_gap}_{a.cut_slit_jump:g}_{a.cut_slit_band:g}" if a.cut_slit_gap or a.cut_slit_jump else ""))
+       + (f"_cs{a.cut_slit_gap}_{a.cut_slit_jump:g}_{a.cut_slit_band:g}" if a.cut_slit_gap or a.cut_slit_jump else "")
+       + (f"_fr{a.frag_gap_s:g}_{a.frag_dist * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}" if a.frag_gap_s else "")
+       + (f"_fp{a.front_px * (HALF_BEE[2123] / HALF_BEE[rec] if a.bee_scale else 1):g}" if a.front_px else ""))
 OUT = T / f"stays__{tag}.csv"
 if a.print_tag:                                   # the exact output name for these settings (36g_final_test.py, 50_share.py)
     print(OUT.name)
@@ -532,9 +545,17 @@ def neighbours(frame, x, y, det):
     return int((np.hypot(p[keep, 0] - x, p[keep, 1] - y) <= a.crowd_d).sum())
 
 
-def open_type(pt, kind, rws=None):
+def front_y(x):
+    """y of the ROI's front (bottom) edge at x (polygon points 3 and 4, clockwise from top-left)."""
+    (x0, y0), (x1, y1) = roi[3], roi[2]
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+
+
+def open_type(pt, kind, rws=None, frag=False):
     f, x, y, _, det = pt[:5]
     nb = neighbours(f, x, y, det)
+    if frag:                                            # fragment rule: another piece starts (ends) right here
+        return "fragment", nb
     if y - top_y(x) <= a.hive_px:
         hive = True
         if a.hive_motion_px and rws:                    # decision 105: ask for the movement into / out of the slit
@@ -547,12 +568,35 @@ def open_type(pt, kind, rws=None):
             hive = moved >= a.hive_motion_px or y - top_y(x) <= a.hive_edge_px
         if hive:
             return ("entered_hive" if kind == "end" else "from_hive"), nb
+    if a.front_px and front_y(x) - y <= a.front_px:     # over the front edge (walked or flew off / on)
+        return ("left_board" if kind == "end" else "entered_board"), nb
     if nb >= a.crowd_k:
         return ("into_crowd" if kind == "end" else "from_crowd"), nb
     return ("lost" if kind == "end" else "appeared"), nb
 
 
-CENSORED = {"clip_start", "clip_end", "image_border", "into_crowd", "from_crowd", "lost", "swap"}
+CENSORED = {"clip_start", "clip_end", "image_border", "into_crowd", "from_crowd", "lost", "swap", "fragment"}
+heads = [i for i in range(len(segs)) if i not in prev]
+chains = {}
+for i in heads:
+    c_ = [i]
+    while c_[-1] in nxt:
+        c_.append(nxt[c_[-1]])
+    chains[i] = c_
+frag_e, frag_s = set(), set()                          # stay heads whose open end / start is a track break (--frag-gap-s)
+if a.frag_gap_s:
+    fg = a.frag_gap_s * fps
+    E_ = np.array([segs[chains[i][-1]]["end"][:3] for i in heads], float)
+    S_ = np.array([segs[i]["start"][:3] for i in heads], float)
+    for k_, i in enumerate(heads):
+        de = (np.abs(S_[:, 0] - E_[k_, 0]) <= fg) & (np.hypot(S_[:, 1] - E_[k_, 1], S_[:, 2] - E_[k_, 2]) <= a.frag_dist)
+        de[k_] = False
+        if de.any():
+            frag_e.add(i)
+        ds = (np.abs(E_[:, 0] - S_[k_, 0]) <= fg) & (np.hypot(E_[:, 1] - S_[k_, 1], E_[:, 2] - S_[k_, 2]) <= a.frag_dist)
+        ds[k_] = False
+        if ds.any():
+            frag_s.add(i)
 stays = []
 for i in range(len(segs)):
     if i in prev:
@@ -563,10 +607,10 @@ for i in range(len(segs)):
     first, last = segs[chain[0]], segs[chain[-1]]
     st, snb = (closed_start(first), None)
     if st is None:
-        st, snb = open_type(first["start"], "start", first["rows"])
+        st, snb = open_type(first["start"], "start", first["rows"], frag=i in frag_s)
     et, enb = (closed_end(last), None)
     if et is None:
-        et, enb = open_type(last["end"], "end", last["rows"])
+        et, enb = open_type(last["end"], "end", last["rows"], frag=i in frag_e)
     f0, f1 = first["start"][0], last["end"][0]
     dur = (f1 - f0 + 1) / fps
     if dur < a.min_s:

@@ -7,9 +7,9 @@ Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder 
 |---|---|
 | Sledevič, Serackis, Matuzevičius, Plonis & Vdoviak (2025). Visual recognition of honeybee behavior patterns at the hive entrance. *PLOS ONE* 20(2):e0318401 ✔ | nächstliegende Arbeit (YOLOv8 + Tracking am Flugbrett); Flugbrett als Fenster ins Volk; Durchgänger < 1 s; Zone als Polygon; Fächeln, Waschbrett, Abwehr |
 | Rodriguez et al. (2022). Automated video monitoring of unmarked and marked honey bees at the hive entrance. *Front Comput Sci* 3:769338 ✔ | die **Lücke** (zählen Ein-/Ausflüge, nicht Dauer); Fragmentierung und ID-Wechsel am Flugloch; MT als Metrik; ausfliegende Bienen bleiben länger und reißen öfter |
-| Moore, Breed & Moor (1987). The guard honey bee. *Anim Behav* 35:1159–1167 ✔ | Wächter-Bouts meist < 1 min (Mittel 13–40 s) → τ-Größenordnung |
+| Moore, Breed & Moor (1987). The guard honey bee. *Anim Behav* 35:1159–1167 ✔ | Wächter-Bouts meist < 1 min (Mittel 13–40 s): Wachdienst dauert länger als unser τ = 4,5 s, also landet er sicher bei „verweilt“ |
 | Nouvian, Reinhard & Giurfa (2016). The defensive response of the honeybee. *J Exp Biol* 219:3505–3517 ✔ | Wächterzahl ↔ Verteidigung; Inspektionen 1–5 s, manchmal ≥ 30 s |
-| Couvillon et al. (2008). En garde. *Anim Behav* 76:1653–1658 ✔ | Wache reagiert binnen 15 min auf ausgelöste Räuberei → 5-min-Fenster ([Frage 121](06_fragen.md#121)) |
+| Couvillon et al. (2008). En garde. *Anim Behav* 76:1653–1658 ✔ | Wache reagiert binnen 15 min auf ausgelöste Räuberei → 5-min-Fenster (Frage 121) |
 
 ## 2. Methoden, die wir direkt übernommen haben (Method, Folie 2)
 | Schritt | Quelle | was genau |
@@ -29,7 +29,7 @@ Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder 
 ## 3. Was uns inspiriert hat (und wie weit es trägt)
 | Quelle | Idee | bei uns |
 |---|---|---|
-| Bozek et al. (2018), Pixel personality for dense object tracking in a 2D honeybee hive, arXiv 1812.11797 ✔ | Identität aus Aussehen im dichten Stock; MT 46 % über 5 min, 71–74 % über 2 min | unser Ziel 75 % MT in dieser Größenordnung; erreicht 44 % |
+| Bozek et al. (2018), Pixel personality for dense object tracking in a 2D honeybee hive, arXiv 1812.11797 ✔ | Identität aus Aussehen im dichten Stock; MT 46 % über 5 min, 71–74 % über 2 min | unser Ziel 75 % MT in dieser Größenordnung; erreicht 40 % (Val) |
 | Bozek et al. (2021), Markerless tracking of an entire honey bee colony, *Nat Commun* 12:1733 ✔ | Triplet-Netz auf **validierten** Spuren, ~79 % der Spuren über 5 min | Identitätsnetz; Lehre: braucht saubere Labels → Train-Tracks |
 | Karaev et al. (2024), CoTracker3, arXiv 2410.11831 | Punkte gemeinsam verfolgen, auch durch Verdeckung | probiert, gleichauf/schlechter |
 | Settles (2009), Active Learning Literature Survey, TR 1648, Univ. Wisconsin–Madison ✔ | fragen, wo das Modell unsicher ist | Ja/Nein-Werkzeug `36h` |
@@ -88,7 +88,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>Couvillon et al. (2008) – En garde, *Anim. Behav.*</summary>
 
-**Kern:** Räuberei ausgelöst (Zuckerlösung am Eingang eines Nachbarvolks, dessen Sammlerinnen dann die Testvölker absuchen). **Binnen 15 min** reagiert die Wache: weniger Bienen werden eingelassen (eigene 74 → 52 %, fremde 59 → 30 %), mehr Wächterinnen auf der ~20 × 10 cm-Plattform (1,9 → 2,3, Mittel über die Zeit danach), Kämpfe pro Wächterin etwa verzehnfacht. Aufbau: [Frage 121](06_fragen.md#121). **Bei uns:** Begründung für Fenster < 15 min (5-min-Fenster) und dafür, dass ein Anteil sich schnell ändern *kann*.
+**Kern:** Räuberei ausgelöst (Zuckerlösung am Eingang eines Nachbarvolks, dessen Sammlerinnen dann die Testvölker absuchen). **Binnen 15 min** reagiert die Wache: weniger Bienen werden eingelassen (eigene 74 → 52 %, fremde 59 → 30 %), mehr Wächterinnen auf der ~20 × 10 cm-Plattform (1,9 → 2,3, Mittel über die Zeit danach), Kämpfe pro Wächterin etwa verzehnfacht. Aufbau: Frage 121. **Bei uns:** Begründung für Fenster < 15 min (5-min-Fenster) und dafür, dass ein Anteil sich schnell ändern *kann*.
 
 </details>
 
@@ -142,12 +142,12 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>Zhang et al. (2022) – ByteTrack, *ECCV*</summary>
 
-**Kern:** „Associating every detection box“: unsichere Detektionen in einer zweiten Runde nur gegen übrig gebliebene Spuren zuordnen, nie Spuren aus ihnen starten. **Zahlen:** MOT17 MOTA 80,3, IDF1 77,3, HOTA 63,1, ~30 Bilder/s. **Bei uns:** P1. Schwellen und Puffer: [Frage 40](06_fragen.md#40).
+**Kern:** „Associating every detection box“: unsichere Detektionen in einer zweiten Runde nur gegen übrig gebliebene Spuren zuordnen, nie Spuren aus ihnen starten. **Zahlen:** MOT17 MOTA 80,3, IDF1 77,3, HOTA 63,1, ~30 Bilder/s. **Bei uns:** P1. Schwellen und Puffer: Frage 40.
 
 </details>
 <details class="deep"><summary>Cao et al. (2023) OC-SORT, *CVPR*; Aharon et al. (2022) BoT-SORT; Maggiolino et al. (2023) Deep OC-SORT</summary>
 
-**OC-SORT:** Verdeckte Strecke nachträglich neu rechnen, Bewegungsrichtung in den Kosten, letzte Beobachtung zum Wiederfinden. **BoT-SORT:** Kamerabewegung ausgleichen, Kalman auf Breite/Höhe, IoU und Aussehen per Minimum fusioniert. **Deep OC-SORT:** OC-SORT + adaptives Aussehen. **Bei uns:** alle getestet, keiner besser als ByteTrack ([02, B5](02_methoden.md)).
+**OC-SORT:** Verdeckte Strecke nachträglich neu rechnen, Bewegungsrichtung in den Kosten, letzte Beobachtung zum Wiederfinden. **BoT-SORT:** Kamerabewegung ausgleichen, Kalman auf Breite/Höhe, IoU und Aussehen per Minimum fusioniert. **Deep OC-SORT:** OC-SORT + adaptives Aussehen. **Bei uns:** alle getestet, keiner besser als ByteTrack ([02, B5](01_methode.md)).
 
 </details>
 <details class="deep"><summary>Sun et al. (2022) – DanceTrack, *CVPR*</summary>
@@ -196,7 +196,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>Slater & Lester (1982) – Minimising errors in splitting behaviour into bouts, *Behaviour*</summary>
 
-**Kern:** Die Grenze t_c = ln(N_f λ_f / (N_s λ_s)) / (λ_f − λ_s) minimiert die Zahl falsch zugeordneter Ereignisse. Aus dem Abstract: Ist die Fehlzuordnung groß, ist die Bout-Analyse womöglich nicht sinnvoll. **Bei uns:** τ = 11,93 s; erwartete Fehlzuordnung 1,3 % + 5,1 % → klein genug. Nur Abstract gelesen; Formel im Code nachgerechnet.
+**Kern:** Die Grenze t_c = ln(N_f λ_f / (N_s λ_s)) / (λ_f − λ_s) minimiert die Zahl falsch zugeordneter Ereignisse. Aus dem Abstract: Ist die Fehlzuordnung groß, ist die Bout-Analyse womöglich nicht sinnvoll. **Bei uns:** τ = 4,37 s (gerundet 4,5 s); erwartete Fehlzuordnung 1,6 % + 4,5 % → klein genug. Nur Abstract gelesen; Formel im Code nachgerechnet.
 
 </details>
 <details class="deep"><summary>Langton, Collett & Sibly (1995); McLachlan (1987); Efron (1979, 1981)</summary>
@@ -211,7 +211,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>van der Laan & McKeague (1998); Goetghebeur & Ryan (1995); Reisser et al. (2020) (aus der Recherche, nicht umgesetzt)</summary>
 
-**van der Laan & McKeague / Goetghebeur & Ryan:** Wenn der *Typ* eines Endes unsicher ist (bei uns: „ins Loch“ oder „verloren“? – genau die Schlitz-Asymmetrie aus [Frage 78](06_fragen.md#78)), ist der naive Schätzer inkonsistent; man gewichtet jedes unsichere Ende mit der Wahrscheinlichkeit, dass es ein echtes Ende ist. **Reisser et al. (Einzelmolekül-Verweilzeiten):** Bleichen des Farbstoffs ist von echtem Ablösen nicht zu unterscheiden und multipliziert die wahre Überlebenskurve – trennbar, indem man eine Bedingung variiert, die nur die Verlustrate ändert. Für Bienen wäre das die Dichte. Und: 80 % der *Ereignisse*, aber nur 6 % der gebundenen *Moleküle* gehörten zur schnellen Klasse – dasselbe wie bei uns „42 % der Ankünfte, aber ~96 % der Bienen-Sekunden“.
+**van der Laan & McKeague / Goetghebeur & Ryan:** Wenn der *Typ* eines Endes unsicher ist (bei uns: „ins Loch“ oder „verloren“? – genau die Flugloch-Frage aus [00 §2](00_flugloch.md)), ist der naive Schätzer inkonsistent; man gewichtet jedes unsichere Ende mit der Wahrscheinlichkeit, dass es ein echtes Ende ist. **Reisser et al. (Einzelmolekül-Verweilzeiten):** Bleichen des Farbstoffs ist von echtem Ablösen nicht zu unterscheiden und multipliziert die wahre Überlebenskurve – trennbar, indem man eine Bedingung variiert, die nur die Verlustrate ändert. Für Bienen wäre das die Dichte. Und: 80 % der *Ereignisse*, aber nur 6 % der gebundenen *Moleküle* gehörten zur schnellen Klasse – dasselbe Muster wie bei uns: wenige lange Aufenthalte tragen fast alle Bienen-Sekunden.
 
 </details>
 
