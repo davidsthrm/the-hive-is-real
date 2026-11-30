@@ -58,4 +58,4 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 
 ## Demo (Folie 2, Video links)
 
-Aufnahme 2125, 140–160 s, τ = 4,5 s. Grün = unter 4,5 s, violett = verweilt, **≥** = Anfang nicht gesehen. Zählerkarte am Ende: passiert 3, verweilt 61 (seit Clipstart, nur vollständig gesehene Aufenthalte zählen als „passiert“).
+Aufnahme 2125, 140–160 s, τ = 4,5 s. Grün = unter 4,5 s, violett = verweilt, **≥** = Anfang nicht gesehen. Zählerkarte am Ende: erkannt 30, passiert 3, verweilt 21 (Aufenthalte seit Clipstart; „passiert“ nur, wenn Anfang und Ende gesehen sind; ein Folgestück nach einem Abriss zählt nicht noch einmal).

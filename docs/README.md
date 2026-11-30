@@ -28,10 +28,7 @@
 ## Presentation (01.12.2026, three German slides)
 | file | for |
 |---|---|
-| [presentation/presentation_brief.md](presentation/presentation_brief.md) | hand-off to the slide chat: frame, story per slide, number ledger |
-| [presentation/slides_v0.md](presentation/slides_v0.md) | German slide text, one figure per point, speaking plan |
-| [presentation/qa_prep.md](presentation/qa_prep.md) | longer German answers for the Q&A |
-| [lernsuite/README.md](lernsuite/README.md) | **German study guide** for the talk and the Q&A (26.11.): the whole story step by step, every method and architecture, metrics, everything tried, literature map with 38 paper fact sheets, deep-dive expandables (formulas, architectures), answers to 132 questions (incl. 22 critical follow-ups and, 29.11., how tracking works and why this detector, tracker and each tested option), a numbers cheat sheet (`09_zahlen.md`), the ten hardest examiner questions with follow-ups (`10_kreuzverhoer.md`, 30.11.), slide feedback, flash cards; click-through app in the design system: `lernsuite/app/index.html` (built by `scripts/06_lernsuite_app.py`), with an appendix holding every Markdown file of the repo, foldable and full-text searchable |
+| [lernsuite/README.md](lernsuite/README.md) | **German study guide** for the talk and the Q&A (30.11.): `00_flugloch.md` (read first: how a start and an end are typed, why so much is censored, how to present it), `01_methode.md` (the method step by step), `02_zahlen.md` (every number for slides 2 and 3), `03_fragen.md` (23 Q&As incl. the hard ones), `05_literatur.md` (paper fact sheets), `07_folien_und_verbesserungen.md` (David's speaker notes); click-through app `lernsuite/app/index.html` (`scripts/06_lernsuite_app.py`). The study guide up to 30.11. (old slit strip, τ 12 s) is archived in `archive/lernsuite_bis_2026-11-30_alte_fluglochregel/`; the English presentation drafts (brief, slides_v0, qa_prep) in `archive/presentation_bis_2026-11-30/` |
 | [../design/README.md](../design/README.md) | design system "Die Türsteher" (rules, components); code how-to: [../design/using_in_code.md](../design/using_in_code.md) |
 
 ## Reference

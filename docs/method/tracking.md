@@ -1,4 +1,4 @@
-# Tracking – every tracker and stitching method we tried, how and why (as of 25.11.2026)
+# Tracking – every tracker and stitching method we tried, how and why (as of 30.11.2026)
 
 One place for the tracking results: what turns detections into stays, how it is measured, every attempt with its number, why the chosen pipeline is P1, and what limits it. Counterpart of [models.md](models.md) (detectors). Decisions: 67 (frame rate, crowd rule), 78–79 (stay GT, metrics), 83 (P1, click lag, bee scale, censoring), 84 (train-track labels, freeze Thu 26.11.). Working log with dates: [STATUS](../STATUS.md). Numbers: **V1 val only** (2123, seq 063, 0–30 s, 167 hand-clicked stays, detector v1); the test clips T1/T3 are untouched until the one-time test.
 
@@ -51,10 +51,21 @@ Why it fits bees: a bee half under a neighbour or at the edge of a crowd gets a 
 1. **On board** = mask centroid inside the ROI polygon (policy rule 2). A track's on-board runs are segments; gaps up to 0.25 s (**flicker**: a missed detection, a centroid wobbling over the line) are bridged.
 2. Each segment end is **closed** (crossed the ROI line, clip start/end, image side) or **open** (appeared or vanished on the board).
 3. **Global stitching:** every open end is paired with every open start of another segment that begins within 1 s and 20 px of it (no overlap in time; **ends** in the slit band are never extended, because one bee going in and another coming out stand on the same spot; a start there may still be joined to an end further down). The two limits are hard gates; there is no cost threshold. All candidate pairs are solved at once by a minimum-cost assignment (`lap.lapjv`, cost = distance / 20 px + gap / 1 s), so each end and each start is used at most once, as many links as possible first and among those the cheapest: the same optimal-assignment idea as inside the tracker, but over the whole clip instead of frame by frame ("offline"). How many links and a spot check of them (25 of 45 decidable train pairs the same bee, 56 % [41–69], mostly uncertainty-sampled): [pipeline_facts](../../reports/tracking/pipeline_facts/summary.md).
-4. Remaining open ends get a **type**: near the slit → entered the hive (observed end); ≥ 2 other bees within 40 px → **into crowd** (right-censored: the bee stayed *at least* until here); else `lost` (also censored, decision 83). Open starts likewise (`from_crowd`, `appeared`).
+4. Remaining open ends get a **type** (decision 115). The checks run in this order, and an end counts as **observed only with positive evidence**:
+   1. **Fragment:** another piece starts (for an end) or ends (for a start) within **1 s and 1 bee length** (40 px in 2123). The track broke and the bee goes on, so the end is **censored** and the start is **no arrival**. The 1 s is the tracker's own buffer, and one bee length is how far a bee gets in that time. The pieces are *not* joined, because in a crowd the next piece may belong to a neighbour.
+   2. **Slit band:** within **1.5 bee lengths** (60 px) below the ROI top edge. An end there means entered the hive (observed), a start means came out of the hive (arrival). All 79 bees hand-followed into the hive (V1 + TR01–TR03) vanish within this band, with a median of 1.07 bee lengths (`reports/tracking/censoring_audit/`).
+   3. **Front-edge band:** within **1 bee length** (40 px) of the ROI front edge. An end there means left the board over the edge (observed), a start means came onto the board (arrival).
+   4. **Crowd:** ≥ 2 other bees within 40 px. The end goes **into the crowd** (censored) and the start comes **from the crowd** (no arrival).
+   5. Otherwise the end is `lost` (censored, decision 83) and the start `appeared` (arrival).
+
+   Crossing the ROI line elsewhere, the image side and the clip start and end are closed ends, typed as before.
+
+   All distances scale with the bee size: in 2125 a bee is 60 px instead of 40 px, so there everything is ×1.5. The flags are `33_stays.py --frag-gap-s 1 --frag-dist 40 --hive-px 60 --front-px 40` (run through `50_share.py --variant C3`). The defaults (off) reproduce the frozen P1 stays byte-identically.
+
+   On the 2123 arrivals the ends split as follows: fragment 65 %, over the edge or the board line 18 %, into the hive 9 %, crowd 3 %, lost 3 %, the rest image side or clip end. Censored: 73 % (2125: 83 %).
 5. Duration = frames / 59.94. The stays then go to the survival analysis: **Kaplan–Meier** estimates the probability S(t) that a stay lasts longer than t, using censored stays as "at least this long" (they count as at risk until their last sighting, never as an end); the **share of lingering stays** = S(τ). τ comes from a two-process (passing vs. lingering) mixture fit ([research_lingering.md](../research/research_lingering.md), `src/tuersteher/survival.py`).
 
-> **Sprechsatz:** Aus Spuren werden Aufenthalte: Schwerpunkt im Brett-Polygon, kurzes Flackern überbrückt, dann werden abgerissene Stücke offline wieder zusammengesetzt – höchstens 1 s und 20 px Lücke, global optimal. Was in einer Traube verschwindet, zählt als „mindestens so lang“ (zensiert), und Kaplan–Meier rechnet damit den Anteil der Verweiler korrekt.
+> **Sprechsatz:** Aus Spuren werden Aufenthalte: Schwerpunkt im Brett-Polygon, kurzes Flackern überbrückt, dann werden abgerissene Stücke offline wieder zusammengesetzt – höchstens 1 s und 20 px Lücke, global optimal. Ein Ende zählt nur mit Beleg (Flugloch-Band, Vorderkante, Brettlinie); reißt die Spur ab und beginnt daneben ein neues Stück, zählt das als „mindestens so lang“ (zensiert), und Kaplan–Meier rechnet damit den Anteil der Verweiler.
 
 ### 0.6 Learned linking: identity embedding and link model (tried, not adopted)
 Both try to decide better than distance alone whether "piece A ends, piece B starts" is the same bee. Both learn only from **train** sequences (S.46) and are judged on V1.
@@ -75,22 +86,36 @@ A stay starts when a bee touches the board (stay protocol v1, decision 74), but 
 
 > **Sprechsatz:** Fliegende Bienen erkennt der Detektor mit; ein Geschwindigkeitsfilter fand die Landungen nicht zuverlässig. Weil Flugstücke nur Bruchteile einer Sekunde dauern, filtert die Mindestdauer von 0,25 s sie heraus – und an V1 ändert selbst ein perfekter Filter das Ergebnis kaum.
 
-## The final method in one paragraph (frozen 26.11., decisions 83, 87, 93)
-Detector v1 (YOLO26s-seg) finds every bee as a box and a mask; **ByteTrack** links the boxes frame to frame (a track starts at confidence 0.7, follows down to 0.6, waits 1 s for a lost bee); a bee is on the board while its mask centre is inside the ROI; pieces of one bee are re-joined offline when one ends and the next starts within 1 s and 20 px, never extending an end at the hive slit; a bee lost in a crowd is right-censored ("at least this long"), stays under 0.25 s are dropped; τ = 12 s splits passing from lingering, and the share of lingering arrivals comes from Kaplan–Meier. On V1: lingering F1 0.72 [0.64, 0.79], share error −0.06, 44 % of bees followed through their whole stay. Why this and nothing fancier: §1b (tracker choice), §1c (final race), §3 (every attempt).
+## The final method in one paragraph (tracker frozen 26.11., decisions 83, 87, 93; stay typing decision 115)
+1. **Detector v1** (YOLO26s-seg) finds every bee as a box and a mask.
+2. **ByteTrack** links the boxes frame to frame: a track starts at confidence 0.7, follows down to 0.6 and waits 1 s for a lost bee.
+3. A bee is on the board while its mask centre is inside the ROI.
+4. Pieces of one bee are re-joined offline when one ends and the next starts within 1 s and 20 px. An end at the hive slit is never extended.
+5. An end counts as observed only in the slit band (1.5 bee lengths), in the front-edge band (1 bee length) or at the board line. A break with a new piece nearby, a crowd or a lost track is right-censored ("at least this long"). Stays under 0.25 s are dropped.
+6. τ = 4.5 s, from a two-process fit on the non-test 2123 data, splits passing from lingering. The share of lingering arrivals comes from Kaplan–Meier.
+
+On V1: lingering F1 0.69 [0.62, 0.74], share error −0.09 [−0.22, +0.04], 40 % of the bees mostly tracked. Why this and nothing fancier: §1b (tracker choice), §1c (final race), §3 (every attempt). §1c and §3 were scored at the time with τ 12 s and the earlier slit strip. They compare trackers on the same tracks and typing, so the ranking holds; their absolute share numbers are superseded.
 
 ## The product pipeline: P1
-`32_track.py` ByteTrack (track_high 0.6, new_track 0.7, match 0.7, buffer 1 s, no GMC) → `33_stays.py` on-board runs (ROI v1, mask centroid), flicker 0.25 s, **global stitching** (gap 1 s, 20 px, no overlap, never from an end in the slit band), crowd rule k = 2 / d = 40 px, a bee lost in a crowd is **right-censored** (decision 83) → `36_eval_stays.py`.
+`32_track.py` ByteTrack (track_high 0.6, new_track 0.7, match 0.7, buffer 1 s, no GMC) → `33_stays.py`:
+- on-board runs (ROI v1, mask centroid), flicker 0.25 s
+- **global stitching** (gap 1 s, 20 px, no overlap, never from an end in the slit band)
+- typing as in §0.5: fragment rule, slit band 60 px, front edge 40 px, crowd rule k = 2 / d = 40 px; everything without evidence is **right-censored**
 
-| metric (V1, 95 % bootstrap interval over stays) | P1 |
-|---|---|
-| mostly tracked (one predicted stay covers >= 80 % of the clicked stay, tIoU >= 0.5) | **0.44** |
-| **lingering F1 at τ 12 s, stays ≥ 0.25 s (final setting)**, positive = lingering | **0.72 [0.64, 0.79]**, precision 0.77, recall 0.68 |
-| lingering F1 at τ 10 s (earlier provisional setting), positive = lingering | **0.76 [0.69, 0.82]**, precision 0.78 |
-| share of lingering stays, Kaplan–Meier, predicted − true | **headline (a), arrivals > 0.25 s at τ 12 s: −0.06 [−0.25, 0.15]** (decision 89); all stays (b, comparison only, biased upward): −0.02 [−0.08, 0.04]; stays with an observed start, no 0.25-s rule: −0.14 |
-| predicted stays for 167 clicked stays | 477 |
-| click-lag correction (15 frames) on vs. off | no change (±0.01) |
+→ `36_eval_stays.py`.
 
-**Bulk runs (23.11.):** P1 tracked the three contiguous non-test 2123 runs as whole timelines (seq 15–29, 35–66, 72–89; 23,213 stays) for the τ fit (`scripts/40_survival.py`). For these 16-min runs the global stitching in `33_stays.py` is solved per independent group of candidate pairs instead of one dense matrix (10⁸ pairs, ~10 GB); the stays are byte-identical on V1 for four settings. The freeze and one-time test run P1 through `scripts/36g_final_test.py` (dry run on V1 reproduces the table above).
+| metric (95 % bootstrap interval over stays) | V1 (val 2123) | T1 (test 2123) | T3 (test 2125) |
+|---|---|---|---|
+| mostly tracked (one predicted stay covers ≥ 80 % of the clicked stay) | **0.40** | 0.33 | 0.37 |
+| pieces per clicked stay, median | 4 | 5 | 4 |
+| **lingering F1 at τ 4.5 s, stays ≥ 0.25 s**, positive = lingering | **0.69 [0.62, 0.74]**, precision 0.63, recall 0.76 | 0.66 [0.62, 0.70] | 0.76 [0.71, 0.82] |
+| chance (call every bee lingering), 2p/(1+p) | 0.48 | 0.45 | 0.40 |
+| share of lingering arrivals, Kaplan–Meier, predicted − true | **−0.09 [−0.22, +0.04]** (0.83 vs. 0.92) | −0.14 [−0.24, −0.03] | +0.03 [−0.14, +0.18] |
+| clicked stays | 167 | 288 | 159 |
+
+The test clips were scored with this typing after the first test ([test_results.md §0](../results/test_results.md)). The click-lag correction (15 frames) changes nothing (±0.01).
+
+**Bulk runs (23.11.):** P1 tracked the three contiguous non-test 2123 runs as whole timelines (seq 15–29, 35–66, 72–89; 23,213 stays with the frozen typing, 35,433 with the typing of §0.5, which keeps fragments as separate stays) for the τ fit (`scripts/40_survival.py`). For these 16-min runs the global stitching in `33_stays.py` is solved per independent group of candidate pairs instead of one dense matrix (10⁸ pairs, ~10 GB); the stays are byte-identical on V1 for four settings. The freeze and one-time test run P1 through `scripts/36g_final_test.py` (dry run on V1 reproduces the table above).
 
 ## 1. How tracking is measured
 Hand-clicked stays (stay protocol v1), not per-frame track GT (decision 76), so HOTA/IDF1 are not computable (decision 79). Per clicked stay: the best-matching predicted stay (spatial gate 40 px ≈ 1 bee, temporal IoU) → **mostly tracked** = covered >= 80 % (MOT16 convention, as in Bozek et al. 2018), plus lingering precision/recall/F1/AP, dwell-time error and the share of lingering stays (Kaplan–Meier with censoring). Since 22.11. a stay that runs past the scored window is cut at its real position (before: a straight line, which penalised long stays: +8 points for every tracker), and "not over-merged" (tIoU >= 0.5) keeps stitched stays of two bees from counting.

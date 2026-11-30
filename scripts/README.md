@@ -13,7 +13,7 @@ Numbered by phase (0x setup, 1x data, 2x labels + detector, 3x tracking + test, 
 | share | `50_share.py` | share of lingering arrivals per 5-min window |
 | board | `53_board_paths.py` | where on the board stays spend their time: dwell-weighted paths of passing vs. lingering stays, median depth, map of all detections (`--final-test`) |
 | test | `36g_final_test.py` | freeze + the one-time test (ran 25.11.; refuses a second run) |
-| demo | `51_render_v2.py` | the video with each bee's dwell time, passing vs. lingering colours; `--hex` = crop for the slide-2 demo hexagon (`--fill`, `--shape mask|box`); `--counter` = a second, frame-synced video: card 'passiert / verweilt' (stays since clip start) |
+| demo | `51_render_v2.py` | the video with each bee's dwell time, passing vs. lingering colours; `--hex` = crop for the slide-2 demo hexagon (`--fill`, `--shape mask|box`); `--counter` = a second, frame-synced video: card 'passiert / verweilt' (stays since clip start; a piece that starts as a fragment is drawn but not counted again) |
 
 Shared code: `src/tuersteher/` (`scoring.py`, `tracking.py`, `survival.py`, `testgate.py`, `style.py`, …). `_bootstrap.py` makes it importable.
 
