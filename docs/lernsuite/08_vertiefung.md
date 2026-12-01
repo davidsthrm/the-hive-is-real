@@ -250,6 +250,13 @@ Maximum Likelihood heißt: Man sucht die Werte (p und die beiden Mittelwerte), u
 - **Anteil** (Kaplan–Meier, 2123 ohne Testanteil): 77,4 % bei 4,37 s gegen 76,9 % bei 4,5 s, ein halber Punkt und damit tief im Intervall [75–79].
 - Ehrlich: Es ist eine Konvention, keine Rechnung. Abgerundet auf 4 s käme 78,2 % heraus; auch das läge im Intervall.
 
+**Nachfrage: „Warum hat τ überhaupt ein Intervall, und warum ist es so breit (2,73–6,94 s)?“**
+- **Woher es kommt:** Die 65 Sequenzen (32,5 min, 2123 ohne Testanteil) werden 500-mal mit Zurücklegen gezogen, ganz als 30-s-Blöcke. Jedes Mal wird das Zwei-Prozess-Modell neu gefittet und τ neu bestimmt. Die mittleren 95 % der 500 τ-Werte bilden das Intervall. Es zeigt, wie stark τ schwanken würde, hätte man andere 30-s-Ausschnitte derselben Aufnahme (S.27: jede Schätzung kommt mit Unsicherheit).
+- **Warum so breit:** τ hängt fast nur an der **mittleren Dauer der Durchgänger**. Grob gilt τ ≈ 2,6 × diese Dauer (genau: τ = ln(p·72,2 / ((1−p)·1,64)) ÷ (1/1,64 − 1/72,2)). Über die 500 Ziehungen hinweg korreliert τ mit ihr zu 0,98. Genau diese Dauer ist der wackelige Teil des Fits: Sie schwankt zwischen 1,0 und 2,6 s (95 %), die Verweiler-Mischung nur zwischen 72 und 81 %. Kurze Aufenthalte liegen dicht an der Untergrenze von 0,25 s, sind oft Bruchstücke, und die Sequenzen unterscheiden sich in Licht und Gedränge.
+- **Was es für den Anteil heißt:** Am unteren Ende (2,73 s) läge der Anteil bei 82 %, am oberen (6,94 s) bei 72 %, bei 4,5 s sind es 77 %. Deshalb zeigst du die ganze Kurve: Wer eine andere Grenze will, liest seinen Anteil direkt ab.
+- **Ehrlich dazu:** Das Intervall gilt nur unter den Modellannahmen (zwei Prozesse, Untergrenze 0,25 s, Abriss = zensiert). Ändert man diese, reicht τ von 0,8 bis 20,3 s.
+- **Satz:** „Das Intervall ist breit, weil τ an der Dauer der Durchgänger hängt, und die ist der unsicherste Teil des Fits. Darum zeige ich die ganze Kurve und nicht nur eine Zahl.“
+
 **Nachfrage: „Das BIC bevorzugt drei Prozesse. Warum nehmen Sie zwei?“** Drei Prozesse liegen bei 0,47 s / 6,9 s / 132 s. Die 0,47-s-Komponente sind vermutlich kurze Spurstücke, kein Verhalten. Bei Tausenden Aufenthalten belohnt das BIC jede Abweichung von der exakten Exponentialform. Die Frage war vorab festgelegt: Gibt es eine Verweil-Gruppe, und wo beginnt sie? Darauf antwortet das Zwei-Prozess-Modell. Drei Prozesse sind eine Empfindlichkeitsrechnung (Grenze 15 s), und darum zeigst du die ganze Kurve.
 
 **Nachfrage: „Ihre Handdaten zeigen gar keine zwei Prozesse.“** Stimmt: Auf V1 passt ein Prozess (n = 57 Ankünfte, p = 0,61). Der Clip ist gedrängt und mit Urteil ausgewählt, es gibt kaum Durchgänger. Bestätigen kann er τ deshalb nicht.
