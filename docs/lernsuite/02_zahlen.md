@@ -64,3 +64,19 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 ## Demo (Folie 2, Video links)
 
 Aufnahme 2125, 140–160 s, τ = 4,5 s. Grün = unter 4,5 s, violett = verweilt, **≥** = Anfang nicht gesehen. Zählerkarte am Ende: erkannt 30, passiert 3, verweilt 21 (Aufenthalte seit Clipstart; „passiert“ nur, wenn Anfang und Ende gesehen sind; ein Folgestück nach einem Abriss zählt nicht noch einmal).
+
+## Welche Intervalle es gibt und wie oft gezogen wird
+
+Alle sind 95-%-Intervalle aus einem Bootstrap: wiederholt mit Zurücklegen ziehen, die Zahl jedes Mal neu rechnen, die mittleren 95 % der Ergebnisse sind das Intervall. Fester Seed 0. **Sie unterscheiden sich darin, was gezogen wird.**
+
+| Zahl | Intervall | gezogen wird | wie oft | was es abdeckt |
+|---|---|---|---|---|
+| Anteil 2123, ganze Aufnahme (Kurve oben rechts) | 77 % [75–79], n = 3.591 Ankünfte | ganze 30-s-Sequenzen (Cluster) | 1.000 | nur die Stichprobe: welche Sequenzen man zufällig hat |
+| Anteil 2125 | 81 % [75–86], n = 538 | ganze 30-s-Sequenzen | 1.000 | dasselbe, weniger Sequenzen → breiter |
+| τ | 4,37 s [2,73–6,94] | ganze 30-s-Sequenzen, Fit jedes Mal neu | 500 | Unsicherheit der Grenze |
+| Anteilsfehler auf den Clips (Folie 3 links) | −9 [−22, +4] / −14 [−24, −3] / +3 [−14, +18] | Aufenthalte: Handbiene mit ihrer Spur, dazu die unzugeordneten | 2.000 | wie genau das Verfahren misst, auf 167 / 288 / 159 Handbienen |
+| Mensch gegen Modell (unten rechts) | z. B. selten 92 % [85–98] | Bienen der jeweiligen Gruppe | 2.000 | Stichprobe der Bienen, nicht ein dritter Klickdurchgang (Frage 40) |
+
+- **Warum ganze Sequenzen beim Anteil:** Aufenthalte derselben 30 s teilen Licht, Gedränge und teils dieselben Bienen. Einzeln gezogen täte man so, als wären sie unabhängig, und das Intervall wäre zu schmal.
+- **Wichtigster Satz:** Die [75–79] sagt nur, wie stark der Anteil mit anderen Sequenzen schwanken würde. Wie weit das Verfahren selbst danebenliegt, misst der Clipfehler (−14 auf Test 2123). Beides zusammen ist die ehrliche Unsicherheit (K1 im Kreuzverhör).
+- **Alle Bootstrap-Intervalle aus einem Clip sind eher zu schmal**, weil Bienen eines Clips zusammenhängen.

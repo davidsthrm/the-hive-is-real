@@ -114,6 +114,21 @@ Auch eine Verweilerin kann zufällig schon nach 3 s gehen, und ein Durchgänger 
 |---|---|---|---|---|---|---|---|
 | Wahrscheinlichkeit „Verweilerin“ | 12 % | 20 % | 31 % | **50 %** | 73 % | 90 % | 97 % |
 
+**Woher weiß ich, was „Verweilerin“ heißt, bevor es τ gibt?** Die Reihenfolge ist umgekehrt: Erst kommen die zwei Sorten, daraus folgt τ.
+1. **Die Sorten definiert das Modell, nicht eine Schwelle.** „Verweilerin“ heißt: Ihr Aufenthalt stammt aus dem langsamen Prozess (im Mittel 72 s), „Durchgänger“: aus dem schnellen (1,6 s). Kein einzelner Aufenthalt trägt ein Etikett.
+2. **Die Sorten liest der Fit aus der Form aller Dauern zusammen ab.** Auf einer Log-Skala knickt die Überlebenskurve: Erst fällt sie steil, das sind die schnellen Abgänge, dann flach, das sind die langsamen. Aus Steilheit, Flachheit und Knick folgen die beiden Mittelwerte und die Mischung 24 : 76 (§6 der Vertiefung). Bild dazu: Glühbirnen zweier Sorten in einer Kiste ohne Aufdruck. Auch ohne Aufdruck zeigen die Brenndauern aller Birnen zusammen, dass es eine kurzlebige und eine langlebige Sorte gibt, und wie lange jede im Mittel hält.
+3. **Erst dann folgt die Tabelle, per Bayes.** Eine Biene ist nach genau 2 s gegangen. Wie wahrscheinlich ist das bei jeder Sorte?
+   - Durchgänger: 24 % Anteil × Wahrscheinlichkeit, genau nach 2 s zu gehen (hoch, ihr Mittel ist 1,6 s)
+   - Verweiler: 76 % Anteil × Wahrscheinlichkeit, genau nach 2 s zu gehen (klein, ihr Mittel ist 72 s)
+   - Der Verweiler-Teil an der Summe ist **20 %**. Bei 8 s ist ein Durchgänger kaum noch denkbar, also **90 %**.
+
+   Gerechnet: 2 s → 0,0103 ÷ (0,0423 + 0,0103) = 20 %; 8 s → 0,0095 ÷ (0,0011 + 0,0095) = 90 %.
+4. **τ ist nur die Stelle, an der die Tabelle 50 % erreicht.** Es wird nicht vorher festgelegt, sondern zuletzt abgelesen. Nichts ist im Kreis gerechnet.
+
+**Sprechsatz dazu:** „Verweilen heißt bei mir nicht ‚länger als 4,5 s‘. Es heißt: aus dem langsamen der zwei Prozesse, die die Dauern aller Ankünfte zusammen zeigen. Die 4,5 s sind erst das Ergebnis: ab da ist die langsame Sorte wahrscheinlicher.“
+
+Die Tabelle gilt für eine Biene, deren Ende man gesehen hat. Bei einem Abriss weiß man nur „mindestens so lange“. Dann ist die langsame Sorte noch wahrscheinlicher, nach 3 s schon 95 % (Vertiefung §6).
+
 **τ ist genau die Stelle, an der es 50 : 50 steht** (4,37 s, gerundet 4,5 s). Darunter ist „Durchgänger“ die bessere Wette, darüber „Verweilerin“. An dieser Stelle ordnet man die wenigsten Aufenthalte falsch zu (Slater & Lester 1982, Sibly et al. 1990):
 - Ein Durchgänger bleibt nur mit 6 % Wahrscheinlichkeit länger als 4,5 s. Das sind 1,6 % aller Aufenthalte.
 - Eine Verweilerin geht nur mit 6 % Wahrscheinlichkeit früher. Das sind 4,5 % aller Aufenthalte.

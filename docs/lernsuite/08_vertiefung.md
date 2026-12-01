@@ -198,7 +198,32 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 
 **So funktioniert es**
 - **Modell:** S(t) = p · e^(−t/1,6) + (1 − p) · e^(−t/72), mit p = 0,235.
-- **Fit per Maximum Likelihood:** Ein gesehenes Ende trägt seine Dichte bei, ein zensiertes seine Überlebenswahrscheinlichkeit („mindestens t“).
+- **Fit per Maximum Likelihood:** Ein gesehenes Ende trägt seine Dichte bei, ein zensiertes seine Überlebenswahrscheinlichkeit („mindestens t“). Ausführlich im Kasten direkt darunter.
+
+**Dichte gegen Überlebenswahrscheinlichkeit, an zwei Bienen erklärt**
+
+Maximum Likelihood heißt: Man sucht die Werte (p und die beiden Mittelwerte), unter denen die beobachteten Daten am wahrscheinlichsten sind. Jede Biene steuert einen Faktor bei, alle Faktoren werden multipliziert. Was eine Biene beisteuert, hängt davon ab, **was man über sie weiß**:
+
+| | Biene A: Ende gesehen bei 3 s (ins Loch) | Biene B: zensiert bei 3 s (Spur abgerissen) |
+|---|---|---|
+| was man weiß | Sie ging **genau bei 3 s** | Sie war **mindestens 3 s** da; wann sie ging, ist unbekannt |
+| ihr Faktor | Dichte f(3): wie wahrscheinlich ein Ende genau jetzt ist | Überleben S(3): wie wahrscheinlich es ist, dass jemand 3 s überhaupt erreicht |
+| Formel | f(t) = p/1,64 · e^(−t/1,64) + (1−p)/72 · e^(−t/72) | S(t) = p · e^(−t/1,64) + (1−p) · e^(−t/72) |
+| Wert mit dem Fit | 0,033 pro Sekunde | 0,77 |
+| von welcher Sorte? | 31 % Verweiler | 95 % Verweiler |
+
+- **Die Überlebenswahrscheinlichkeit S(3)** ist einfach der Anteil der Bienen, die nach 3 s noch da sind. Ein Durchgänger ist das nur mit e^(−3/1,64) = 16 %, ein Verweiler mit e^(−3/72) = 96 %. Gewichtet mit 23,5 : 76,5 ergibt das 0,77. Mehr weiß man über Biene B nicht, also ist das ihr ganzer Beitrag.
+- **Die Dichte f(3)** ist die Wahrscheinlichkeit, genau in diesem Moment zu gehen (pro Sekunde). Bei Biene A weiß man mehr, nämlich auch, dass sie bei 3 s gegangen ist.
+- **Was das bewirkt:** Biene B zieht den Fit Richtung „lange Aufenthalte sind häufig“, denn nur Verweiler kommen leicht über 3 s. Biene A mit ihrem Ende bei 3 s passt eher zu einem Durchgänger. Die Spalte „von welcher Sorte“ ist genau Schritt 2 des EM-Algorithmus unten. Die 31 % findest du auch in der Tabelle [01 §5b](01_methode.md) wieder (3 s → 31 %).
+- **Warum man zensierte Bienen nicht weglässt und auch nicht als „gegangen“ zählt:**
+  - *Als gegangen zählen* hieße: Biene B wäre bei 3 s gegangen. Die Aufenthalte würden kürzer gemacht, als sie sind. Das ist der naive Fehler (18 % statt 92 % auf Val).
+  - *Weglassen* ist auch falsch, weil gerade lange Aufenthalte öfter abreißen. Würde man sie streichen, blieben vor allem die kurzen übrig.
+  - Mit S(t) zählt die Biene genau mit dem, was man über sie weiß.
+- **Dieselbe Idee wie bei Kaplan–Meier:** Auch dort zählt eine zensierte Biene bis zu ihrem Abriss als „noch da“ und verschwindet danach still aus der Risikomenge, ohne als Ende zu zählen. Kaplan–Meier tut das ohne Modell, der Fit mit einem Zwei-Prozess-Modell.
+
+*Zum Merken:* „Bei einem gesehenen Ende frage ich: Wie wahrscheinlich ist es, genau dann zu gehen? Bei einem Abriss frage ich nur: Wie wahrscheinlich ist es, mindestens so lange zu bleiben?“
+
+*Vereinfacht:* Gerechnet mit den gerundeten Werten des Fits (p = 0,235, 1,64 s, 72,2 s). Die Untergrenze von 0,25 s ist dabei weggelassen.
 - **τ** ist die Dauer, bei der beide gewichteten Dichten gleich hoch sind (50 : 50); dort ordnet man die wenigsten falsch zu. Tabelle: [01 §5b](01_methode.md).
 - **Zwei oder ein Prozess?** Likelihood-Verhältnis LR = 641. Der Standardtest gilt hier nicht, weil das Ein-Prozess-Modell am Rand des Zwei-Prozess-Modells liegt. Deshalb 199-mal aus dem Ein-Prozess-Modell simuliert: Keine Simulation kam an 641 heran, also p ≤ 0,005 (der kleinste Wert, den 199 Simulationen zeigen können).
 - **Intervall [2,73–6,94]:** aus dem Cluster-Bootstrap; alle 500 Ziehungen fanden zwei Prozesse.
@@ -219,6 +244,11 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 **Warum so**
 - Für ein Flugbrett gibt es keinen Literaturwert.
 - Kontrollen von Sammlerinnen dauern 1–5 s und liegen um τ herum. Wach-Bouts dauern 13–40 s (Moore et al. 1987) und liegen klar auf der Verweil-Seite.
+
+**Nachfrage: „Warum 4,5 und nicht 4,37 s?“** Weil die zweite Nachkommastelle nichts bedeutet: Das Intervall reicht von 2,73 bis 6,94 s. Die Rundung auf halbe Sekunden ist dieselbe Gewohnheit wie beim ersten Fit (11,93 → 12 s). 4,5 s lässt sich sagen und merken und täuscht keine Genauigkeit vor, die es nicht gibt. Was sie kostet:
+- **Fehlzuordnung:** 6,13 % bei 4,37 s gegen 6,13 % bei 4,5 s. Der Unterschied liegt bei 0,005 Punkten, weil das Kriterium um sein Minimum herum flach ist.
+- **Anteil** (Kaplan–Meier, 2123 ohne Testanteil): 77,4 % bei 4,37 s gegen 76,9 % bei 4,5 s, ein halber Punkt und damit tief im Intervall [75–79].
+- Ehrlich: Es ist eine Konvention, keine Rechnung. Abgerundet auf 4 s käme 78,2 % heraus; auch das läge im Intervall.
 
 **Nachfrage: „Das BIC bevorzugt drei Prozesse. Warum nehmen Sie zwei?“** Drei Prozesse liegen bei 0,47 s / 6,9 s / 132 s. Die 0,47-s-Komponente sind vermutlich kurze Spurstücke, kein Verhalten. Bei Tausenden Aufenthalten belohnt das BIC jede Abweichung von der exakten Exponentialform. Die Frage war vorab festgelegt: Gibt es eine Verweil-Gruppe, und wo beginnt sie? Darauf antwortet das Zwei-Prozess-Modell. Drei Prozesse sind eine Empfindlichkeitsrechnung (Grenze 15 s), und darum zeigst du die ganze Kurve.
 
