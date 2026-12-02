@@ -3,7 +3,7 @@
 **docs/ vs. reports/:** `docs/` is written by hand: what we did, why, and what the numbers mean. `reports/` is written by the scripts: the raw scores, tables and figures, never edited by hand. A number in `docs/` always names the `reports/` file it comes from. Source of truth for the project. Code and its outputs have their own maps: [scripts/README.md](../scripts/README.md), [reports/README.md](../reports/README.md).
 
 ## To understand the project, read in this order
-1. [../README.md](../README.md): the question, the pipeline and the result in one page.
+1. [../README.md](../README.md): the question, the pipeline and the result in one page; [story.md](story.md): how the project unfolded, dead ends and lessons.
 2. [STATUS.md](STATUS.md): where it stands now and what is left.
 3. [results/README.md](results/README.md): every headline number with interval, n, source and a plain explanation, step by step (detector → tracking → τ → share → test). [results/test_results.md](results/test_results.md) holds every number of the one-time test.
 4. The method behind each step. Each file first explains how it works in plain words (§0 in models, tracking and evaluation plan), then lists every attempt and why it was kept or dropped:
@@ -25,9 +25,10 @@
 | [method/stay_protocol_v1.md](method/stay_protocol_v1.md) | how the stay ground truth is clicked |
 | [method/labelling_howto.md](method/labelling_howto.md) | X-AnyLabeling setup and workflow |
 
-## Explanation in German and design
+## Slides, explanation in German and design
 | file | for |
 |---|---|
+| [slides/die_tuersteher_folien.pdf](slides/die_tuersteher_folien.pdf) | the three German slides as presented on 01.12.2026, video frames replaced by placeholders (`scripts/61_public_slides.py`) |
 | [lernsuite/README.md](lernsuite/README.md) | **German explanation of the project**: `00_flugloch.md` (when a stay starts and ends, why so much is censored), `01_methode.md` (the method step by step), `02_zahlen.md` (every result number with interval and n), `05_literatur.md` (literature and paper fact sheets), `08_vertiefung.md` (every detail) |
 | [../design/README.md](../design/README.md) | design system "Die Türsteher" (rules, components); code how-to: [../design/using_in_code.md](../design/using_in_code.md) |
 
