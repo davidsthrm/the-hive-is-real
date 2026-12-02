@@ -1,6 +1,6 @@
-# 00 – Das Flugloch: was falsch war, was jetzt gilt, wie du es vorstellst
+# 00 – Das Flugloch: was falsch war und was jetzt gilt
 
-Stand 30.11.2026 abends. Dieses Kapitel erklärt **nur dieses eine Thema**. Alle Zahlen der Lernsuite folgen der neuen Regel. Die alte Lernsuite liegt im Archiv (`docs/archive/lernsuite_bis_2026-11-30_alte_fluglochregel/`), nicht zum Lernen.
+Stand 01.12.2026. Dieses Kapitel erklärt **nur dieses eine Thema**: wann ein Aufenthalt anfängt und endet. Alle Zahlen der Lernsuite folgen dieser Regel.
 
 ## 1. In einem Satz
 
@@ -71,15 +71,7 @@ Deine erste Frage war: „81 % zensiert kann nicht stimmen.“ Die Antwort:
 - Die einzige ehrliche Alternative wäre ein **falsches** Ende, also ein erfundener kurzer Aufenthalt. Genau das hat die alte Regel am Flugloch gemacht.
 - **Senken lässt sich die Zensur nur mit besserem Tracking durch Trauben** (Trauben Biene für Biene labeln, Markierung/RFID). Das bleibt der nächste Schritt.
 
-## 6. Wie du es morgen vorstellst
-
-- **Folie 2, Station 5, Kasten ③:** „Abriss = zensiert“. Reißt eine Spur ab und beginnt gleich daneben eine neue, ist die Biene noch da: mindestens so lange. „In den Stock“ zählt nur am Flugloch und nur, wenn dort keine Spur weiterläuft.
-- **Station 6:** τ = 4,5 s aus den eigenen Daten: zwei Sorten Aufenthalte, kurz (~1,6 s) und lang (~72 s).
-- **Demo mit Zählerkarte:** Am Ende stehen erkannt 30, passiert 3, verweilt 21. *Warum so wenige „passiert“?* „Passiert“ zählt nur, wenn Anfang und Ende gesehen sind. Ein kurzer Aufenthalt, der in einem Abriss endet, ist zensiert und zählt nirgends. Ein Folgestück nach einem Abriss zählt nicht noch einmal. Die Karte zählt also, was sicher ist; den Anteil rechnet Kaplan–Meier.
-- **Folie 3:** Neue Zahlen, siehe §4. Die Kernaussage: **77 % der ankommenden Bienen bleiben länger als 4,5 s.**
-- **Ehrlich bleiben, falls gefragt wird, wann der Test lief:** „Die Testclips habe ich ausgewertet, nachdem die Flugloch-Regel feststand. Die Regel selbst stammt aus Handklicks auf Val und Training, nicht aus dem Test. Vorher hatte ich eine Regel mit zu schmalem Flugloch-Band. Die hat Spurabrisse als Eingänge gezählt. Aufgefallen ist mir das, weil in 2125 auffällig viel zensiert war und die Testclips in beide Richtungen danebenlagen. Die Ursache habe ich dann an den Handklicks auf Val und Training gefunden und korrigiert.“ Sag **nicht**, der Test sei „genau einmal“ und blind gelaufen. Das stimmt für diese Zahlen nicht, und das Testprotokoll im Repo zeigt beide Läufe.
-
-## 7. Grenzen, die du kennen musst
+## 6. Grenzen
 
 - **τ ist empfindlich.** Mit einer Mindestdauer von 0,5 s statt 0,25 s ergibt der Fit 6,8 s. Mit 0 s ergibt er 0,9 s: Dann kommen 1.336 Schnipsel ≤ 0,25 s dazu (324 davon nur ein Bild lang), und der schnelle Prozess beschreibt Detektor-Flackern statt Durchgänge. Die Grenze trennt dann Flackern von Bienen, nicht Durchgang von Verweilen. Von Hand ist kein Aufenthalt kürzer als 0,68 s. Rechnet man mit 0 s drei Prozesse (Flackern, Durchgang, Verweilen), liegt die Grenze zum Verweilen bei 5,4 s, nah an 4,5 s. Das BIC bevorzugt drei Prozesse (0,5 s / 6,9 s / 132 s; BIC 6.776 gegen 6.828). Mit dieser Grenze läge τ bei 15 s. Die 0,5-s-Komponente ist vermutlich Flackern kurzer Spurstücke. Antwort im Q&A: Die Methode (Sibly) teilt in zwei Prozesse. Die Intervallbreite [2,7–6,9] gilt nur für diese Wahl.
 - **Test 2123 −14 Punkte [−24, −3]:** Das Modell unterschätzt dort den Anteil. Das Intervall schließt 0 aus.

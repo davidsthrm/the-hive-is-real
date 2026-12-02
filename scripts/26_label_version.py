@@ -8,7 +8,7 @@ Output: data/labelling_<version>/round<N>/   every JSON + PNG copied; shapes in 
         An existing output folder is never overwritten.
 
 Why this way:
-- Labels are never edited in place (AGENTS.md, lecture S.216-222): a new version is a full copy, so v1.1 stays reproducible
+- Labels are never edited in place (project rule, lecture S.216-222): a new version is a full copy, so v1.1 stays reproducible
   and every conversion names the label root it read.
 - The fix list is the lineage: one row per shape (file, shape index, reason), reviewed by David, versioned in config/.
 - Each fix is checked before anything is written: the shape must exist, carry the expected label and stand alone (no

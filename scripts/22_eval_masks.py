@@ -331,7 +331,7 @@ with open(a.out / f"{stem}_pr.csv", "w", newline="") as fh:
     csv.writer(fh).writerows([["subgroup", "confidence", "recall", "precision"]] + pr_rows)
 print(f"\nWrote {a.out / stem}.md, .json and _pr.csv")
 
-if a.log:      # one row per training run and split (AGENTS.md: log every training run with config, split, seed, metrics)
+if a.log:      # one row per training run and split (project rule: log every training run with config, split, seed, metrics)
     RUNS = ROOT / "reports/detector/runs.csv"
     ri = info.get("run_info", {}); ta = ri.get("train_args", {})
     top = res.get("2123 all") or next(iter(res.values()))

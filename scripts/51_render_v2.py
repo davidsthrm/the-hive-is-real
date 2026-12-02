@@ -43,7 +43,7 @@ What is drawn (decision 8: "v2 with dwell times, lingering highlight, '>=' for c
 - which detection belongs to a stay in a frame: among the stay's tracks with a row in that frame, the one nearest to the
   stay's own path (a track id can also own runs of other stays); a detection is drawn for one stay only.
 - --full: the whole frame instead of the board strip (rows 700-1100 / 680-1120), so the clip has the slide panel's 9:16.
-- ROI v1 as a dashed line. Nothing is computed from pixels: re-rendering never re-runs a model (renderer rule, AGENTS.md).
+- ROI v1 as a dashed line. Nothing is computed from pixels: re-rendering never re-runs a model (renderer rule).
 
 Why: the renderer is the interpretability tool (lecture S.48): it shows what "lingering" means in our measurement and
 where the tracker cuts a stay (a bee whose counter restarts = a new stay piece).

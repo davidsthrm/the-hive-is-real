@@ -128,7 +128,7 @@ Alle Zahlen stehen in [02_zahlen.md](02_zahlen.md). Die englischen Quellen sind 
 - **Appearance-Tracker** (BoT-SORT mit ReID, Deep OC-SORT) lernen Merkmale an Menschen. Alle Bienen sehen gleich aus.
 - **OC-SORT** nimmt fast gerade Bewegung an, aber Bienen drehen auf der Stelle.
 - **Kameraausgleich** ist nutzlos, weil die Kamera fest steht.
-- **Neu nachgerechnet** (Val, aktuelle Regel): Beim Anteil liegt P1 am nächsten (−0,09). Kein anderer ist besser; die meisten liegen gleichauf, OC-SORT ist klar schlechter (−0,22). Beim F1 ist CoTracker3 als Bewegungsmodell knapp besser (0,72 gegen 0,69) und wäre nach der Regel des Finales Sieger; die Entscheidung, bei ByteTrack zu bleiben, ist eine bewusste Abweichung (Frage 24).
+- **Neu nachgerechnet** (Val, aktuelle Regel): Beim Anteil liegt P1 am nächsten (−0,09). Kein anderer ist besser; die meisten liegen gleichauf, OC-SORT ist klar schlechter (−0,22). Beim F1 ist CoTracker3 als Bewegungsmodell knapp besser (0,72 gegen 0,69) und wäre nach der Regel des Finales Sieger; die Entscheidung, bei ByteTrack zu bleiben, ist eine bewusste Abweichung.
 
 **Nachfrage: „Wie oft verbindet das Stitching falsche Bienen?“** Gemessen an deinen Ja/Nein-Antworten auf Trainingssequenzen: 25 von 45 entscheidbaren verbundenen Paaren waren dieselbe Biene, also 56 % [41–69]. Die Paare wurden vor allem dort abgefragt, wo das Modell unsicher war; bei den zufällig gezogenen waren es 5 von 8 (62 % [31–86]). Ehrlich: Gut 4 von 10 Verbindungen könnten falsch sein. Deshalb sind die Grenzen eng (1 s, 20 px). Am Anteil ändert das Stitching unter der aktuellen Regel kaum etwas, weil ein Abriss ohnehin als „mindestens so lange“ zählt.
 
@@ -309,7 +309,7 @@ Ja, auf diesen Clips stimmt das. Von den entscheidbaren Handbienen verweilen 97 
 1. Detektor und Tracker wurden am 25.11. eingefroren. Der erste Test lief einmal, ein Protokoll im Repo hält jeden Zugriff fest.
 2. Am 30.11. kam die Prüfung der Zensur. Das alte Flugloch-Band (0,63 Bienenlängen) war nie an echten Eingängen geeicht und zählte Abrisse als Eingänge. Das drückte 2123 nach unten und schob 2125 nach oben.
 3. Die Regel wurde aus Handklicks auf Val und Training neu gebaut und τ ohne Testdaten neu gefittet.
-4. Die Testclips wurden mit der fertigen Regel neu bewertet. **Das ist kein blinder Test mehr**, und genau so sagst du es (Frage 19, K4).
+4. Die Testclips wurden mit der fertigen Regel neu bewertet. **Das ist kein blinder Test mehr**, und so steht es auch im Testprotokoll.
 
 **Was die Zahlen hergeben**
 - **Finden:** Es überträgt sich auf die neue Aufnahme (0,98 → 0,97), die Baseline nicht.

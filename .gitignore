@@ -39,3 +39,12 @@ reports/archive/dataset/tooltest/annotations/
 
 # wasp review sheets: dataset crops and label positions, local only
 reports/dataset/labels/wasp_check/
+
+# Local only since the public release (decision 116): agent instructions, lecture notes,
+# talk and Q&A prep (private/), slide files with dataset frames (Claude outputs/)
+AGENTS.md
+CLAUDE.md
+docs/reference/lecture_rules.md
+private/
+Claude outputs/
+*.pptx
