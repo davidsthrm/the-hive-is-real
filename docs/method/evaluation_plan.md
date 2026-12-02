@@ -1,6 +1,6 @@
 # Evaluation plan (10.11.2026, decisions 46–48; rewritten 26.11.2026, decision 103)
 
-How we measure whether Die Türsteher works. There are three levels, because a benchmark scores a model, not a system (lecture S.44). The core of the project is Level 3: the lingering share the beekeeper sees. Every number is a distribution with a bootstrap CI and its n (S.40–42); subgroups 2123 sunny / 2123 even / 2125 (S.255). Binding rules: [AGENTS.md](../../AGENTS.md) "Evaluation protocol", [lecture_rules.md](../reference/lecture_rules.md).
+How we measure whether Die Türsteher works. There are three levels, because a benchmark scores a model, not a system (lecture S.44). The core of the project is Level 3: the lingering share the beekeeper sees. Every number is a distribution with a bootstrap CI and its n (S.40–42); subgroups 2123 sunny / 2123 even / 2125 (S.255). Binding rules: § Evaluation protocol below.
 
 **Status 30.11.2026:** Levels 1 and 3 are done; the first test ran 25.11. (decision 98), Level 3 was rescored on 30.11. with the stay typing of decision 115. The numbers are in [results/README.md](../results/README.md) and [test_results.md](../results/test_results.md); this page says how they were measured. The **human reference for stays (V1b)** was scored on 27.11. (decision 111; `reports/tracking/human_ceiling/`). Its scoring had been rewritten on 26.11. because the old plan could not work (§ Human reference, decision 103). Nothing here changes a frozen setting or a test number.
 
@@ -113,3 +113,11 @@ The P1 file is the one scored in the final race (`reports/tracking/final_race/P1
 | Results & Discussion | AP50 with CI (2123 vs. 2125, baseline, human ceiling on frames); lingering F1 + PR-AP (test first, V1 as context); share error with CI and n; Kaplan–Meier overlay; human vs. model at τ′ 5 s on V1 0–10 s (only once V1b is scored); limitations: n, judgment-chosen clips, V1 used for every choice, crowds at the slit, one unseen setup |
 
 Sources: Luiten et al. 2021 (HOTA) https://doi.org/10.1007/s11263-020-01375-2 · Ristani et al. 2016 (IDF1) https://arxiv.org/abs/1609.01775 · Bland & Altman 1986 https://doi.org/10.1016/S0140-6736(86)90837-8 · Saito & Rehmsmeier 2015 (PR vs ROC) https://doi.org/10.1371/journal.pone.0118432 · Royston & Parmar 2013 (RMST) https://doi.org/10.1186/1471-2288-13-152 · Brown, Cai & DasGupta 2001 (binomial CIs) https://doi.org/10.1214/ss/1009213286 · COCO eval https://cocodataset.org/#detection-eval · Li, Huang & Nevatia 2009 (MT/ML) https://doi.org/10.1109/CVPR.2009.5206735 · Milan et al. 2016 (MOT16) https://arxiv.org/abs/1603.00831 · Rodriguez et al. 2021 (bee entrance tracking) https://doi.org/10.3389/fcomp.2021.769338 · Bernardin & Stiefelhagen 2008 (CLEAR MOT) https://doi.org/10.1155/2008/246309 · Sledevič et al. 2025 https://doi.org/10.1371/journal.pone.0318401
+
+## Evaluation protocol (binding for the whole project)
+- **2125 never drives a decision:** model selection, early stopping and all settings come only from the 2123 validation set.
+- **The test set is evaluated once,** at the end of Phase 4 (`src/tuersteher/testgate.py` logs every access; the one-time test ran 25.11.2026, decision 98).
+- **Generalisation result = gap between the 2123 test and the 2125 test.** It covers one unseen setup only, so no general robustness claim.
+- **Allowed:** running the finished model on 2125 in Phase 5 to measure stay durations: that is using the model, not training or tuning it.
+- **Scores always carry confidence intervals** from a bootstrap over frames (or over bees/stays where stated), with n.
+- **Val/test labels by hand only:** no model pre-labels and no external data in val/test (lecture S.46).

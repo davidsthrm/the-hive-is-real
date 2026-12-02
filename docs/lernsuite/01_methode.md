@@ -125,7 +125,7 @@ Auch eine Verweilerin kann zufällig schon nach 3 s gehen, und ein Durchgänger 
    Gerechnet: 2 s → 0,0103 ÷ (0,0423 + 0,0103) = 20 %; 8 s → 0,0095 ÷ (0,0011 + 0,0095) = 90 %.
 4. **τ ist nur die Stelle, an der die Tabelle 50 % erreicht.** Es wird nicht vorher festgelegt, sondern zuletzt abgelesen. Nichts ist im Kreis gerechnet.
 
-**Sprechsatz dazu:** „Verweilen heißt bei mir nicht ‚länger als 4,5 s‘. Es heißt: aus dem langsamen der zwei Prozesse, die die Dauern aller Ankünfte zusammen zeigen. Die 4,5 s sind erst das Ergebnis: ab da ist die langsame Sorte wahrscheinlicher.“
+**In einem Satz:** „Verweilen heißt bei mir nicht ‚länger als 4,5 s‘. Es heißt: aus dem langsamen der zwei Prozesse, die die Dauern aller Ankünfte zusammen zeigen. Die 4,5 s sind erst das Ergebnis: ab da ist die langsame Sorte wahrscheinlicher.“
 
 Die Tabelle gilt für eine Biene, deren Ende man gesehen hat. Bei einem Abriss weiß man nur „mindestens so lange“. Dann ist die langsame Sorte noch wahrscheinlicher, nach 3 s schon 95 % (Vertiefung §6).
 
@@ -135,7 +135,7 @@ Die Tabelle gilt für eine Biene, deren Ende man gesehen hat. Bei einem Abriss w
 
 Schiebt man τ nach links oder rechts, wird eine der beiden Fehlergruppen größer, als die andere kleiner wird.
 
-**Sprechsatz:** „Aus der Dauer allein weiß ich nie sicher, wer durchgeht und wer verweilt. Bei 4,5 Sekunden steht es 50 : 50, dort ordne ich die wenigsten falsch zu: Nur etwa 6 % jeder Sorte landen auf der falschen Seite.“
+**In einem Satz:** „Aus der Dauer allein weiß ich nie sicher, wer durchgeht und wer verweilt. Bei 4,5 Sekunden steht es 50 : 50, dort ordne ich die wenigsten falsch zu: Nur etwa 6 % jeder Sorte landen auf der falschen Seite.“
 
 ## 6. Messen, wie gut es ist (Station 7)
 

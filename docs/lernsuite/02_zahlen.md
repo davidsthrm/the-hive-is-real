@@ -2,7 +2,7 @@
 
 Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Quelle in der letzten Spalte.
 
-## Folie 2 – Methode
+## Methode
 
 | was | Zahl | Quelle |
 |---|---|---|
@@ -22,7 +22,7 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 | Baseline „Spurende = Ende“ (Val) | **18 % statt 92 %** verweilen | naive_baseline |
 | Trackerfinale neu (Val, 30.11.) | Anteilsfehler P1 −0,09, keiner besser (meist gleichauf, OC-SORT −0,22); F1 CoTracker3-Bewegung 0,72 vs. 0,69 | final_race_C3 |
 
-## Folie 3 – Ergebnisse
+## Ergebnisse
 
 **Station 7, wie gut**
 
@@ -53,7 +53,7 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 - Nach 30 s noch beobachtet: 6,0 % (217 von 3.591) bzw. 2,4 % (13 von 538). Längster Aufenthalt 288 s (2123).
 
 **Station 8, wie viele**
-- **2123: 77 % [75–79 %], n = 3.591.** Je 5 min: **74–83 %**, kein Trend über die Zeit; die zwei sonnigen Fenster liegen etwas höher (81 und 83 % gegen 74–78 %), Licht und Uhrzeit fallen zusammen (Frage 31).
+- **2123: 77 % [75–79 %], n = 3.591.** Je 5 min: **74–83 %**, kein Trend über die Zeit; die zwei sonnigen Fenster liegen etwas höher (81 und 83 % gegen 74–78 %), Licht und Uhrzeit fallen zusammen.
 - 2125: 81 % [75–86 %], n = 538 (eine Aufnahme, ein anderer Aufbau).
 
 **Station 9, offen**
@@ -61,7 +61,7 @@ Stand 30.11.2026 abends. Jede Zahl mit 95-%-Intervall und n, wo es eines gibt. Q
 - 87 % der Verwechslungen passieren nach einer Verdeckung (Fehleranalyse auf Tracker-Ebene, unabhängig von der Flugloch-Regel).
 - Als Nächstes: Trauben Biene für Biene labeln; Bienen markieren (RFID).
 
-## Demo (Folie 2, Video links)
+## Demo
 
 Aufnahme 2125, 140–160 s, τ = 4,5 s. Grün = unter 4,5 s, violett = verweilt, **≥** = Anfang nicht gesehen. Zählerkarte am Ende: erkannt 30, passiert 3, verweilt 21 (Aufenthalte seit Clipstart; „passiert“ nur, wenn Anfang und Ende gesehen sind; ein Folgestück nach einem Abriss zählt nicht noch einmal).
 
@@ -74,9 +74,9 @@ Alle sind 95-%-Intervalle aus einem Bootstrap: wiederholt mit Zurücklegen ziehe
 | Anteil 2123, ganze Aufnahme (Kurve oben rechts) | 77 % [75–79], n = 3.591 Ankünfte | ganze 30-s-Sequenzen (Cluster) | 1.000 | nur die Stichprobe: welche Sequenzen man zufällig hat |
 | Anteil 2125 | 81 % [75–86], n = 538 | ganze 30-s-Sequenzen | 1.000 | dasselbe, weniger Sequenzen → breiter |
 | τ | 4,37 s [2,73–6,94] | ganze 30-s-Sequenzen, Fit jedes Mal neu | 500 | Unsicherheit der Grenze |
-| Anteilsfehler auf den Clips (Folie 3 links) | −9 [−22, +4] / −14 [−24, −3] / +3 [−14, +18] | Aufenthalte: Handbiene mit ihrer Spur, dazu die unzugeordneten | 2.000 | wie genau das Verfahren misst, auf 167 / 288 / 159 Handbienen |
-| Mensch gegen Modell (unten rechts) | z. B. selten 92 % [85–98] | Bienen der jeweiligen Gruppe | 2.000 | Stichprobe der Bienen, nicht ein dritter Klickdurchgang (Frage 40) |
+| Anteilsfehler auf den Clips | −9 [−22, +4] / −14 [−24, −3] / +3 [−14, +18] | Aufenthalte: Handbiene mit ihrer Spur, dazu die unzugeordneten | 2.000 | wie genau das Verfahren misst, auf 167 / 288 / 159 Handbienen |
+| Mensch gegen Modell (unten rechts) | z. B. selten 92 % [85–98] | Bienen der jeweiligen Gruppe | 2.000 | Stichprobe der Bienen, nicht ein dritter Klickdurchgang |
 
 - **Warum ganze Sequenzen beim Anteil:** Aufenthalte derselben 30 s teilen Licht, Gedränge und teils dieselben Bienen. Einzeln gezogen täte man so, als wären sie unabhängig, und das Intervall wäre zu schmal.
-- **Wichtigster Satz:** Die [75–79] sagt nur, wie stark der Anteil mit anderen Sequenzen schwanken würde. Wie weit das Verfahren selbst danebenliegt, misst der Clipfehler (−14 auf Test 2123). Beides zusammen ist die ehrliche Unsicherheit (K1 im Kreuzverhör).
+- **Wichtigster Satz:** Die [75–79] sagt nur, wie stark der Anteil mit anderen Sequenzen schwanken würde. Wie weit das Verfahren selbst danebenliegt, misst der Clipfehler (−14 auf Test 2123). Beides zusammen ist die ehrliche Unsicherheit.
 - **Alle Bootstrap-Intervalle aus einem Clip sind eher zu schmal**, weil Bienen eines Clips zusammenhängen.

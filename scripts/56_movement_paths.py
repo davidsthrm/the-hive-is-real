@@ -11,7 +11,7 @@ Output: reports/share/movement_paths/movement_paths.{md,json} (numbers only), mo
 
 Why the hand paths and not the tracker's: on V1 27 % of all bee-frames carry another bee's identity
 (docs/results/tracking_failures.md), so predicted paths contain jumps between bees; the hand paths follow one bee.
-Scope (AGENTS.md, David 27.11.): descriptive numbers of HOW FAR and HOW FAST, no movement types, no behaviour labels.
+Scope (project scope, David 27.11.): descriptive numbers of HOW FAR and HOW FAST, no movement types, no behaviour labels.
 Classes (as scripts/53_board_paths.py): passing = start and end seen and 0.25 s < t <= tau (12 s, frozen); lingering =
 seen longer than tau (censored ones included: at least that long); unknown = censored and shorter than tau.
 Measures per stay (2123: 1 bee length = 40 px, config/roi.json bee scale): path length and net displacement in bee

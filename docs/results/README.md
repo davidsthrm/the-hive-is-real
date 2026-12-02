@@ -2,7 +2,7 @@
 
 The headline numbers for the slides in one place, each with its interval, n, source file and a plain explanation. The method docs hold the details ([models.md](../method/models.md), [tracking.md](../method/tracking.md), [survival.md](../method/survival.md), [evaluation_plan.md](../method/evaluation_plan.md)); this page links to them instead of copying them. **Status 30.11.2026:** stay typing of decision 115 (fragment rule, slit band 1.5 bee lengths, front-edge band 1 bee length), τ 4.5 s; val and test clips scored with it ([test_results.md §0](test_results.md)); detector numbers from the first test (25.11.) unchanged.
 
-How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions (AGENTS.md, evaluation protocol).
+How to read a number: value [95 % interval] (n, source). Positive class for precision/recall/F1 = **lingering** (stay longer than τ). "V1" = val clip 2123 seq 063, 0–30 s, 167 hand-clicked stays; val only drives decisions ([evaluation protocol](../method/evaluation_plan.md#evaluation-protocol-binding-for-the-whole-project)).
 
 ## 1. The question (Intro)
 How long does each bee stay on the landing board, and which share of bees lingers instead of passing? We measure *how long*, never *what* a bee does. Output for the beekeeper: the share of lingering bees over the day. Literature and definition: [research_lingering.md](../research/research_lingering.md).

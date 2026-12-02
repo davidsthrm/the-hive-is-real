@@ -17,7 +17,7 @@ Output: reports/test/freeze/freeze_manifest.json   every frozen value + sha256 o
         --dry-run: Level 1 + Level 3 on val into --scratch (new val prediction files data/predictions/dryrun2_*_val.json),
                plus a check of the 2125 stays file name; nothing is logged, no test data is read
 
-Rules (AGENTS.md "Evaluation protocol", decisions 48, 69, 81, 83, lecture S.44; review 23.11.):
+Rules (evaluation protocol in docs/method/evaluation_plan.md, decisions 48, 69, 81, 83, lecture S.44; review 23.11.):
 - --freeze refuses a dirty git tree (the commit must hold the code that runs), any earlier line in the access log (the
   test must be untouched), and a second freeze once a run started. T1's scored window is fixed here by clicking effort
   (decision 81: 60 s, or 30 s if it could not be searched fully; David reads it off the clicker's start page). The

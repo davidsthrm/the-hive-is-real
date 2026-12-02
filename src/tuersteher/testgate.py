@@ -1,4 +1,4 @@
-"""One gate for every use of test data (AGENTS.md "Evaluation protocol"; decisions 48, 69; lecture S.44).
+"""One gate for every use of test data (evaluation protocol in docs/method/evaluation_plan.md; decisions 48, 69; lecture S.44).
 
 Every script that touches test frames, test sequences or test stay answers calls `require(script, detail)` when it is run
 with --final-test. The gate lets it through only after the freeze: reports/test/test_access.log must hold a FREEZE line

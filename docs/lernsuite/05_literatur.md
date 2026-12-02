@@ -2,16 +2,16 @@
 
 Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder Konferenzseite, arXiv). Was wir aus jeder Quelle **genommen** haben, steht daneben. Die sieben Kernquellen zum Bienenverhalten wurden im Volltext gelesen ([research_lingering.md §7](../research/research_lingering.md)).
 
-## 1. Biologie und Motivation (Intro, Folie 1)
+## 1. Biologie und Motivation (Intro)
 | Quelle | was wir übernommen haben |
 |---|---|
 | Sledevič, Serackis, Matuzevičius, Plonis & Vdoviak (2025). Visual recognition of honeybee behavior patterns at the hive entrance. *PLOS ONE* 20(2):e0318401 ✔ | nächstliegende Arbeit (YOLOv8 + Tracking am Flugbrett); Flugbrett als Fenster ins Volk; Durchgänger < 1 s; Zone als Polygon; Fächeln, Waschbrett, Abwehr |
 | Rodriguez et al. (2022). Automated video monitoring of unmarked and marked honey bees at the hive entrance. *Front Comput Sci* 3:769338 ✔ | die **Lücke** (zählen Ein-/Ausflüge, nicht Dauer); Fragmentierung und ID-Wechsel am Flugloch; MT als Metrik; ausfliegende Bienen bleiben länger und reißen öfter |
 | Moore, Breed & Moor (1987). The guard honey bee. *Anim Behav* 35:1159–1167 ✔ | Wächter-Bouts meist < 1 min (Mittel 13–40 s): Wachdienst dauert länger als unser τ = 4,5 s, also landet er sicher bei „verweilt“ |
 | Nouvian, Reinhard & Giurfa (2016). The defensive response of the honeybee. *J Exp Biol* 219:3505–3517 ✔ | Wächterzahl ↔ Verteidigung; Inspektionen 1–5 s, manchmal ≥ 30 s |
-| Couvillon et al. (2008). En garde. *Anim Behav* 76:1653–1658 ✔ | Wache reagiert binnen 15 min auf ausgelöste Räuberei → 5-min-Fenster (Frage 121) |
+| Couvillon et al. (2008). En garde. *Anim Behav* 76:1653–1658 ✔ | Wache reagiert binnen 15 min auf ausgelöste Räuberei → 5-min-Fenster |
 
-## 2. Methoden, die wir direkt übernommen haben (Method, Folie 2)
+## 2. Methoden, die wir direkt übernommen haben (Methode)
 | Schritt | Quelle | was genau |
 |---|---|---|
 | Detektor | Redmon et al. (2016), You Only Look Once, *CVPR* · Ultralytics YOLO26 (Docs, arXiv 2606.03748) | einstufige Detektion; das Modell selbst |
@@ -46,7 +46,7 @@ Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder 
 | **Sensoren an Bienen (RFID)** | z. B. Schneider, Tautz, Grünewald & Fuchs (2012), RFID tracking of sublethal effects of two neonicotinoid insecticides on the foraging behavior of *Apis mellifera*, *PLOS ONE* 7:e30023 ✔ | Ein-/Ausflugzeiten jeder markierten Biene am Flugloch | misst Durchgang durch das Lesegerät, nicht die Zeit auf dem Brett; wäre aber eine unabhängige Wahrheit für „ins Loch“ |
 | Stereo/3D am Flugloch | Chiron, Gomez-Krämer & Ménard (2013), Detecting and tracking honeybees in 3D at the beehive entrance using stereo vision, *EURASIP J Image Video Process* 2013:59 ✔ | Tiefe trennt Fliegende von Sitzenden und Überlagerungen | andere Kamera nötig |
 | Ohne Tracking: Bewegung zählen | Kulyukin & Mukherjee (2019), Counting bee motions with motion detection and image classification, *Appl Sci* 9:3743 ✔ | Verkehr ohne Identität | keine Dauer pro Biene |
-| Ohne Tracking: Littles Gesetz L = λW | Little (1961), *Oper Res* 9:383–387 ✔ | mittlere Dauer = mittlere Zahl auf dem Brett / Ankunftsrate | nur ein Mittelwert, kein Anteil über τ; die Ankunftsrate braucht wieder Tracking ([qa_prep §4](../archive/presentation_bis_2026-11-30/qa_prep.md)) |
+| Ohne Tracking: Littles Gesetz L = λW | Little (1961), *Oper Res* 9:383–387 ✔ | mittlere Dauer = mittlere Zahl auf dem Brett / Ankunftsrate | nur ein Mittelwert, kein Anteil über τ; die Ankunftsrate braucht wieder Tracking |
 
 ## 5. Ähnliche Probleme in anderen Bereichen (Smart-Punkt)
 | Bereich | Quelle | Parallele zu uns |
@@ -59,7 +59,7 @@ Primärquellen. ✔ = bibliografische Angaben geprüft (Crossref, Verlags- oder 
 | **Warteschlangen, Kunden im Laden** | Little (1961) | Verweildauer = Bestand / Durchsatz |
 | **Verhaltensbiologie (Bouts)** | Sibly et al. 1990; Langton et al. 1995 | genau unsere τ-Methode: Fressen, Trinken, Putzen in Bouts teilen |
 
-> **Sprechsatz (Smart-Punkt):** Unser Problem gibt es überall, wo viele gleich aussehende Objekte sich berühren: Zellen, Fische, Tänzer. Die Literatur sagt dasselbe wie unsere Diagnose – Aussehen hilft wenig, globaler Kontext und bessere Daten helfen. Und die Statistik der Verweildauer kommt aus der Verhaltensbiologie und wird auch für Webseiten benutzt.
+> **Kurz gesagt:** Unser Problem gibt es überall, wo viele gleich aussehende Objekte sich berühren: Zellen, Fische, Tänzer. Die Literatur sagt dasselbe wie unsere Diagnose – Aussehen hilft wenig, globaler Kontext und bessere Daten helfen. Und die Statistik der Verweildauer kommt aus der Verhaltensbiologie und wird auch für Webseiten benutzt.
 
 
 ## 6. Steckbriefe: was in den Papern steht
@@ -88,7 +88,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>Couvillon et al. (2008) – En garde, *Anim. Behav.*</summary>
 
-**Kern:** Räuberei ausgelöst (Zuckerlösung am Eingang eines Nachbarvolks, dessen Sammlerinnen dann die Testvölker absuchen). **Binnen 15 min** reagiert die Wache: weniger Bienen werden eingelassen (eigene 74 → 52 %, fremde 59 → 30 %), mehr Wächterinnen auf der ~20 × 10 cm-Plattform (1,9 → 2,3, Mittel über die Zeit danach), Kämpfe pro Wächterin etwa verzehnfacht. Aufbau: Frage 121. **Bei uns:** Begründung für Fenster < 15 min (5-min-Fenster) und dafür, dass ein Anteil sich schnell ändern *kann*.
+**Kern:** Räuberei ausgelöst (Zuckerlösung am Eingang eines Nachbarvolks, dessen Sammlerinnen dann die Testvölker absuchen). **Binnen 15 min** reagiert die Wache: weniger Bienen werden eingelassen (eigene 74 → 52 %, fremde 59 → 30 %), mehr Wächterinnen auf der ~20 × 10 cm-Plattform (1,9 → 2,3, Mittel über die Zeit danach), Kämpfe pro Wächterin etwa verzehnfacht. **Bei uns:** Begründung für Fenster < 15 min (5-min-Fenster) und dafür, dass ein Anteil sich schnell ändern *kann*.
 
 </details>
 
@@ -142,7 +142,7 @@ Zum Aufklappen, je Paper: Frage, Methode, die Zahlen, die wir zitieren, und was 
 </details>
 <details class="deep"><summary>Zhang et al. (2022) – ByteTrack, *ECCV*</summary>
 
-**Kern:** „Associating every detection box“: unsichere Detektionen in einer zweiten Runde nur gegen übrig gebliebene Spuren zuordnen, nie Spuren aus ihnen starten. **Zahlen:** MOT17 MOTA 80,3, IDF1 77,3, HOTA 63,1, ~30 Bilder/s. **Bei uns:** P1. Schwellen und Puffer: Frage 40.
+**Kern:** „Associating every detection box“: unsichere Detektionen in einer zweiten Runde nur gegen übrig gebliebene Spuren zuordnen, nie Spuren aus ihnen starten. **Zahlen:** MOT17 MOTA 80,3, IDF1 77,3, HOTA 63,1, ~30 Bilder/s. **Bei uns:** P1.
 
 </details>
 <details class="deep"><summary>Cao et al. (2023) OC-SORT, *CVPR*; Aharon et al. (2022) BoT-SORT; Maggiolino et al. (2023) Deep OC-SORT</summary>
