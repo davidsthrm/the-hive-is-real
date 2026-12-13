@@ -26,5 +26,7 @@ A segmentation model finds every bee in hive-entrance video, a tracker follows i
 
 The limit is bees hidden under other bees: 73 % and 83 % of arrivals end censored. There is only one unseen setup. The first test found a miscalibrated rule at the hive entrance; the test clips were rescored after the fix, so they are not a blind test. More in the [story](docs/story.md) and in [every number with its source](docs/results/README.md).
 
-<sub>python · yolo26s-seg · bytetrack · kaplan–meier · finished, presented 01.12.2026 at DHBW Ravensburg · dev notes in [docs/dev.md](docs/dev.md)</sub><br>
-<sub>data: Schutera, Mark, thehiveisreal (2026), CC-BY-NC-4.0, gated, not in this repo · code and docs © 2026 the author (davidsthrm), all rights reserved · [NOTICE.md](NOTICE.md)</sub>
+<sub>finished, presented 01.12.2026 at DHBW Ravensburg, dev notes in [docs/dev.md](docs/dev.md)<br>
+python, yolo26s-seg, bytetrack, kaplan–meier<br>
+data: Schutera, Mark, thehiveisreal (2026), CC-BY-NC-4.0, gated, not in this repo<br>
+code and docs © 2026 the author (davidsthrm), all rights reserved, details in [NOTICE.md](NOTICE.md)</sub>
