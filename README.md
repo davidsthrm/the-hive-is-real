@@ -19,6 +19,8 @@ A segmentation model finds every bee in hive-entrance video. A tracker follows e
 
 More in the [story](docs/story.md) and in [every number with its source](docs/results/README.md).
 
+**answer:** 77 % of arriving bees stay longer than 4.5 s (recording 2123, n = 3,591, interval 75–79 %)
+
 <sub>finished, presented 01.12.2026 at DHBW Ravensburg, dev notes in [docs/dev.md](docs/dev.md)<br>
 python, yolo26s-seg, bytetrack, kaplan–meier<br>
 data: Schutera, Mark, thehiveisreal (2026), CC-BY-NC-4.0, gated, not in this repo<br>
