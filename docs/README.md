@@ -35,6 +35,7 @@
 ## Reference
 | file | for |
 |---|---|
+| [dev.md](dev.md) | dev notes: repository layout, short setup, pipeline scripts, how the README images are made |
 | [reference/setup.md](reference/setup.md) | environment, Hugging Face, Kaggle sessions and upload lineage |
 | [research/research_training.md](research/research_training.md) | training setup research (Ultralytics version, settings) |
 
