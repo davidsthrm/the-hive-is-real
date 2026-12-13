@@ -281,8 +281,8 @@ def hero(theme, km):
     sk = Sketch(11, 1.1)
     W, H = 1280, 640
     o = [text(96, 128, "the-hive-is-real", 26, T["quiet"], 500, cls="m"),
-         text(92, 232, "how long do bees stay", 64, T["ink"], 650, ls=-1.5),
-         text(92, 308, "on the landing board?", 64, T["ink"], 650, ls=-1.5),
+         text(92, 232, "how long do bees stay", 64, T["ink"], 400, ls=-1.5),
+         text(92, 308, "on the landing board?", 64, T["ink"], 400, ls=-1.5),
          text(96, 372, "all about bees, tracking and survival analysis.", 26, T["quiet"])]
     s77 = s_at(km[2123], TAU)
     o.append(pct(88, 548, s77, 132, T["accent"]))
