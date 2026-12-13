@@ -2,9 +2,9 @@
 
 Run:  .venv/bin/python docs/assets/make_assets.py                  # draw from km_curve.csv (no dataset needed)
       .venv/bin/python docs/assets/make_assets.py --data data      # first recompute km_curve.csv from the final stays
-Out:  docs/assets/km_curve.csv, survival-{light,dark}.svg, pipeline-{light,dark}.svg, hero-{light,dark}.svg + .png
-Why:  the README shows one real figure (the Kaplan-Meier curve behind the 77 %) and one hand-drawn diagram of the
-      pipeline; the hero doubles as GitHub's social preview (1280 x 640 PNG). The curve follows the rules of
+Out:  docs/assets/km_curve.csv, {survival,pipeline,iou,tracks}-{light,dark}.svg, hero-{light,dark}.svg + .png
+Why:  the README shows one real figure (the Kaplan-Meier curve behind the 77 %) and hand-drawn sketches of the
+      pipeline, of IoU and of tracks turned into stays (illustrations, not data); the hero doubles as GitHub's social preview (1280 x 640 PNG). The curve follows the rules of
       scripts/50_share.py --final-test --variant C3 --tau 4.5: arrivals (observed start) longer than 0.25 s, lost or
       crowded ends censored, 2125 without the camera set-up (seq 000 frames 0-600). km_curve.csv keeps the figure
       rebuildable without the gated dataset; it holds curve points only, no positions or pixels.
@@ -276,6 +276,112 @@ def pipeline(theme):
     return svg(W, H, "".join(o))
 
 
+def iou(theme):
+    """Intersection over union, as ByteTrack uses it to join a new box to a track."""
+    T = THEME[theme]
+    sk = Sketch(5)
+    W, H = 1200, 320
+    a, b = (120, 70, 330, 210), (145, 88, 355, 228)  # x0, y0, x1, y1: track box (frame t), new box (frame t+1)
+    ix = (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])
+    v = area(ix) / (area(a) + area(b) - area(ix))
+    quad = lambda r: [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
+    union = [(a[0], a[1]), (a[2], a[1]), (a[2], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3]), (b[0], a[3]), (a[0], a[3])]
+    o = [sk.hachure("iou-i", quad(ix), T["accent"], gap=8, opacity=0.5),
+         bee(sk, 250, 160, 1.15, T["ink"], T["accent"], rot=-28, cid="iou-bee"),
+         sk.rect(a[0], a[1], a[2] - a[0], a[3] - a[1], T["ink"]),
+         sk.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], T["accent"], 2.2),
+         text(a[0], a[1] - 14, "track, frame t", 15, T["quiet"]),
+         text(b[2], b[3] + 26, "new box, frame t+1", 15, T["accent"], 500, "end")]
+    # the ratio, drawn: overlap over both boxes together
+    s, fx, top, bot = 0.32, 560, 52, 178
+    shrink = lambda pts, y: [(fx + (x - a[0]) * s, y + (yy - a[1]) * s) for x, yy in pts]
+    o.append(text(440, 152, "IoU =", 30, T["ink"], 400))
+    o.append(sk.hachure("iou-n", shrink(quad(ix), top), T["accent"], gap=5, opacity=0.6))
+    o.append(sk.poly(shrink(quad(ix), top), T["ink"], 1.5))
+    o.append(sk.line(fx - 12, 142, fx + 92, 142, T["ink"], 2.0))
+    o.append(sk.poly(shrink(union, bot - 26), T["ink"], 1.5))
+    o.append(text(fx + 112, 152, "=", 30, T["ink"], 400))
+    o.append(text(fx + 146, 154, f"{v:.2f}", 38, T["accent"], 600, cls="m"))
+    o.append(text(fx + 62, 268, "overlap ÷ both boxes together", 15, T["quiet"], 400, "middle"))
+    # what it is used for
+    x = 850
+    o.append(text(x, 104, "high overlap: same bee,", 18, T["ink"], 500))
+    o.append(text(x, 130, "the new box joins the track", 18, T["ink"], 500))
+    o.append(text(x, 156, "ByteTrack does this at every frame", 15, T["quiet"]))
+    o.append(text(x, 210, "scoring uses the same ratio on masks:", 18, T["ink"], 500))
+    o.append(text(x, 236, "a bee counts as found at IoU ≥ 0.5", 18, T["ink"], 500))
+    o.append(text(x, 262, "against hand-labelled bees", 15, T["quiet"]))
+    return svg(W, H, "".join(o))
+
+
+def tracks(theme):
+    """Detections across frames joined into tracks, and each track turned into a stay (observed or censored)."""
+    T = THEME[theme]
+    sk = Sketch(8)
+    rnd = random.Random(4)
+    W, H = 1200, 440
+    BX0, BX1, SLIT, EDGE = 60, 540, 92, 392
+    o = [text(BX0, 36, "the landing board from above", 15, T["quiet"]),
+         sk.hachure("slit", [(BX0 + 30, SLIT - 9), (BX1 - 30, SLIT - 9), (BX1 - 30, SLIT + 3), (BX0 + 30, SLIT + 3)],
+                    T["ink"], gap=4, opacity=0.8),
+         sk.rect(BX0 + 30, SLIT - 9, BX1 - BX0 - 60, 12, T["ink"], 1.6),
+         text(BX1 - 30, SLIT - 20, "entrance slit", 14, T["quiet"], 400, "end"),
+         sk.line(BX0, EDGE, BX1, EDGE - 4, T["ink"], 2.4),
+         text(BX1, EDGE + 26, "front edge", 14, T["quiet"], 400, "end")]
+
+    def chain(way, col, step=24):
+        pts = []
+        for (x1, y1), (x2, y2) in zip(way, way[1:]):
+            n = max(1, int(math.hypot(x2 - x1, y2 - y1) / step))
+            pts += [(x1 + (x2 - x1) * k / n + rnd.uniform(-3, 3), y1 + (y2 - y1) * k / n + rnd.uniform(-3, 3)) for k in range(n)]
+        pts.append(way[-1])
+        out = "".join(sk.line(*p, *q, col, 1.3, 1) for p, q in zip(pts, pts[1:]))
+        return out + "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="{col}"/>' for x, y in pts[:-1])
+
+    # a cluster of bees near the slit, where tracks get lost
+    for k, (cx, cy, r) in enumerate([(392, 164, 20), (440, 150, -30), (428, 196, 75), (478, 184, -5)]):
+        o.append(bee(sk, cx, cy, 0.62, T["quiet"], T["quiet"], rot=r, cid=f"cl{k}"))
+    # #12 lands and walks straight in
+    w12 = [(150, EDGE - 6), (168, 320), (160, 250), (182, 180), (176, SLIT + 14)]
+    o += [chain(w12, T["ink"]), bee(sk, 176, SLIT + 30, 0.6, T["ink"], T["accent"], rot=-95, cid="b12"),
+          text(122, EDGE - 18, "#12", 16, T["ink"], 600, "end", cls="m")]
+    # #31 lands, lingers, flies off again
+    w31 = [(282, EDGE - 6), (296, 330), (258, 286), (300, 244), (336, 286), (306, 320), (340, 340), (360, EDGE - 6)]
+    o += [chain(w31, T["accent"]), bee(sk, 368, EDGE - 22, 0.6, T["ink"], T["accent"], rot=60, cid="b31"),
+          text(270, EDGE - 18, "#31", 16, T["accent"], 600, "end", cls="m")]
+    # #47 lands and is lost under the cluster
+    w47 = [(492, EDGE - 6), (486, 320), (470, 262), (450, 226)]
+    o += [chain(w47, T["ink"]), sk.poly(ellipse_pts(450, 226, 7, 7, 0, 12), T["ink"], 1.8),
+          text(510, EDGE - 18, "#47", 16, T["ink"], 600, cls="m")]
+    o.append(text(BX0 + 4, EDGE + 26, "one dot per frame", 14, T["quiet"]))
+
+    # right: each track becomes a stay
+    X0, PX, AX = 690, 38, 380
+    tx = lambda s: X0 + s * PX
+    o.append(text(X0 - 50, 36, "each track becomes a stay", 15, T["quiet"]))
+    o.append(sk.arrow(X0 - 8, AX, tx(12.4), AX, T["ink"], 1.6))
+    o.append(text(tx(12.4), AX + 26, "time on the board", 14, T["quiet"], 400, "end"))
+    o.append(sk.line(tx(4.5), 92, tx(4.5), AX - 6, T["quiet"], 1.4))
+    o.append(text(tx(4.5), 80, "τ = 4.5 s", 15, T["quiet"], 400, "middle"))
+    rows = [("#12", 1.4, True, T["ink"], "walks in: passes"),
+            ("#31", 8.6, True, T["accent"], "flies off again: lingers"),
+            ("#47", 3.2, False, T["ink"], "lost: at least this long")]
+    for k, (name, d, seen, col, label) in enumerate(rows):
+        y = 140 + k * 82
+        o.append(text(X0 - 50, y + 6, name, 16, col, 600, cls="m"))
+        o.append(sk.line(tx(0), y, tx(d), y, col, 3.2))
+        o.append(f'<circle cx="{tx(0):.1f}" cy="{y}" r="6" fill="{col}"/>')
+        if seen:
+            o.append(f'<circle cx="{tx(d):.1f}" cy="{y}" r="6" fill="{col}"/>')
+        else:
+            o.append(sk.poly(ellipse_pts(tx(d), y, 7, 7, 0, 12), col, 2.0))
+            o.append(f'<path d="M{tx(d) + 12:.1f} {y} H{tx(d) + 70:.1f}" stroke="{col}" stroke-width="2" stroke-dasharray="3 6" fill="none"/>')
+            o.append(text(tx(d) + 78, y + 5, "?", 18, col, 600))
+        o.append(text(tx(0), y + 30, label, 15, T["quiet"]))
+    return svg(W, H, "".join(o))
+
+
 def hero(theme, km):
     T = THEME[theme]
     sk = Sketch(11, 1.1)
@@ -312,7 +418,7 @@ def hero(theme, km):
 def to_png(svg_path, png_path, w, h):
     with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / "p.html"
-        page.write_text(f'<html><body style="margin:0">{svg_path.read_text()}</body></html>')
+        page.write_text(f'<html><head><meta charset="utf-8"></head><body style="margin:0">{svg_path.read_text()}</body></html>')
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={w},{h}",
                         "--force-device-scale-factor=1", f"--screenshot={png_path}", page.as_uri()],
                        check=True, capture_output=True)
@@ -328,6 +434,8 @@ if __name__ == "__main__":
     for th in THEME:
         (HERE / f"survival-{th}.svg").write_text(survival(th, km))
         (HERE / f"pipeline-{th}.svg").write_text(pipeline(th))
+        (HERE / f"iou-{th}.svg").write_text(iou(th))
+        (HERE / f"tracks-{th}.svg").write_text(tracks(th))
         (HERE / f"hero-{th}.svg").write_text(hero(th, km))
         to_png(HERE / f"hero-{th}.svg", HERE / f"hero-{th}.png", 1280, 640)
     print("written:", ", ".join(sorted(p.name for p in HERE.glob("*-*.*"))))

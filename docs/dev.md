@@ -1,6 +1,6 @@
 # dev notes
 
-Everything the README leaves out: how the repository is laid out, how to set it up, how the pipeline runs and how the README images are made.
+Everything the README leaves out: how the repository is laid out, how to set it up, how the pipeline runs, where the results are weak and how the README images are made.
 
 ## Repository
 
@@ -54,9 +54,16 @@ Every script explains itself with `--help`; the full map with every side track i
 - [slides/die_tuersteher_folien.pdf](slides/die_tuersteher_folien.pdf): the three slides as presented (German; video frames replaced by placeholders)
 - [README.md](README.md): the docs index (method, decisions, open questions); [lernsuite/README.md](lernsuite/README.md): the method explained in German
 
+## Limits
+
+- Bees hidden under other bees: 73 % (2123) and 83 % (2125) of arrivals end censored.
+- Only one unseen setup (2125).
+- Share error on the hand-clicked clips: −9 points (val), −14 (test 2123), +3 (test 2125).
+- The first test found an uncalibrated rule at the entrance slit: track ends within 0.63 bee lengths of it counted as "entered the hive", hand-followed bees vanish at a median of 1.07. After the fix (1.5 bee lengths, decision 115) the test clips were scored again, so these test numbers are not a blind test. The first result stays on record in [results/test_results.md](results/test_results.md).
+
 ## README images
 
-`docs/assets/` holds the hero (also the GitHub social preview), the survival curve and the pipeline sketch, each in a light and a dark version. They use the portfolio palette and Geist, not the slide design system in `design/`.
+`docs/assets/` holds the hero (also the GitHub social preview), the survival curve and three sketches (pipeline, IoU, tracks into stays), each in a light and a dark version. The sketches are illustrations, not data. They use the portfolio palette and Geist, not the slide design system in `design/`.
 
 ```bash
 .venv/bin/python docs/assets/make_assets.py              # redraw from docs/assets/km_curve.csv
