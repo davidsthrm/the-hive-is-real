@@ -34,6 +34,10 @@ video ──▶ find bees ──▶ follow them ──▶ stays on the board ─
          (masks)        stitching        lost = censored        two processes → τ      and 5-min window
 ```
 
+ByteTrack joins a new box to the track whose last box it overlaps most (intersection over union, IoU); the detector is scored with the same ratio on masks.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/iou-dark.svg"><img alt="Two overlapping boxes around a bee, one from the track and one new. Their overlap divided by the area of both together is 0.62, so the new box joins the track" src="assets/iou-light.svg"></picture>
+
 Only the detector is learned. When a track breaks, the bee was there *at least* that long; survival analysis counts such censored stays correctly.
 
 | step | script |
@@ -63,7 +67,7 @@ Every script explains itself with `--help`; the full map with every side track i
 
 ## README images
 
-`docs/assets/` holds the hero (also the GitHub social preview), the survival curve and three sketches (pipeline, IoU, tracks into stays), each in a light and a dark version. The sketches are illustrations, not data. They use the portfolio palette and Geist, not the slide design system in `design/`.
+`docs/assets/` holds the hero (also the GitHub social preview), the survival curve and three sketches (pipeline and tracks into stays in the README, IoU above), each in a light and a dark version. The sketches are illustrations, not data. They use the portfolio palette and Geist, not the slide design system in `design/`.
 
 ```bash
 .venv/bin/python docs/assets/make_assets.py              # redraw from docs/assets/km_curve.csv
