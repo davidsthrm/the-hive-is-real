@@ -32,9 +32,16 @@ STAYS = {  # final stays (P1, decision 115 typing); seq range of the whole-recor
 }
 PIPE = "y26s_l12_n40_s0__bytetrack_b1s__P1"
 THEME = {
-    "light": dict(paper="#FAFAF7", ink="#1A1A1A", quiet="#8A8A85", accent="#E0A526"),
-    "dark": dict(paper="#111111", ink="#EDEDED", quiet="#6E6E6A", accent="#E0A526"),
+    # fill: opacity of accent fills (None = the per-figure light value); line: colour of sketch outlines drawn in the
+    # accent on light. Dark follows GitHub dark (#0D1117): sketch lines in ink, accent fills at 15-25 %.
+    "light": dict(paper="#FAFAF7", ink="#1A1A1A", quiet="#8A8A85", accent="#E0A526", fill=None, line="#E0A526"),
+    "dark": dict(paper="#0D1117", ink="#E6EDF3", quiet="#8B949E", accent="#E0A526", fill=0.22, line="#E6EDF3"),
 }
+
+
+def op(T, light):
+    """Opacity of an accent fill: the figure's own value on light, the dark palette's on dark."""
+    return T["fill"] if T["fill"] is not None else light
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
@@ -107,8 +114,10 @@ def text(x, y, s, size, fill, weight=400, anchor="start", cls="", ls=0):
 class Sketch:
     """Excalidraw-like strokes: every line drawn twice as a slightly bent, slightly offset curve."""
 
-    def __init__(self, seed, rough=1.0):
+    def __init__(self, seed, rough=1.0, T=None):
         self.r, self.rough = random.Random(seed), rough
+        # on dark, accent hachures sit on a flat tint of the same opacity, so the fill still reads at 15-25 %
+        self.tint = {T["accent"]: T["fill"]} if T and T["fill"] else {}
 
     def _j(self, a):
         return self.r.uniform(-a, a)
@@ -149,7 +158,8 @@ class Sketch:
             lines.append(self.line(ax, y1, bx, y0, col, w, passes=1))
             d += gap
         pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in clip)
-        return (f'<clipPath id="{cid}"><polygon points="{pts}"/></clipPath>'
+        t = f'<polygon points="{pts}" fill="{col}" opacity="{self.tint[col]}"/>' if col in self.tint else ""
+        return (f'{t}<clipPath id="{cid}"><polygon points="{pts}"/></clipPath>'
                 f'<g clip-path="url(#{cid})" opacity="{opacity}">{"".join(lines)}</g>')
 
     def arrow(self, x1, y1, x2, y2, col, w=1.8, head=11):
@@ -175,9 +185,9 @@ def ellipse_pts(cx, cy, rx, ry, rot=0, n=26):
              cy + rx * math.cos(2 * math.pi * k / n) * s + ry * math.sin(2 * math.pi * k / n) * c) for k in range(n)]
 
 
-def bee(sk, cx, cy, scale, ink, accent, rot=-15, cid="bee"):
+def bee(sk, cx, cy, scale, ink, accent, rot=-15, cid="bee", fill=0.8):
     body = ellipse_pts(cx, cy, 30 * scale, 17 * scale, rot)
-    out = sk.hachure(cid, body, accent, gap=6 * scale, opacity=0.8) + sk.poly(body, ink, 1.8)
+    out = sk.hachure(cid, body, accent, gap=6 * scale, opacity=fill) + sk.poly(body, ink, 1.8)
     c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
     for dx in (-12, -1, 10):  # stripes, as tall as the body is at that point
         hh = 17 * scale * math.sqrt(max(0.0, 1 - (dx / 30) ** 2)) * 0.92
@@ -235,7 +245,7 @@ def survival(theme, km):
     lx, ly = X(TAU) + 78, Y(0.36)
     o.append(pct(lx, ly, s77, 40, T["ink"]))
     o.append(text(lx, ly + 26, "of arrivals stay longer than τ", 15, T["quiet"]))
-    sk = Sketch(7, 0.8)
+    sk = Sketch(7, 0.8, T)
     o.append(sk.curve_arrow([(lx - 8, ly - 22), (X(TAU) + 30, ly - 30), (X(TAU) + 12, Y(s77) + 60), (X(TAU) + 5, Y(s77) + 12)],
                             T["ink"]))
     return svg(W, H, "".join(o))
@@ -243,7 +253,7 @@ def survival(theme, km):
 
 def pipeline(theme):
     T = THEME[theme]
-    sk = Sketch(3)
+    sk = Sketch(3, 1.0, T)
     W, H = 1200, 330
     steps = [("video", ["hive entrance,", "two recordings"]),
              ("find bees", ["YOLO26s-seg,", "one mask per bee"]),
@@ -256,7 +266,7 @@ def pipeline(theme):
     for i, (title, sub) in enumerate(steps):
         x = x0 + i * (bw + gap)
         if i == len(steps) - 1:
-            o.append(sk.hachure("fill", [(x, y0), (x + bw, y0), (x + bw, y0 + bh), (x, y0 + bh)], T["accent"], gap=9, opacity=0.35))
+            o.append(sk.hachure("fill", [(x, y0), (x + bw, y0), (x + bw, y0 + bh), (x, y0 + bh)], T["accent"], gap=9, opacity=op(T, 0.35)))
         o.append(sk.rect(x, y0, bw, bh, T["ink"]))
         o.append(text(x + bw / 2, y0 + 38, title, 21, T["ink"], 600, "middle"))
         for k, s in enumerate(sub):
@@ -279,7 +289,7 @@ def pipeline(theme):
 def iou(theme):
     """Intersection over union, as ByteTrack uses it to join a new box to a track."""
     T = THEME[theme]
-    sk = Sketch(5)
+    sk = Sketch(5, 1.0, T)
     W, H = 1200, 320
     a, b = (120, 70, 330, 210), (145, 88, 355, 228)  # x0, y0, x1, y1: track box (frame t), new box (frame t+1)
     ix = (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
@@ -287,17 +297,17 @@ def iou(theme):
     v = area(ix) / (area(a) + area(b) - area(ix))
     quad = lambda r: [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
     union = [(a[0], a[1]), (a[2], a[1]), (a[2], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3]), (b[0], a[3]), (a[0], a[3])]
-    o = [sk.hachure("iou-i", quad(ix), T["accent"], gap=8, opacity=0.5),
-         bee(sk, 250, 160, 1.15, T["ink"], T["accent"], rot=-28, cid="iou-bee"),
+    o = [sk.hachure("iou-i", quad(ix), T["accent"], gap=8, opacity=op(T, 0.5)),
+         bee(sk, 250, 160, 1.15, T["ink"], T["accent"], rot=-28, cid="iou-bee", fill=op(T, 0.8)),
          sk.rect(a[0], a[1], a[2] - a[0], a[3] - a[1], T["ink"]),
-         sk.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], T["accent"], 2.2),
+         sk.rect(b[0], b[1], b[2] - b[0], b[3] - b[1], T["line"], 2.2),
          text(a[0], a[1] - 14, "track, frame t", 15, T["quiet"]),
          text(b[2], b[3] + 26, "new box, frame t+1", 15, T["accent"], 500, "end")]
     # the ratio, drawn: overlap over both boxes together
     s, fx, top, bot = 0.32, 560, 52, 178
     shrink = lambda pts, y: [(fx + (x - a[0]) * s, y + (yy - a[1]) * s) for x, yy in pts]
     o.append(text(440, 152, "IoU =", 30, T["ink"], 400))
-    o.append(sk.hachure("iou-n", shrink(quad(ix), top), T["accent"], gap=5, opacity=0.6))
+    o.append(sk.hachure("iou-n", shrink(quad(ix), top), T["accent"], gap=5, opacity=op(T, 0.6)))
     o.append(sk.poly(shrink(quad(ix), top), T["ink"], 1.5))
     o.append(sk.line(fx - 12, 142, fx + 92, 142, T["ink"], 2.0))
     o.append(sk.poly(shrink(union, bot - 26), T["ink"], 1.5))
@@ -318,7 +328,7 @@ def iou(theme):
 def tracks(theme):
     """Detections across frames joined into tracks, and each track turned into a stay (observed or censored)."""
     T = THEME[theme]
-    sk = Sketch(8)
+    sk = Sketch(8, 1.0, T)
     rnd = random.Random(4)
     W, H = 1200, 440
     BX0, BX1, SLIT, EDGE = 60, 540, 92, 392
@@ -344,11 +354,11 @@ def tracks(theme):
         o.append(bee(sk, cx, cy, 0.62, T["quiet"], T["quiet"], rot=r, cid=f"cl{k}"))
     # #12 lands and walks straight in
     w12 = [(150, EDGE - 6), (168, 320), (160, 250), (182, 180), (176, SLIT + 14)]
-    o += [chain(w12, T["ink"]), bee(sk, 176, SLIT + 30, 0.6, T["ink"], T["accent"], rot=-95, cid="b12"),
+    o += [chain(w12, T["ink"]), bee(sk, 176, SLIT + 30, 0.6, T["ink"], T["accent"], rot=-95, cid="b12", fill=op(T, 0.8)),
           text(122, EDGE - 18, "#12", 16, T["ink"], 600, "end", cls="m")]
     # #31 lands, lingers, flies off again
     w31 = [(282, EDGE - 6), (296, 330), (258, 286), (300, 244), (336, 286), (306, 320), (340, 340), (360, EDGE - 6)]
-    o += [chain(w31, T["accent"]), bee(sk, 368, EDGE - 22, 0.6, T["ink"], T["accent"], rot=60, cid="b31"),
+    o += [chain(w31, T["accent"]), bee(sk, 368, EDGE - 22, 0.6, T["ink"], T["accent"], rot=60, cid="b31", fill=op(T, 0.8)),
           text(270, EDGE - 18, "#31", 16, T["accent"], 600, "end", cls="m")]
     # #47 lands and is lost under the cluster
     w47 = [(492, EDGE - 6), (486, 320), (470, 262), (450, 226)]
@@ -384,7 +394,7 @@ def tracks(theme):
 
 def hero(theme, km):
     T = THEME[theme]
-    sk = Sketch(11, 1.1)
+    sk = Sketch(11, 1.1, T)
     W, H = 1280, 640
     o = [text(96, 128, "the-hive-is-real", 26, T["quiet"], 500, cls="m"),
          text(92, 232, "how long do bees stay", 64, T["ink"], 400, ls=-1.5),
@@ -405,13 +415,13 @@ def hero(theme, km):
         cx, cy = cx0 + c * dx, cy0 + rr * dy
         hx = hexagon(cx, cy, r - 4)
         if (c, rr) in fill:
-            o.append(sk.hachure(f"h{i}", hx, T["accent"], gap=8, opacity=0.6))
-        o.append(sk.poly(hx, T["accent"], 2.2))
+            o.append(sk.hachure(f"h{i}", hx, T["accent"], gap=8, opacity=op(T, 0.6)))
+        o.append(sk.poly(hx, T["line"], 2.2))
     # landing board with one bee on it
     o.append(sk.line(820, 492, 1210, 486, T["ink"], 2.4))
     o.append(sk.line(820, 492, 800, 520, T["ink"], 2.0))
     o.append(sk.line(1210, 486, 1230, 512, T["ink"], 2.0))
-    o.append(bee(sk, 1012, 452, 1.7, T["ink"], T["accent"], rot=-6))
+    o.append(bee(sk, 1012, 452, 1.7, T["ink"], T["accent"], rot=-6, fill=op(T, 0.8)))
     return svg(W, H, "".join(o), bg=T["paper"])
 
 
